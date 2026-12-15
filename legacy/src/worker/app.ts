@@ -1,17 +1,15 @@
-import { isSameOriginRequest } from '@freebuff/auth'
-import type { FreebuffUser } from '@freebuff/auth'
 import { Hono, type Handler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { appOrigin, currentUser, isLocalPreview, type Env } from './auth'
+import { appOrigin, currentUser, isLocalPreview, isSameOriginRequest, type Env, type User } from './auth'
 import { ensureSchema, mapNote, type NoteRow } from './db'
 
 type AppContext = {
   Bindings: Env
-  Variables: { user: FreebuffUser; db: D1Database }
+  Variables: { user: User; db: D1Database }
 }
-type Authenticate = (request: Request, env: Env) => Promise<FreebuffUser | null>
+type Authenticate = (request: Request, env: Env) => Promise<User | null>
 
-/** Tests inject identities; production always uses the Freebuff SDK. */
+/** Tests inject identities; production has no external auth SDK. */
 export function createApp(authenticate: Authenticate = currentUser) {
   const app = new Hono<AppContext>()
   app.get('/api/health', (c) => c.json({ ok: true }))
@@ -29,11 +27,7 @@ export function createApp(authenticate: Authenticate = currentUser) {
   app.get('/api/session', async (c) =>
     c.json({
       user: await authenticate(c.req.raw, c.env),
-      mode: isLocalPreview(c.req.raw, c.env)
-        ? 'local'
-        : c.env.FREEBUFF_CLIENT_ID && c.env.APP_ORIGIN
-          ? 'freebuff'
-          : 'setup',
+      mode: isLocalPreview(c.req.raw, c.env) ? 'local' : 'setup',
       database: Boolean(c.env.DB),
     }),
   )

@@ -10,7 +10,6 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@freebuff/auth": "0.1.0",
     "@supabase/supabase-js": "^2.120.0",
     "hono": "^4.13.0",
     "react": "^19.2.0",

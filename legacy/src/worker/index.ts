@@ -1,5 +1,5 @@
 import { createApp } from './app'
-import { getAuth, type Env } from './auth'
+import type { Env } from './auth'
 
 const app = createApp()
 
@@ -43,9 +43,7 @@ export default {
     if (routed instanceof Response) return routed
     try {
       const handler = (r: Request) => Promise.resolve(app.fetch(r, env, ctx))
-      const auth = getAuth(env)
-      // SDK auth routes and refreshed cookies run before static assets.
-      return await (auth ? auth.wrap(handler)(routed) : handler(routed))
+      return await handler(routed)
     } catch {
       return Response.json(
         { error: 'Sign-in setup is unavailable. Please try again later.' },

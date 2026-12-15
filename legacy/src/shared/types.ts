@@ -6,6 +6,6 @@ export type Note = {
 }
 export type Session = {
   user: { sub: string; name?: string; email?: string } | null
-  mode: 'local' | 'freebuff' | 'setup'
+  mode: 'local' | 'setup'
   database: boolean
 }
