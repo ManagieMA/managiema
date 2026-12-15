@@ -27,7 +27,7 @@
     "expo": "57.0.34",
     "lucide-react-native": "1.92.0",
     "expo-build-properties": "57.0.24",
-    "expo-constants": "57.0.25",
+    "expo-constants": "58.0.16",
     "expo-haptics": "57.0.3",
     "expo-linking": "57.0.14",
     "expo-notifications": "57.0.26",
