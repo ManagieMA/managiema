@@ -12,9 +12,9 @@ const csp = [
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  // Next.js App Router requires inline scripts for hydration payloads in static/dynamic rendering.
-  // We keep this scoped to 'self' and avoid eval.
-  "script-src 'self' 'unsafe-inline'",
+  // Next.js App Router requires inline scripts for hydration payloads.
+  // Dev mode needs unsafe-eval for React/Next dev tooling; production does not.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`, 
   "connect-src 'self' https:",
   'upgrade-insecure-requests',
 ].join('; ')
@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@managie/brand', '@managie/i18n'],
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
+  },
+  async redirects() {
+    const target = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:8081'
+    return [{ source: '/app', destination: target, permanent: false }]
   },
 }
 
