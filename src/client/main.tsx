@@ -537,6 +537,55 @@ function ListPage({ page, t, data, alerts }: { page: PageId; t: T; data: Workspa
   return null
 }
 
+type ThemeMode = 'light' | 'dark' | 'auto'
+type AccentId = 'emerald' | 'ocean' | 'violet' | 'amber' | 'rose' | 'graphite'
+type Appearance = { theme: ThemeMode; accent: AccentId }
+
+const themeModes: { id: ThemeMode; labelKey: string; icon: string }[] = [
+  { id: 'light', labelKey: 'set.light', icon: 'sun' },
+  { id: 'dark', labelKey: 'set.dark', icon: 'moon' },
+  { id: 'auto', labelKey: 'set.auto', icon: 'gear' },
+]
+
+const accents: { id: AccentId; labelKey: string; from: string; to: string }[] = [
+  { id: 'emerald', labelKey: 'accent.emerald', from: '#129469', to: '#0a6647' },
+  { id: 'ocean', labelKey: 'accent.ocean', from: '#3b86cf', to: '#174d85' },
+  { id: 'violet', labelKey: 'accent.violet', from: '#7a6dd6', to: '#463a91' },
+  { id: 'amber', labelKey: 'accent.amber', from: '#d99a2b', to: '#8f5e0a' },
+  { id: 'rose', labelKey: 'accent.rose', from: '#d1606f', to: '#8f2f3d' },
+  { id: 'graphite', labelKey: 'accent.graphite', from: '#5f706b', to: '#2c3734' },
+]
+
+const APPEARANCE_KEY = 'managie.appearance'
+
+function readAppearance(): Appearance {
+  try {
+    const raw = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? 'null') as Partial<Appearance> | null
+    const theme = raw?.theme && ['light', 'dark', 'auto'].includes(raw.theme) ? raw.theme : 'light'
+    const accent = accents.some((item) => item.id === raw?.accent) ? (raw?.accent as AccentId) : 'emerald'
+    return { theme, accent }
+  } catch {
+    return { theme: 'light', accent: 'emerald' }
+  }
+}
+
+function resolveTheme(theme: ThemeMode): 'light' | 'dark' {
+  if (theme !== 'auto') return theme
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function saveAppearance(value: Appearance) {
+  try {
+    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(value))
+  } catch {
+    // Private mode: the theme still applies for this session.
+  }
+}
+
+const initialAppearance = readAppearance()
+document.documentElement.dataset.theme = resolveTheme(initialAppearance.theme)
+document.documentElement.dataset.accent = initialAppearance.accent
+
 type SettingsCategory = {
   id: string
   labelKey: string
@@ -545,6 +594,7 @@ type SettingsCategory = {
 }
 
 const settingsCategories: SettingsCategory[] = [
+  { id: 'apparence', labelKey: 'set.appearance', icon: 'palette', descKey: 'set.desc.appearance' },
   { id: 'langue', labelKey: 'set.language', icon: 'globe', descKey: 'set.desc.language' },
   { id: 'entreprise', labelKey: 'set.company', icon: 'building', descKey: 'set.desc.company' },
   { id: 'stock', labelKey: 'set.stock', icon: 'layers', descKey: 'set.desc.stock' },
@@ -585,6 +635,10 @@ function SettingsModal({
   update,
   lang,
   setLang,
+  theme,
+  setTheme,
+  accent,
+  setAccent,
   t,
 }: {
   onClose: () => void
@@ -592,6 +646,10 @@ function SettingsModal({
   update: (patch: Partial<AppSettings>) => void
   lang: Lang
   setLang: (lang: Lang) => void
+  theme: ThemeMode
+  setTheme: (theme: ThemeMode) => void
+  accent: AccentId
+  setAccent: (accent: AccentId) => void
   t: T
 }) {
   const [active, setActive] = useState('entreprise')
@@ -643,6 +701,61 @@ function SettingsModal({
           </header>
 
           <div className="set-body">
+            {active === 'apparence' && (
+              <>
+                <Field label={t('set.mode')} hint={t('set.modeHint')}>
+                  <span />
+                </Field>
+                <div className="mode-list" role="radiogroup" aria-label={t('set.mode')}>
+                  {themeModes.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`mode-opt${theme === item.id ? ' active' : ''}`}
+                      role="radio"
+                      aria-checked={theme === item.id}
+                      onClick={() => setTheme(item.id)}
+                    >
+                      <span className="mode-top">
+                        <span className="mode-ico">
+                          <Icon name={item.icon} size={16} />
+                        </span>
+                        <span className="lang-check">
+                          {theme === item.id ? <Icon name="check" size={15} /> : null}
+                        </span>
+                      </span>
+                      <span className={`mode-preview ${item.id}`} aria-hidden="true">
+                        <i />
+                      </span>
+                      <span className="lang-name">{t(item.labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <Field label={t('set.accent')} hint={t('set.accentHint')}>
+                  <span />
+                </Field>
+                <div className="swatches" role="radiogroup" aria-label={t('set.accent')}>
+                  {accents.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`swatch${accent === item.id ? ' active' : ''}`}
+                      role="radio"
+                      aria-checked={accent === item.id}
+                      onClick={() => setAccent(item.id)}
+                    >
+                      <span
+                        className="swatch-dot"
+                        style={{ background: `linear-gradient(135deg, ${item.from}, ${item.to})` }}
+                      >
+                        {accent === item.id ? <Icon name="check" size={13} /> : null}
+                      </span>
+                      <span>{t(item.labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
             {active === 'langue' && (
               <>
                 <Field label={t('set.interfaceLang')} hint={t('set.interfaceLangHint')}>
@@ -796,6 +909,11 @@ function App() {
   const [page, setPage] = useState<PageId>('accueil')
   const [menu, setMenu] = useState(false)
   const [lang, setLang] = useState<Lang>('fr')
+  const [theme, setTheme] = useState<ThemeMode>(initialAppearance.theme)
+  const [accent, setAccent] = useState<AccentId>(initialAppearance.accent)
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
+    resolveTheme(initialAppearance.theme),
+  )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [workspace, setWorkspace] = useState<Workspace>(demoWorkspace)
   const [settings, setSettings] = useState<AppSettings>(defaultSettings)
@@ -807,6 +925,23 @@ function App() {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
   }, [lang])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.accent = accent
+    saveAppearance({ theme, accent })
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const next = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme
+      root.dataset.theme = next
+      setResolvedTheme(next)
+    }
+    apply()
+    if (theme === 'auto') {
+      media.addEventListener('change', apply)
+      return () => media.removeEventListener('change', apply)
+    }
+  }, [theme, accent])
 
   useEffect(() => {
     if (!supabase) return
@@ -828,6 +963,10 @@ function App() {
     if (!supabase) return
     window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => void saveSettings(next), 600)
+  }
+
+  function toggleTheme() {
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
   }
 
   function go(next: PageId) {
@@ -879,6 +1018,9 @@ function App() {
             <kbd>⌘K</kbd>
           </label>
           <div className="top-right">
+            <button className="icon-btn" onClick={toggleTheme} aria-label={t('topbar.theme')}>
+              <Icon name={resolvedTheme === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
             <button className="icon-btn" aria-label={t('topbar.notifications')}>
               <Icon name="bell" size={18} />
               <span className="dot" />
@@ -917,6 +1059,10 @@ function App() {
           update={updateSettings}
           lang={lang}
           setLang={setLang}
+          theme={theme}
+          setTheme={setTheme}
+          accent={accent}
+          setAccent={setAccent}
           t={t}
         />
       )}

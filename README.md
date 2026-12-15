@@ -13,7 +13,8 @@ Stock management dashboard for Moroccan shops: track stock, sales, invoices and 
 - **Catalog**: products, categories and suppliers.
 - **Stock**: inventory, movements and low-stock alerts.
 - **Sales**: sales, customers and invoices.
-- **Settings popup**: company, stock, sales & VAT, notifications, team and language, with a categorized side menu.
+- **Settings popup**: appearance, company, stock, sales & VAT, notifications, team and language, with a categorized side menu.
+- **Themes**: light, dark and auto mode, plus six accent colors (emerald, ocean, violet, amber, ruby, graphite). The choice is saved in the browser, and a quick light/dark button sits in the top bar.
 - **Languages**: French, English and Arabic (right-to-left layout for Arabic).
 - **Storage**: Supabase Postgres tables and a storage bucket, with local demo data as fallback.
 
