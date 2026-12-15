@@ -14,7 +14,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   // Next.js App Router requires inline scripts for hydration payloads.
   // Dev mode needs unsafe-eval for React/Next dev tooling; production does not.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`, 
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
   "connect-src 'self' https:",
   'upgrade-insecure-requests',
 ].join('; ')

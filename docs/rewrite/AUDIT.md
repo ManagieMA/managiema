@@ -23,18 +23,18 @@ managie.ma is currently a **French-first Moroccan stock-management dashboard** p
 
 ## Stack and versions
 
-| Area      | Legacy version/fact                                                                        | Source                                           |
-| --------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| Package   | `web-app@1.0.0`, private, ESM                                                              | `package.json:1-7`                               |
-| Runtime   | React 19.3.1, React DOM 19.3.1 (declared `^19.2.0`)                                        | installed `bun.lock`, `package.json`             |
-| Tooling   | Vite 8.3.8, TypeScript 5.9.3, `@vitejs/plugin-react` 6.3.0                                 | installed `bun.lock`                             |
-| Backend   | Hono 4.13.18 on Cloudflare Workers, D1, `@cloudflare/vite-plugin` 1.69.0, Wrangler 4.160.1 | `package.json`, `wrangler.jsonc`, install output |
-| Auth SDK (legacy) | `@freebuff/auth@0.1.0` (exact) | `package.json:14` |
-| BaaS      | `@supabase/supabase-js` 2.120.0                                                            | installed `bun.lock`                             |
-| Tests     | Bun 1.4.5, Miniflare 5.20261110.0-beta                                                     | install/test output                              |
-| CSS       | Hand-written CSS (`src/client/style.css`, `src/marketing/marketing.css`); no UI kit        | file inventory                                   |
-| Fonts     | Google Fonts CDN: Outfit, Inter, Cairo                                                     | `index.html`, `app.html`                         |
-| CI/Docker | None found                                                                                 | repository inventory                             |
+| Area              | Legacy version/fact                                                                        | Source                                           |
+| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Package           | `web-app@1.0.0`, private, ESM                                                              | `package.json:1-7`                               |
+| Runtime           | React 19.3.1, React DOM 19.3.1 (declared `^19.2.0`)                                        | installed `bun.lock`, `package.json`             |
+| Tooling           | Vite 8.3.8, TypeScript 5.9.3, `@vitejs/plugin-react` 6.3.0                                 | installed `bun.lock`                             |
+| Backend           | Hono 4.13.18 on Cloudflare Workers, D1, `@cloudflare/vite-plugin` 1.69.0, Wrangler 4.160.1 | `package.json`, `wrangler.jsonc`, install output |
+| Auth SDK (legacy) | `@freebuff/auth@0.1.0` (exact)                                                             | `package.json:14`                                |
+| BaaS              | `@supabase/supabase-js` 2.120.0                                                            | installed `bun.lock`                             |
+| Tests             | Bun 1.4.5, Miniflare 5.20261110.0-beta                                                     | install/test output                              |
+| CSS               | Hand-written CSS (`src/client/style.css`, `src/marketing/marketing.css`); no UI kit        | file inventory                                   |
+| Fonts             | Google Fonts CDN: Outfit, Inter, Cairo                                                     | `index.html`, `app.html`                         |
+| CI/Docker         | None found                                                                                 | repository inventory                             |
 
 Official Node release data confirms Node 26 is the current LTS line; the local `v26.14.0` is acceptable (`https://nodejs.org/en/about/previous-releases`). Corepack was removed in Node 25+, so pnpm must be installed directly rather than via `corepack enable`.
 
@@ -54,7 +54,7 @@ Official Node release data confirms Node 26 is the current LTS line; the local `
 | `public/`                                  | Existing favicons, icons, OG images, `robots.txt`, `sitemap.xml`, `site.webmanifest`, `logo.svg`                           |
 | `src/client/`                              | Dashboard React SPA: `main.tsx`, `store.ts`, `data.ts`, `i18n.ts`, `icons.tsx`, `Logo.tsx`, `style.css`                    |
 | `src/marketing/`                           | Marketing SPA: `App.tsx`, `pages.tsx`, `components.tsx`, `content.ts`, `context.ts`, `i18n/{fr,ar,en}.ts`, brand SVGs, CSS |
-| `src/worker/`                              | Cloudflare Worker: `index.ts` (routing/auth wrap), `app.ts` (Hono API), `auth.ts` (Auth), `db.ts` (D1 notes)           |
+| `src/worker/`                              | Cloudflare Worker: `index.ts` (routing/auth wrap), `app.ts` (Hono API), `auth.ts` (Auth), `db.ts` (D1 notes)               |
 | `src/shared/types.ts`                      | `Note`, `Session` types                                                                                                    |
 | `supabase/schema.sql`, `supabase/seed.sql` | Demo schema/RLS/storage and seed rows                                                                                      |
 | `tests/app.test.ts`                        | Worker notes API tests with Miniflare D1                                                                                   |
