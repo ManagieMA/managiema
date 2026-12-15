@@ -43,4 +43,3 @@ jobs:
         run: pnpm --filter @managie/api exec wrangler deploy --dry-run --outdir dist
       - name: Audit dependency advisories
         run: pnpm audit --audit-level=high
-
