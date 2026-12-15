@@ -1,18 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icon } from './icons'
 import { Logo } from './Logo'
 import { catLabel, languages, localeOf, makeT, whenLabel, type Lang, type T } from './i18n'
+import { money, type Product } from './data'
 import {
-  clients,
-  invoices,
-  money,
-  movements,
-  products,
-  sales,
-  suppliers,
-  topSales,
-} from './data'
+  defaultSettings,
+  demoWorkspace,
+  loadSettings,
+  loadWorkspace,
+  saveSettings,
+  storageMode,
+  supabase,
+  type AppSettings,
+  type Workspace,
+} from './store'
 import './style.css'
 
 type PageId =
@@ -29,9 +31,7 @@ type PageId =
   | 'factures'
   | 'parametres'
 
-type NavItem = { id: PageId; labelKey: string; icon: string; badge?: number }
-
-const stockAlerts = products.filter((product) => product.stock < product.min)
+type NavItem = { id: PageId; labelKey: string; icon: string }
 
 const nav: { labelKey: string; items: NavItem[] }[] = [
   {
@@ -55,7 +55,7 @@ const nav: { labelKey: string; items: NavItem[] }[] = [
     items: [
       { id: 'inventaire', labelKey: 'nav.inventaire', icon: 'layers' },
       { id: 'mouvements', labelKey: 'nav.mouvements', icon: 'swap' },
-      { id: 'alertes', labelKey: 'nav.alertes', icon: 'alert', badge: stockAlerts.length },
+      { id: 'alertes', labelKey: 'nav.alertes', icon: 'alert' },
     ],
   },
   {
@@ -124,7 +124,21 @@ function CardHead({ title, action }: { title: string; action?: ReactNode }) {
   )
 }
 
-function Home({ go, t, lang }: { go: (page: PageId) => void; t: T; lang: Lang }) {
+function Home({
+  go,
+  t,
+  lang,
+  data,
+  alerts,
+}: {
+  go: (page: PageId) => void
+  t: T
+  lang: Lang
+  data: Workspace
+  alerts: Product[]
+}) {
+  const { products, sales, movements, topSales } = data
+  const stockAlerts = alerts
   const stockValue = products.reduce((sum, product) => sum + product.stock * product.price, 0)
   const units = products.reduce((sum, product) => sum + product.stock, 0)
   const today = sales.slice(0, 2).reduce((sum, sale) => sum + sale.total, 0)
@@ -294,7 +308,9 @@ function Home({ go, t, lang }: { go: (page: PageId) => void; t: T; lang: Lang })
   )
 }
 
-function ListPage({ page, t }: { page: PageId; t: T }) {
+function ListPage({ page, t, data, alerts }: { page: PageId; t: T; data: Workspace; alerts: Product[] }) {
+  const { products, sales, movements, suppliers, clients, invoices, topSales } = data
+  const stockAlerts = alerts
   if (page === 'produits' || page === 'inventaire') {
     const rows = page === 'inventaire' ? [...products].sort((a, b) => a.stock - b.stock) : products
     return (
@@ -521,23 +537,6 @@ function ListPage({ page, t }: { page: PageId; t: T }) {
   return null
 }
 
-type SettingsState = {
-  companyName: string
-  city: string
-  ice: string
-  currency: string
-  threshold: string
-  unit: string
-  autoThreshold: boolean
-  lowStock: boolean
-  dailyReport: boolean
-  lateInvoice: boolean
-  notifEmail: string
-  invoicePrefix: string
-  tva: string
-  dueDays: string
-}
-
 type SettingsCategory = {
   id: string
   labelKey: string
@@ -589,8 +588,8 @@ function SettingsModal({
   t,
 }: {
   onClose: () => void
-  settings: SettingsState
-  update: (patch: Partial<SettingsState>) => void
+  settings: AppSettings
+  update: (patch: Partial<AppSettings>) => void
   lang: Lang
   setLang: (lang: Lang) => void
   t: T
@@ -780,7 +779,9 @@ function SettingsModal({
           </div>
 
           <footer className="set-foot">
-            <span className="muted small">{t('set.foot')}</span>
+            <span className="muted small">
+              {storageMode === 'supabase' ? t('set.storageSupabase') : t('set.storageDemo')}
+            </span>
             <button className="btn" onClick={onClose}>
               {t('set.done')}
             </button>
@@ -796,31 +797,37 @@ function App() {
   const [menu, setMenu] = useState(false)
   const [lang, setLang] = useState<Lang>('fr')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settings, setSettings] = useState<SettingsState>({
-    companyName: 'Managie SARL',
-    city: 'Casablanca, Maroc',
-    ice: '0024 5678 0000 9',
-    currency: 'MAD',
-    threshold: '30',
-    unit: 'Pièce',
-    autoThreshold: true,
-    lowStock: true,
-    dailyReport: false,
-    lateInvoice: true,
-    notifEmail: 'contact@managie.ma',
-    invoicePrefix: 'FAC-2026-',
-    tva: '20',
-    dueDays: '30',
-  })
+  const [workspace, setWorkspace] = useState<Workspace>(demoWorkspace)
+  const [settings, setSettings] = useState<AppSettings>(defaultSettings)
+  const saveTimer = useRef<number | undefined>(undefined)
   const t = makeT(lang)
+  const alerts = workspace.products.filter((product) => product.stock < product.min)
 
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
   }, [lang])
 
-  function updateSettings(patch: Partial<SettingsState>) {
-    setSettings((prev) => ({ ...prev, ...patch }))
+  useEffect(() => {
+    if (!supabase) return
+    let cancelled = false
+    void loadWorkspace().then((remote) => {
+      if (!cancelled && remote) setWorkspace(remote)
+    })
+    void loadSettings().then((remote) => {
+      if (!cancelled && remote) setSettings((prev) => ({ ...prev, ...remote }))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  function updateSettings(patch: Partial<AppSettings>) {
+    const next = { ...settings, ...patch }
+    setSettings(next)
+    if (!supabase) return
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => void saveSettings(next), 600)
   }
 
   function go(next: PageId) {
@@ -852,7 +859,7 @@ function App() {
                 >
                   <Icon name={item.icon} size={17} />
                   <span>{t(item.labelKey)}</span>
-                  {item.badge ? <em className="count">{item.badge}</em> : null}
+                  {item.id === 'alertes' && alerts.length ? <em className="count">{alerts.length}</em> : null}
                 </button>
               ))}
             </div>
@@ -895,7 +902,11 @@ function App() {
               </div>
             </div>
           )}
-          {page === 'accueil' ? <Home go={go} t={t} lang={lang} /> : <ListPage page={page} t={t} />}
+          {page === 'accueil' ? (
+            <Home go={go} t={t} lang={lang} data={workspace} alerts={alerts} />
+          ) : (
+            <ListPage page={page} t={t} data={workspace} alerts={alerts} />
+          )}
         </main>
       </div>
 
