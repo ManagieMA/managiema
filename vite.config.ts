@@ -2,17 +2,35 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-// Serve the dashboard at /app from app.html during development.
-function appRoute(): Plugin {
+// Dev middleware: /app serves the dashboard, the other routes serve the marketing site.
+function pageRoutes(): Plugin {
   return {
-    name: 'managie-app-route',
+    name: 'managie-page-routes',
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
+      server.middlewares.use((req, res, next) => {
         const url = req.url ?? ''
-        if (url === '/app' || url.startsWith('/app?') || url.startsWith('/app/')) {
-          const query = url.split('?')[1]
-          req.url = '/app.html' + (query ? `?${query}` : '')
+        const method = req.method ?? 'GET'
+        if (method !== 'GET' && method !== 'HEAD') return next()
+        const [pathname, query] = url.split('?')
+        const search = query ? `?${query}` : ''
+        if (pathname === '/app' || pathname.startsWith('/app/')) {
+          req.url = '/app.html' + search
+          return next()
         }
+        if (pathname === '/') {
+          res.writeHead(302, { Location: '/fr' })
+          res.end()
+          return
+        }
+        const last = pathname.split('/').pop() ?? ''
+        const isAsset =
+          last.includes('.') ||
+          pathname.startsWith('/@') ||
+          pathname.startsWith('/src/') ||
+          pathname.startsWith('/node_modules/') ||
+          pathname === '/api' ||
+          pathname.startsWith('/api/')
+        if (!isAsset) req.url = '/index.html' + search
         next()
       })
     },
@@ -20,7 +38,7 @@ function appRoute(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [appRoute(), react(), cloudflare()],
+  plugins: [pageRoutes(), react(), cloudflare()],
   environments: {
     client: {
       build: {
