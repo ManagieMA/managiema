@@ -26,7 +26,7 @@
     "@tanstack/react-query": "5.108.7",
     "expo": "57.0.34",
     "lucide-react-native": "1.92.0",
-    "expo-build-properties": "57.0.24",
+    "expo-build-properties": "58.0.12",
     "expo-constants": "57.0.25",
     "expo-haptics": "57.0.3",
     "expo-linking": "57.0.14",
