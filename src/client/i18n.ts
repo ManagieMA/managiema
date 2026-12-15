@@ -18,7 +18,6 @@ const fr: Record<string, string> = {
   'nav.group.catalog': 'Catalogue',
   'nav.group.stock': 'Stock',
   'nav.group.sales': 'Ventes',
-  'nav.group.integration': 'Intégration',
   'nav.accueil': 'Accueil',
   'nav.rapports': 'Rapports',
   'nav.produits': 'Produits',
@@ -30,7 +29,6 @@ const fr: Record<string, string> = {
   'nav.ventes': 'Ventes',
   'nav.clients': 'Clients',
   'nav.factures': 'Factures',
-  'nav.api': 'API',
   'nav.parametres': 'Paramètres',
   'nav.menu': 'Menu',
 
@@ -56,8 +54,6 @@ const fr: Record<string, string> = {
   'sub.clients': 'Les magasins et clients réguliers.',
   'title.factures': 'Factures',
   'sub.factures': 'Les factures émises et leur statut.',
-  'title.api': 'API',
-  'sub.api': 'Connectez votre caisse et vos boutiques.',
 
   'home.logo': 'Logo',
   'home.newProduct': 'Nouvel article',
@@ -131,11 +127,6 @@ const fr: Record<string, string> = {
   'cat.Entretien': 'Entretien',
 
   'report.salesByItem': 'Ventes par article',
-  'api.key': "Clé d'API",
-  'api.active': 'Active',
-  'api.desc': 'Envoyez vos mouvements de stock depuis votre caisse.',
-  'api.created': 'Créée le 2 décembre 2026 · Dernier appel il y a 3 minutes',
-  'api.endpoints': "Points d'accès",
 
   'set.title': 'Paramètres',
   'set.close': 'Fermer',
@@ -198,7 +189,6 @@ const en: Record<string, string> = {
   'nav.group.catalog': 'Catalog',
   'nav.group.stock': 'Stock',
   'nav.group.sales': 'Sales',
-  'nav.group.integration': 'Integration',
   'nav.accueil': 'Home',
   'nav.rapports': 'Reports',
   'nav.produits': 'Products',
@@ -210,7 +200,6 @@ const en: Record<string, string> = {
   'nav.ventes': 'Sales',
   'nav.clients': 'Customers',
   'nav.factures': 'Invoices',
-  'nav.api': 'API',
   'nav.parametres': 'Settings',
   'nav.menu': 'Menu',
 
@@ -236,8 +225,6 @@ const en: Record<string, string> = {
   'sub.clients': 'Stores and regular customers.',
   'title.factures': 'Invoices',
   'sub.factures': 'Issued invoices and their status.',
-  'title.api': 'API',
-  'sub.api': 'Connect your checkout and your shops.',
 
   'home.logo': 'Logo',
   'home.newProduct': 'New item',
@@ -311,11 +298,6 @@ const en: Record<string, string> = {
   'cat.Entretien': 'Cleaning',
 
   'report.salesByItem': 'Sales by item',
-  'api.key': 'API key',
-  'api.active': 'Active',
-  'api.desc': 'Send your stock movements from your checkout.',
-  'api.created': 'Created on 2 December 2026 · Last call 3 minutes ago',
-  'api.endpoints': 'Endpoints',
 
   'set.title': 'Settings',
   'set.close': 'Close',
@@ -378,7 +360,6 @@ const ar: Record<string, string> = {
   'nav.group.catalog': 'الكتالوج',
   'nav.group.stock': 'المخزون',
   'nav.group.sales': 'المبيعات',
-  'nav.group.integration': 'الربط',
   'nav.accueil': 'الرئيسية',
   'nav.rapports': 'التقارير',
   'nav.produits': 'المنتجات',
@@ -390,7 +371,6 @@ const ar: Record<string, string> = {
   'nav.ventes': 'المبيعات',
   'nav.clients': 'العملاء',
   'nav.factures': 'الفواتير',
-  'nav.api': 'API',
   'nav.parametres': 'الإعدادات',
   'nav.menu': 'القائمة',
 
@@ -416,8 +396,6 @@ const ar: Record<string, string> = {
   'sub.clients': 'المتاجر والعملاء الدائمون.',
   'title.factures': 'الفواتير',
   'sub.factures': 'الفواتير الصادرة وحالتها.',
-  'title.api': 'API',
-  'sub.api': 'اربط صندوق البيع ومتاجرك.',
 
   'home.logo': 'الشعار',
   'home.newProduct': 'منتج جديد',
@@ -491,11 +469,6 @@ const ar: Record<string, string> = {
   'cat.Entretien': 'تنظيف',
 
   'report.salesByItem': 'المبيعات حسب المنتج',
-  'api.key': 'مفتاح API',
-  'api.active': 'نشط',
-  'api.desc': 'أرسل حركات المخزون من صندوق البيع.',
-  'api.created': 'أُنشئ في 2 دجنبر 2026 · آخر استدعاء منذ 3 دقائق',
-  'api.endpoints': 'نقاط الوصول',
 
   'set.title': 'الإعدادات',
   'set.close': 'إغلاق',

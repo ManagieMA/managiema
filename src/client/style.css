@@ -614,23 +614,7 @@ td.right {
   font-size: 11.5px;
 }
 
-/* api / settings */
-.code {
-  display: block;
-  margin: 12px 0;
-  padding: 12px 14px;
-  border-radius: 9px;
-  background: #f5f7f6;
-  border: 1px solid var(--line);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 12.5px;
-  color: var(--ink);
-}
-.inline-code {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 12.5px;
-  color: var(--ink);
-}
+/* settings */
 .fields > div {
   display: flex;
   justify-content: space-between;
@@ -914,13 +898,8 @@ td.right {
 [dir='rtl'] .bar-track span {
   margin-left: auto;
 }
-[dir='rtl'] .code,
-[dir='rtl'] .inline-code,
 [dir='rtl'] .lang-code {
   direction: ltr;
-}
-[dir='rtl'] .inline-code {
-  unicode-bidi: embed;
 }
 .set-foot {
   display: flex;

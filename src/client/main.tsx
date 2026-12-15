@@ -27,7 +27,6 @@ type PageId =
   | 'ventes'
   | 'clients'
   | 'factures'
-  | 'api'
   | 'parametres'
 
 type NavItem = { id: PageId; labelKey: string; icon: string; badge?: number }
@@ -40,6 +39,7 @@ const nav: { labelKey: string; items: NavItem[] }[] = [
     items: [
       { id: 'accueil', labelKey: 'nav.accueil', icon: 'home' },
       { id: 'rapports', labelKey: 'nav.rapports', icon: 'chart' },
+      { id: 'parametres', labelKey: 'nav.parametres', icon: 'gear' },
     ],
   },
   {
@@ -64,13 +64,6 @@ const nav: { labelKey: string; items: NavItem[] }[] = [
       { id: 'ventes', labelKey: 'nav.ventes', icon: 'cart' },
       { id: 'clients', labelKey: 'nav.clients', icon: 'users' },
       { id: 'factures', labelKey: 'nav.factures', icon: 'receipt' },
-    ],
-  },
-  {
-    labelKey: 'nav.group.integration',
-    items: [
-      { id: 'api', labelKey: 'nav.api', icon: 'code' },
-      { id: 'parametres', labelKey: 'nav.parametres', icon: 'gear' },
     ],
   },
 ]
@@ -522,35 +515,6 @@ function ListPage({ page, t }: { page: PageId; t: T }) {
           ))}
         </ul>
       </section>
-    )
-  }
-
-  if (page === 'api') {
-    return (
-      <div className="split">
-        <section className="card">
-          <CardHead title={t('api.key')} action={<Badge tone="ok">{t('api.active')}</Badge>} />
-          <p className="muted">{t('api.desc')}</p>
-          <code className="code">mg_live_7f3a •••• 91c2</code>
-          <p className="muted small">{t('api.created')}</p>
-        </section>
-        <section className="card">
-          <CardHead title={t('api.endpoints')} />
-          <ul className="moves">
-            {[
-              ['GET', '/v1/products'],
-              ['POST', '/v1/movements'],
-              ['GET', '/v1/stock/alertes'],
-              ['POST', '/v1/ventes'],
-            ].map(([method, path]) => (
-              <li key={path}>
-                <Badge tone="muted">{method}</Badge>
-                <code className="inline-code">{path}</code>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     )
   }
 
