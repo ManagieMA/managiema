@@ -115,7 +115,8 @@ export const topSales = [
   { name: 'Lait Centrale 1L', qty: 132 },
 ]
 
+// ⁦ ... ⁩ isolate the amount left-to-right so "2 460 DH" reads correctly in Arabic (RTL).
 export const money = (value: number) =>
-  `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+  `\u2066${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
     .format(value)
-    .replace(/\u202f|\u00a0/g, ' ')} DH`
+    .replace(/\u202f|\u00a0/g, ' ')} DH\u2069`
