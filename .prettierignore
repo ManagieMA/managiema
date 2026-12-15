@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+.tools/
+dist/
+build/
+.next/
+out/
+.wrangler/
+.turbo/
+legacy/
+packages/brand/assets/
+packages/brand/src/css-variables.css
+*.lock
+pnpm-lock.yaml
+apps/marketing/next-env.d.ts

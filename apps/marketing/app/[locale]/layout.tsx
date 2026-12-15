@@ -1,0 +1,58 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { NextIntlClientProvider } from 'next-intl'
+import { setRequestLocale } from 'next-intl/server'
+import { isLocale, localeInfo, locales, siteUrl, type Locale } from '../../content'
+import { getMessages } from '../../lib/messages'
+import { buildMetadata, organizationJsonLd } from '../../lib/seo'
+import { Footer } from '../../components/Footer'
+import { Header } from '../../components/Header'
+import { JsonLd } from '../../components/JsonLd'
+import '../globals.css'
+
+type Props = {
+  children: React.ReactNode
+  params: Promise<{ locale: string }>
+}
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }))
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params
+  if (!isLocale(locale)) return {}
+  return {
+    ...buildMetadata(locale, 'home'),
+    metadataBase: new URL(siteUrl),
+    icons: {
+      icon: [{ url: '/brand/favicon.ico' }, { url: '/brand/favicon.svg', type: 'image/svg+xml' }],
+      apple: [{ url: '/brand/apple-touch-icon.png' }],
+    },
+    manifest: '/site.webmanifest',
+  }
+}
+
+export default async function LocaleLayout({ children, params }: Props) {
+  const { locale: raw } = await params
+  if (!isLocale(raw)) notFound()
+  const locale: Locale = raw
+  setRequestLocale(locale)
+  const messages = getMessages(locale)
+  const dir = localeInfo[locale].dir
+  return (
+    <html lang={localeInfo[locale].lang} dir={dir}>
+      <body dir={dir}>
+        <JsonLd data={organizationJsonLd()} />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <a className="skip-link" href="#content">
+            {messages.common.skip}
+          </a>
+          <Header locale={locale} messages={messages} />
+          <main id="content">{children}</main>
+          <Footer locale={locale} messages={messages} />
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  )
+}

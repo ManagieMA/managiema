@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        required: true
+        default: both
+        type: choice
+        options:
+          - ios
+          - android
+          - both
+      submit:
+        description: Submit the production build to the stores after building
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS build
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EAS_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 10.15.1
+      - name: Install Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 26.14.0
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # Owner action: create EAS_TOKEN, Expo account, Apple credentials and Google service account.
+      - name: Build iOS
+        if: ${{ github.event_name == 'push' || inputs.platform == 'ios' || inputs.platform == 'both' }}
+        run: pnpm dlx eas-cli@28.4.0 build --platform ios --profile production --non-interactive
+      - name: Build Android
+        if: ${{ github.event_name == 'push' || inputs.platform == 'android' || inputs.platform == 'both' }}
+        run: pnpm dlx eas-cli@28.4.0 build --platform android --profile production --non-interactive
+      # Submission is opt-in only and requires store credentials configured in EAS.
+      - name: Submit to stores
+        if: ${{ inputs.submit }}
+        run: pnpm dlx eas-cli@28.4.0 submit --platform all --profile production --non-interactive

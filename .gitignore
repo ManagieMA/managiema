@@ -1,8 +1,31 @@
+# Dependencies
 node_modules/
-.cloud-attachments/
+.pnpm-store/
+
+# Build outputs
 dist/
+build/
+.expo/
+.web-build/
+.next/
+out/
+
+# Tool caches
+.tools/
 .wrangler/
+.turbo/
+*.tsbuildinfo
+
+# Local environment and secrets
 .env
 .env.*
-.dev.vars
 !.env.example
+!.env.*.example
+
+# Editors/OS
+.DS_Store
+.idea/
+.vscode/
+*.log
+apps/marketing/next-env.d.ts
+apps/app/.expo/

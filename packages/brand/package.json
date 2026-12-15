@@ -1,0 +1,22 @@
+{
+  "name": "@managie/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens": "./src/tokens.ts",
+    "./contrast": "./src/contrast.ts",
+    "./global.css": "./src/global.css",
+    "./css-variables.css": "./src/css-variables.css",
+    "./tailwind-preset": "./tailwind.preset.cjs"
+  },
+  "scripts": {
+    "tokens:generate": "node scripts/generate-css-vars.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "check": "node scripts/generate-css-vars.mjs --check && tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

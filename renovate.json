@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "all non-major dependencies"
+    },
+    {
+      "matchPackagePatterns": ["^expo", "^react-native", "^nativewind$", "^tailwindcss$"],
+      "groupName": "expo/native stack",
+      "schedule": ["after 10pm every weekday"]
+    }
+  ]
+}

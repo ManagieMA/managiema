@@ -1,88 +1,87 @@
-# managie.ma
+# managie.ma (rewrite/universal)
 
-Stock management dashboard for Moroccan shops: track stock, sales, invoices and suppliers in one place.
-
-## Pages
-
-- `/` — public landing page (French): features, steps, pricing in DH and contact.
-- `/app` — the dashboard.
-
-## Features
-
-- **Overview**: stock value, items in stock, stock alerts and sales of the day.
-- **Catalog**: products, categories and suppliers.
-- **Stock**: inventory, movements and low-stock alerts.
-- **Sales**: sales, customers and invoices.
-- **Settings popup**: appearance, company, stock, sales & VAT, notifications, team and language, with a categorized side menu.
-- **Themes**: light, dark and auto mode, plus six accent colors (emerald, ocean, violet, amber, ruby, graphite). The choice is saved in the browser, and a quick light/dark button sits in the top bar.
-- **Languages**: French, English and Arabic (right-to-left layout for Arabic).
-- **Storage**: Supabase Postgres tables and a storage bucket, with local demo data as fallback.
-
-## Tech stack
-
-- React 19 + TypeScript + Vite for the landing page and the interface.
-- Hono on Cloudflare Workers for auth and the private API.
-- Supabase for data storage (`@supabase/supabase-js`).
-- CSS design system in `src/client/style.css` and `src/client/landing.css` (no UI framework).
-
-## Getting started
-
-```sh
-bun install
-bun run dev
-bun run typecheck
-bun test
-bun run build
-```
-
-Open the URL printed by Vite. The dev server binds to `0.0.0.0` so Cloud previews work.
-
-## Supabase setup
-
-1. Create a project on https://supabase.com.
-2. In the SQL Editor, run `supabase/schema.sql`, then `supabase/seed.sql`.
-3. Copy `.env.example` to `.env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Project Settings → API.
-4. Restart the dev server or rebuild.
-
-Without these values the app runs on the local demo data in `src/client/data.ts`.
-When Supabase is configured, the dashboard reads all tables and saves settings to `app_settings`.
-The storage bucket is named `managie` (public read).
-
-> Security: the demo policies allow the anon role to read and write all tables.
-> Before production, connect Supabase Auth and replace them with owner-based policies.
-
-## Payments in Morocco (short notes)
-
-- Stripe is not available for companies registered in Morocco.
-- CMI no longer signs new merchant contracts (since November 2024). Sign with a licensed acquirer (NAPS, M2T / Chaabi Payment, Attijari Payment, CDM Pay, Damane Cash, Lana Cash, Al Filahi Cash, Saham Paiements); CMI processes the cards behind them.
-- Aggregators with simple onboarding and payment links: YouCan Pay, ChariPay, NAPS ePay.
-- Cash and bank transfer remain common: Cash Plus, Wafacash, Barid Cash, bank transfer (virement).
-- Typical documents: RC, ICE, tax identifier, statutes, manager ID, bank account certificate (RIB).
-- Recurring subscriptions: check that the acquirer supports card tokenization, or send payment links each month.
-
-## Project structure
-
-```
-index.html               landing page entry
-app.html                 dashboard entry
-public/logo.svg          standalone managie.ma wordmark logo
-src/client/landing.tsx   landing page
-src/client/landing.css   landing page styles
-src/client/main.tsx      app shell, pages, settings popup
-src/client/style.css     dashboard design system
-src/client/store.ts      Supabase client, data loading, settings saving
-src/client/i18n.ts       French, English and Arabic translations
-src/client/data.ts       demo catalog, sales and stock data
-src/client/icons.tsx     inline icon set
-src/client/Logo.tsx      wordmark logo component
-src/worker/              Hono worker, auth and D1 notes API
-src/shared/types.ts      API types shared by browser and server
-supabase/schema.sql      tables, row level security, storage bucket
-supabase/seed.sql        demo rows
-tests/                   Worker API tests (local D1 through Miniflare)
-```
+Private monorepo rewrite of managie.ma: Expo (iOS/Android/Web) + Next.js marketing + Hono API, strict TypeScript.
 
 ## Status
 
-The dashboard uses Supabase when configured and local demo data otherwise.
-The Worker notes API is kept in place for future features and tests.
+- Branch: `rewrite/universal` (no push/PR made by agent).
+- Legacy code remains in git history and existing source files; audit docs are in `docs/rewrite/`.
+- Verified locally on 2026-12-15: `pnpm typecheck`, `pnpm lint`, `pnpm test` (27), `pnpm check`, `pnpm build`, Expo web export, Next smoke.
+- Not verified locally: Android emulator/device, iOS build (Linux), gitleaks/semgrep/osv-scanner/npm audit.
+
+## Stack (pinned/verified)
+
+- Node 26.x (tested with v26.14.0), pnpm 10.15.1 (local JS entry used).
+- Expo SDK 57 / React Native 0.86.3 / React 19.2.3 / Expo Router 7.
+- NativeWind 4.2.7 + Tailwind 3.4.19.
+- Next 16.5.1 (marketing, App Router, next-intl).
+- Hono 5.0.3 + Cloudflare Workers/D1 (API).
+- Zod 4, TanStack Query 5, Zustand 5, Vitest 5.
+
+## Workspace layout
+
+```text
+apps/
+  app/        Expo Router universal app (iOS/Android/Web)
+  marketing/  Next.js marketing site
+  api/        Hono Worker API (D1 notes)
+packages/
+  brand/      brand assets, tokens, CSS vars, Tailwind preset
+  ui/         shared RN/Web UI primitives
+  api-client/ typed schemas/client (notes + Supabase read models)
+  i18n/       typed fr/ar/en messages
+  config/     public env parsing
+  testing/    test helpers
+docs/rewrite/ audit, parity, security, progress, reports
+```
+
+## Setup
+
+```sh
+cd ~/Projects/managiema
+# Preferred if pnpm is installed:
+pnpm install --frozen-lockfile --ignore-scripts
+# Local fallback used in this environment:
+export PATH="$PWD/.tools/pnpm10/bin:$PATH"
+node .tools/pnpm10/bin/pnpm.cjs install --frozen-lockfile --ignore-scripts --prefer-offline --store-dir .pnpm-store
+```
+
+Create local env files from `.env.example` as needed. Never commit secrets.
+
+## Commands
+
+```sh
+pnpm dev          # turbo dev (parallel)
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm check        # typecheck/lint/test + prettier check + api wrangler dry-run
+pnpm build        # marketing build + api dry-run + expo web export
+pnpm --filter @managie/app build:web
+```
+
+## App env
+
+- `EXPO_PUBLIC_API_URL` (default `http://localhost:8787`)
+- `EXPO_PUBLIC_SUPABASE_URL` (optional, read-only demo workspace)
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY` (optional; public anon key only)
+
+## API env (Cloudflare Worker)
+
+- `APP_ORIGIN` for browser CORS/origin checks.
+- Optional `API_BEARER_TOKEN` (+ `AUTH_USER_SUB`) for non-browser API auth.
+- `DB` D1 binding (`wrangler.toml` has placeholder id; replace before deploy).
+
+## Security notes
+
+- Do not use legacy Supabase public RLS policies with real data. Apply owner-scoped SQL from `docs/rewrite/SECURITY_AUDIT.md`.
+- `saveSettings` is intentionally disabled until owner-scoped Supabase settings table/RLS exists.
+- Contact endpoint validates/rate-limits and returns a `mailto:` link; no mail provider configured.
+- See `SECURITY.md`, `docs/rewrite/SECURITY_REPORT.md`, `docs/rewrite/DATA_INVENTORY.md`.
+
+## Known limitations
+
+- iOS not buildable locally on Linux (use EAS). Android not verified locally (no SDK/adb).
+- Native end-to-end auth flow for notes API is not implemented.
+- Rate limiting is in-memory only.
+- Legal/privacy/terms content contains placeholders.
