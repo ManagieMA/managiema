@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router'
+import { router, useFocusEffect, useIsFocused } from 'expo-router'
 import {
   Boxes,
   Check,
@@ -51,9 +51,9 @@ interface Category {
 }
 
 const popupColors = {
-  brand: '#8E93FF',
-  muted: '#8A94B0',
-  danger: '#F87171',
+  brand: '#A5A9FF',
+  muted: '#9AA3BB',
+  danger: '#FB7185',
 } as const
 
 function PanelCard({
@@ -190,6 +190,12 @@ export function SettingsScreen(): ReactNode {
   const [dismissed, setDismissed] = useState(false)
   const focused = useIsFocused()
   const visible = focused && !dismissed
+
+  useFocusEffect(
+    useCallback(() => {
+      setDismissed(false)
+    }, []),
+  )
 
   const rtl = localeInfo[locale].dir === 'rtl'
   const wide = width >= 768

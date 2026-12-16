@@ -150,7 +150,6 @@ export function PosScreen(): ReactNode {
   const cashReceived = moneyValue(cashReceivedText)
   const changeDue = centimes(Math.max(0, Number(cashReceived) - Number(totalDue)))
   const selectedCustomer = data.customers.find((customer) => customer.id === customerId)
-  const canDiscount = true
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLocaleLowerCase()
@@ -472,19 +471,13 @@ export function PosScreen(): ReactNode {
         </View>
       )}
 
-      {canDiscount ? (
-        <TextField
-          label={t('pos.discount')}
-          value={discountText}
-          onChangeText={setDiscountText}
-          keyboardType="decimal-pad"
-          placeholder="0,00"
-        />
-      ) : (
-        <Text className="text-xs text-text2 dark:text-textOnDark2">
-          {t('pos.discountNotAllowed')}
-        </Text>
-      )}
+      <TextField
+        label={t('pos.discount')}
+        value={discountText}
+        onChangeText={setDiscountText}
+        keyboardType="decimal-pad"
+        placeholder="0,00"
+      />
 
       <View className="gap-1.5 rounded-tile bg-mist p-4 dark:bg-surfaceDark-2">
         <View className="flex-row justify-between">

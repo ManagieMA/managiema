@@ -13,6 +13,8 @@ body,
 body {
   overflow: hidden;
   background: #f4f5fb;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -21,5 +23,11 @@ body {
 }
 
 [data-theme='dark'] body {
-  background: #0f1117;
+  background: #0b0d12;
+  color: #eceff7;
+}
+
+/* Soft top-edge highlight gives dark cards real elevation without heavy shadows. */
+[data-theme='dark'] .rounded-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }

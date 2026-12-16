@@ -18,12 +18,12 @@
   --brand-colors-text-on-dark2: #AEB5C9;
   --brand-colors-link-on-dark: #9AA0FF;
   --brand-colors-amber-text: #9A5B00;
-  --brand-colors-surface-dark-0: #0F1117;
-  --brand-colors-surface-dark-1: #161922;
-  --brand-colors-surface-dark-2: #1E2230;
-  --brand-colors-surface-dark-3: #272C3A;
+  --brand-colors-surface-dark-0: #0B0D12;
+  --brand-colors-surface-dark-1: #12151D;
+  --brand-colors-surface-dark-2: #1A1E28;
+  --brand-colors-surface-dark-3: #242936;
   --brand-colors-line: rgba(14,19,48,.10);
-  --brand-colors-line-dark: rgba(255,255,255,.08);
+  --brand-colors-line-dark: rgba(255,255,255,.10);
   --brand-radius-sm: 8px;
   --brand-radius-control: 12px;
   --brand-radius-tile: 16px;

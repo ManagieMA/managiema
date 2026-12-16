@@ -53,6 +53,12 @@ export default async function LocaleLayout({ children, params }: Props) {
       dir={dir}
       className={`${outfit.variable} ${inter.variable} ${cairo.variable}`}
     >
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=arrow_forward,bar_chart,call,check,close,expand_more,group,inventory_2,location_on,mail,menu,public,receipt_long&display=swap"
+        />
+      </head>
       <body dir={dir}>
         <JsonLd data={organizationJsonLd()} {...(nonce === undefined ? {} : { nonce })} />
         <NextIntlClientProvider locale={locale} messages={messages}>

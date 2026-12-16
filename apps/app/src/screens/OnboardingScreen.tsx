@@ -9,6 +9,8 @@ import { Button, Card, ChoiceGroup, TextField } from '@managie/ui'
 import { useDarkMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import { useWorkspace, type BusinessType, type ProductInput } from '../state/workspace'
+import logoDark from '../../assets/logo-dark.png'
+import logoLight from '../../assets/logo-light.png'
 
 const businessTypes: readonly BusinessType[] = [
   'grocery',
@@ -89,11 +91,7 @@ export function OnboardingScreen(): ReactNode {
         >
           <View className="items-center pt-2">
             <Image
-              source={
-                dark
-                  ? require('../../assets/logo-dark.png')
-                  : require('../../assets/logo-light.png')
-              }
+              source={dark ? logoDark : logoLight}
               style={{ width: 190, height: 44 }}
               resizeMode="contain"
               accessibilityLabel="managie.ma"

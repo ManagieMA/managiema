@@ -44,12 +44,14 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { formatMessage, localeInfo, locales, type Locale, type TranslationKey } from '@managie/i18n'
+import { formatMessage, localeInfo, locales, type TranslationKey } from '@managie/i18n'
 import { Avatar, IconButton, StatusBadge } from '@managie/ui'
 import { useThemeColors } from '../lib/theme'
 import { useAppearance, useDarkMode, type ThemeMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import { lowStockProducts, useWorkspace } from '../state/workspace'
+import logoDark from '../../assets/logo-dark.png'
+import logoLight from '../../assets/logo-light.png'
 
 interface NavEntry {
   readonly label: TranslationKey
@@ -150,7 +152,7 @@ function Logo({
 }): ReactNode {
   return (
     <Image
-      source={dark ? require('../../assets/logo-dark.png') : require('../../assets/logo-light.png')}
+      source={dark ? logoDark : logoLight}
       style={{ width: compact ? 124 : 154, height: compact ? 28 : 35 }}
       resizeMode="contain"
       accessibilityLabel="managie.ma"
@@ -398,6 +400,11 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
   const alerts = lowStockProducts(data)
 
   useEffect(() => {
+    setMenu(null)
+    setPaletteOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -517,7 +524,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
                     selected={item === locale}
                     icon={<Globe size={16} color={iconColor} />}
                     onPress={() => {
-                      setLocale(item as Locale)
+                      setLocale(item)
                       setMenu(null)
                     }}
                   />

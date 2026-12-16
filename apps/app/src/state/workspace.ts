@@ -357,7 +357,7 @@ function isDemoUrl(): boolean {
 
 function isBusinessData(value: unknown): value is BusinessData {
   if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Partial<BusinessData>
+  const candidate = value as Record<string, unknown>
   return (
     typeof candidate.business === 'object' &&
     candidate.business !== null &&
@@ -399,12 +399,22 @@ function nowIso(data: BusinessData, isDemo: boolean): string {
   return isDemo ? FIXTURE_NOW : new Date().toISOString()
 }
 
+function persistPayload(data: BusinessData, isDemo: boolean): Persisted {
+  return isDemo ? { version: 2, day: casablancaDateKey(new Date()), data } : { version: 2, data }
+}
+
 function persist(data: BusinessData, isDemo: boolean): void {
-  const payload: Persisted = isDemo
-    ? { version: 2, day: casablancaDateKey(new Date()), data }
-    : { version: 2, data }
   const key = isDemo ? DEMO_KEY : BUSINESS_KEY
-  void AsyncStorage.setItem(key, JSON.stringify(payload)).catch(() => undefined)
+  void AsyncStorage.setItem(key, JSON.stringify(persistPayload(data, isDemo))).catch(
+    () => undefined,
+  )
+}
+
+async function persistAsync(data: BusinessData, isDemo: boolean): Promise<void> {
+  const key = isDemo ? DEMO_KEY : BUSINESS_KEY
+  await AsyncStorage.setItem(key, JSON.stringify(persistPayload(data, isDemo))).catch(
+    () => undefined,
+  )
 }
 
 function lineInputsFor(data: BusinessData, lines: readonly CartLine[]): DocumentLineInput[] {
@@ -690,7 +700,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     enterDemo: async (target = '/home') => {
       const data = demoData()
       set({ mode: 'ready', isDemo: true, data, initialized: true, startTarget: target })
-      persist(data, true)
+      await persistAsync(data, true)
     },
 
     createBusiness: async (input, target = '/home') => {
@@ -736,7 +746,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         data = { ...data, products: [product], movements: [movement] }
       }
       set({ mode: 'ready', isDemo: false, data, initialized: true, startTarget: target })
-      persist(data, false)
+      await persistAsync(data, false)
     },
 
     completeSale: (input) => {
