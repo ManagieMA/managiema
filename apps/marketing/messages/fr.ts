@@ -65,6 +65,10 @@ const fr = {
       title: 'Conditions d’utilisation — managie.ma',
       description: 'Conditions d’utilisation de l’application et du site managie.ma.',
     },
+    notices: {
+      title: 'Mentions légales — managie.ma',
+      description: 'Informations légales du site managie.ma.',
+    },
     notFound: {
       title: 'Page introuvable — managie.ma',
       description: 'Cette page n’existe pas.',
@@ -92,7 +96,7 @@ const fr = {
     sampleData: 'Données d’exemple',
     demoNote: 'La démo s’ouvre dans votre navigateur, sans installation.',
     email: 'contact@managie.ma',
-    whatsapp: '[PLACEHOLDER: numéro WhatsApp]',
+    whatsapp: '',
     loading: 'Chargement…',
     required: 'Ce champ est obligatoire.',
     invalidEmail: 'Saisissez une adresse e-mail valide.',
@@ -209,15 +213,15 @@ const fr = {
       },
       {
         q: 'Où sont stockées mes données ?',
-        a: 'Les données de l’application sont enregistrées dans Supabase, une base de données PostgreSQL. [PLACEHOLDER: hébergement, chiffrement et mesures de sécurité]',
+        a: 'La démo et l’application enregistrent les données dans le stockage local de votre navigateur ou de votre appareil. La synchronisation entre appareils n’est pas encore disponible : exportez une sauvegarde JSON depuis les paramètres.',
       },
       {
         q: 'Comment obtenir de l’aide ?',
-        a: 'Écrivez-nous à contact@managie.ma ou par WhatsApp au [PLACEHOLDER: numéro WhatsApp].',
+        a: 'Écrivez-nous à contact@managie.ma.',
       },
       {
         q: 'Puis-je annuler mon abonnement ?',
-        a: '[PLACEHOLDER: conditions d’annulation et de remboursement]',
+        a: 'Aucun paiement n’est prélevé pendant la démo. Les conditions d’abonnement seront publiées avant l’ouverture commerciale.',
       },
     ],
     ctaTitle: 'Prêt à voir votre stock en clair ?',
@@ -355,35 +359,40 @@ const fr = {
   } as Record<ToolSlug, ToolCopy>,
 
   plans: {
-    featuredBadge: 'Le plus choisi',
+    featuredBadge: 'Offre Pro',
     items: {
       essentiel: {
         name: 'Essentiel',
         text: 'Pour démarrer avec une seule boutique.',
-        features: ['1 boutique', '50 produits', '1 utilisateur', 'Alertes de stock'],
+        features: [
+          'Stock et inventaire',
+          'Caisse et ventes',
+          'Clients et crédit',
+          'Rapports et export CSV',
+        ],
         cta: 'Commencer gratuitement',
       },
       pro: {
         name: 'Pro',
-        text: 'Pour les commerces qui veulent aller plus vite.',
+        text: 'Pour les commerces qui facturent et suivent leur crédit.',
         features: [
-          '3 boutiques',
-          'Produits illimités',
-          '5 utilisateurs',
-          'Ventes, factures et rapports',
-          'Support par WhatsApp',
+          'Tout Essentiel',
+          'Factures et avoirs',
+          'Alertes et commandes WhatsApp',
+          'Sauvegarde JSON',
+          'Support par e-mail',
         ],
         cta: 'Essayer Pro',
       },
       business: {
         name: 'Business',
-        text: 'Pour les enseignes avec plusieurs points de vente.',
+        text: 'Pour les enseignes qui veulent accompagner leur croissance.',
         features: [
-          'Boutiques illimitées',
-          'Utilisateurs illimités',
-          'Export comptable',
-          'Formation de l’équipe',
-          'Accompagnement dédié',
+          'Tout Pro',
+          'Export comptable CSV',
+          'Accompagnement à la mise en place',
+          'Support par e-mail dédié',
+          'Multi-boutiques (prévu)',
         ],
         cta: 'Choisir Business',
       },
@@ -394,8 +403,7 @@ const fr = {
     monthly: 'Mensuel',
     annual: 'Annuel',
     perMonth: 'DH / mois',
-    annualPlaceholder: '[PLACEHOLDER: prix annuel]',
-    note: 'Prix par mois, en dirhams marocains (DH). [PLACEHOLDER: conditions d’engagement]',
+    note: 'Prix mensuels en dirhams marocains (DH). Le paiement en ligne n’est pas encore activé.',
   },
 
   pricing: {
@@ -405,22 +413,29 @@ const fr = {
     lead: 'Un palier gratuit pour démarrer, deux offres pour grandir. Tous les prix sont en dirhams marocains (DH).',
     compareTitle: 'Comparer les offres',
     compareRows: [
-      { label: 'Boutiques', values: ['1', '3', 'Illimitées'] },
-      { label: 'Produits', values: ['50', 'Illimités', 'Illimités'] },
-      { label: 'Utilisateurs', values: ['1', '5', 'Illimités'] },
+      { label: 'Stock, caisse et ventes', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Factures et crédit client', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Support par e-mail', values: ['Inclus', 'Inclus', 'Inclus'] },
     ],
-    compareNote: 'Chaque offre détaille ses fonctions ci-dessus.',
+    compareNote:
+      'Les limites de chaque offre ne sont pas encore appliquées dans la démo. Les conditions définitives seront publiées avant l’ouverture des offres payantes.',
     notesTitle: 'Questions sur la facturation',
     notes: [
-      { q: 'Comment payer ?', a: '[PLACEHOLDER: moyens de paiement acceptés]' },
+      {
+        q: 'Comment payer ?',
+        a: 'Le paiement en ligne n’est pas encore activé. Écrivez à contact@managie.ma pour tester managie.ma ou préparer une mise en place.',
+      },
       {
         q: 'Peut-on payer à l’année ?',
-        a: '[PLACEHOLDER: tarifs et conditions du paiement annuel]',
+        a: 'Le paiement annuel n’est pas encore proposé. Seuls les tarifs mensuels sont affichés.',
       },
-      { q: 'Comment annuler ?', a: '[PLACEHOLDER: conditions d’annulation et de remboursement]' },
+      {
+        q: 'Comment annuler ?',
+        a: 'Aucun abonnement n’est activé automatiquement. Pour arrêter, écrivez à contact@managie.ma.',
+      },
       {
         q: 'La TVA est-elle incluse ?',
-        a: '[PLACEHOLDER: mentions TVA et facturation]',
+        a: 'Les conditions de TVA et de facturation seront confirmées avant l’ouverture commerciale. Écrivez-nous pour un devis.',
       },
     ],
     ctaTitle: 'Pas sûr de l’offre qu’il vous faut ?',
@@ -451,9 +466,9 @@ const fr = {
     ],
     infoTitle: 'Informations sur l’entreprise',
     info: [
-      { label: 'Raison sociale', value: '[PLACEHOLDER: raison sociale]' },
-      { label: 'RC', value: '[PLACEHOLDER: numéro RC]' },
-      { label: 'ICE', value: '[PLACEHOLDER: numéro ICE]' },
+      { label: 'Raison sociale', value: '' },
+      { label: 'RC', value: '' },
+      { label: 'ICE', value: '' },
       { label: 'Siège', value: 'Casablanca, Maroc' },
       { label: 'Contact', value: 'contact@managie.ma' },
     ],
@@ -471,7 +486,7 @@ const fr = {
     locationLabel: 'Localisation',
     location: 'Casablanca, Maroc',
     hoursLabel: 'Délai de réponse',
-    hours: '[PLACEHOLDER: délai de réponse]',
+    hours: '',
     formTitle: 'Envoyer un message',
     name: 'Nom',
     namePlaceholder: 'Votre nom',
@@ -497,54 +512,82 @@ const fr = {
       overline: 'Légal',
       title: 'Politique de confidentialité',
       intro:
-        'Cette page décrit comment managie.ma traite vos données personnelles. [PLACEHOLDER: texte juridique validé]',
+        'Cette politique explique comment managie.ma traite les données personnelles dans la version actuelle de l’application et du site. Ce texte est une base de travail à faire valider par un juriste avant le lancement commercial.',
       sections: [
         {
           title: 'Données collectées',
-          body: '[PLACEHOLDER: données collectées, finalités et bases légales]',
+          body: 'Le formulaire de contact transmet votre nom, votre adresse e-mail et votre message à votre logiciel de messagerie. Le site ne stocke pas ces messages. Dans l’application, les données de votre commerce (produits, ventes, clients, factures) restent sur votre appareil ou dans le stockage local de votre navigateur.',
         },
         {
           title: 'Stockage et sécurité',
-          body: 'Les données de l’application sont enregistrées dans Supabase. [PLACEHOLDER: hébergement, durée de conservation et mesures de sécurité]',
+          body: 'La version actuelle n’envoie pas les données de l’application vers un serveur. Selon l’appareil ou le navigateur, le stockage local peut être effacé par l’utilisateur ou par une réinitialisation. Exportez régulièrement une sauvegarde JSON depuis les paramètres.',
         },
         {
           title: 'Cookies et mesure d’audience',
-          body: 'Ce site n’utilise aucun outil de suivi publicitaire. [PLACEHOLDER: cookies utilisés et outil de mesure d’audience]',
+          body: 'Le site n’utilise aucun outil de suivi publicitaire ni aucun cookie non essentiel dans cette version.',
         },
         {
           title: 'Vos droits',
-          body: '[PLACEHOLDER: droits d’accès, de rectification et de suppression, et contact pour les exercer]',
+          body: 'Vous pouvez demander l’accès, la rectification ou la suppression de vos données en écrivant à contact@managie.ma. Les modalités complètes, y compris la déclaration auprès de la CNDP si nécessaire, seront publiées avant le lancement commercial.',
         },
         {
           title: 'Contact',
           body: 'Pour toute question, écrivez à contact@managie.ma.',
         },
       ],
-    } satisfies LegalCopy,
+    },
     terms: {
       overline: 'Légal',
       title: 'Conditions d’utilisation',
-      intro: '[PLACEHOLDER: texte juridique des conditions d’utilisation]',
+      intro:
+        'Ces conditions encadrent l’utilisation de l’application et du site managie.ma dans leur version actuelle. Elles doivent être validées par un juriste avant le lancement commercial.',
       sections: [
-        { title: 'Objet', body: '[PLACEHOLDER: objet et champ d’application des conditions]' },
+        {
+          title: 'Objet',
+          body: 'managie.ma propose un outil de gestion de stock, de ventes et de facturation pour les commerces. La démonstration est fournie gratuitement pour découvrir l’application.',
+        },
         {
           title: 'Comptes et accès',
-          body: '[PLACEHOLDER: création de compte, accès et responsabilité]',
+          body: 'La version actuelle ne crée pas de compte en ligne : les données restent locales sur l’appareil ou le navigateur. Vous êtes responsable de l’accès à votre appareil et de vos sauvegardes.',
         },
         {
           title: 'Abonnements et paiement',
-          body: 'Les offres et leurs prix mensuels sont indiqués sur la page Tarifs. [PLACEHOLDER: conditions de paiement, renouvellement et résiliation]',
+          body: 'Les offres et leurs prix mensuels sont indiqués sur la page Tarifs. Le paiement en ligne n’est pas encore activé ; aucun prélèvement automatique n’a lieu. Les conditions de paiement, renouvellement et résiliation seront précisées avant l’ouverture des offres payantes.',
         },
         {
           title: 'Responsabilités',
-          body: '[PLACEHOLDER: responsabilités de l’éditeur et de l’utilisateur]',
+          body: 'L’éditeur fournit l’application en l’état et ne garantit pas l’absence d’erreurs. Vous restez responsable de la vérification de vos données comptables et fiscales et de vos obligations légales.',
         },
         {
           title: 'Droit applicable',
-          body: '[PLACEHOLDER: droit applicable et juridiction compétente]',
+          body: 'Le droit marocain s’applique. Les juridictions compétentes seront précisées dans la version validée avant le lancement commercial.',
         },
       ],
-    } satisfies LegalCopy,
+    },
+    notices: {
+      overline: 'Légal',
+      title: 'Mentions légales',
+      intro:
+        'Mentions légales du site managie.ma. Les informations d’identification complètes de l’éditeur seront publiées ici avant le lancement commercial.',
+      sections: [
+        {
+          title: 'Éditeur',
+          body: 'Les informations légales de l’éditeur (raison sociale, RC, ICE) ne sont pas encore publiées. Contact : contact@managie.ma.',
+        },
+        {
+          title: 'Hébergement',
+          body: 'Les coordonnées de l’hébergeur du site seront précisées avant le lancement commercial.',
+        },
+        {
+          title: 'Propriété intellectuelle',
+          body: 'Le nom managie.ma, les logos et le contenu du site sont réservés à leur titulaire.',
+        },
+        {
+          title: 'Contact',
+          body: 'contact@managie.ma',
+        },
+      ],
+    },
   },
 
   notFound: {
@@ -565,8 +608,9 @@ const fr = {
     demo: 'Ouvrir la démo',
     privacy: 'Confidentialité',
     terms: 'Conditions d’utilisation',
+    notices: 'Mentions légales',
     socialLabel: 'Réseaux sociaux',
-    social: ['[PLACEHOLDER: URL LinkedIn]', '[PLACEHOLDER: URL Instagram]'],
+    social: [] as string[],
     copyright: '© {year} managie.ma. Tous droits réservés.',
     location: 'Casablanca, Maroc',
     language: 'Langue',

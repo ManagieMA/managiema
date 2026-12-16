@@ -45,12 +45,14 @@ export default async function AboutPage({ params }: Props) {
         <div className="container">
           <h2>{copy.infoTitle}</h2>
           <div className="info-grid">
-            {copy.info.map((item) => (
-              <div key={item.label} className="info-item">
-                <span className="info-label">{item.label}</span>
-                <span className="info-value">{item.value}</span>
-              </div>
-            ))}
+            {copy.info
+              .filter((item) => item.value.trim().length > 0)
+              .map((item) => (
+                <div key={item.label} className="info-item">
+                  <span className="info-label">{item.label}</span>
+                  <span className="info-value">{item.value}</span>
+                </div>
+              ))}
           </div>
         </div>
       </section>

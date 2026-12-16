@@ -11,6 +11,7 @@ const paths = [
   '/contact',
   '/legal/privacy',
   '/legal/terms',
+  '/legal/notices',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

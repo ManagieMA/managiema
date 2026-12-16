@@ -12,6 +12,9 @@
     "lint": "eslint src test",
     "check": "tsc --noEmit"
   },
+  "dependencies": {
+    "@managie/domain": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "6.0.3"
   }

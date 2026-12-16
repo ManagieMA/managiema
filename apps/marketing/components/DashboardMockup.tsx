@@ -1,4 +1,5 @@
 import {
+  demoSummary,
   formatMoney,
   formatNumber,
   sampleContacts,
@@ -8,13 +9,14 @@ import {
   sampleStockValue,
   type Locale,
 } from '../content'
+import { centimes } from '@managie/domain'
 import type { Messages } from '../lib/messages'
 
 type Props = { locale: Locale; messages: Messages; variant?: 'hero' | 'stock' | 'sales' }
 
 export function DashboardMockup({ locale, messages, variant = 'hero' }: Props) {
   const m = messages.home.mockup
-  const max = Math.max(...sampleSales.map((s) => s.pct))
+  const max = Math.max(...sampleSales.map((s) => s.pct), 1)
   return (
     <div className={variant === 'hero' ? 'arch-frame' : 'arch-frame arch-frame-flat'}>
       <div className="mock-window" role="img" aria-label={m.title}>
@@ -36,19 +38,18 @@ export function DashboardMockup({ locale, messages, variant = 'hero' }: Props) {
             <div className="mock-metrics">
               <div className="mock-metric">
                 <span className="mock-metric-label">{m.stockValue}</span>
-                <span className="mock-metric-value">
-                  {formatMoney(sampleStockValue, locale)}{' '}
-                  <small style={{ fontSize: 12, fontWeight: 600 }}>MAD</small>
-                </span>
+                <span className="mock-metric-value">{formatMoney(sampleStockValue, locale)}</span>
               </div>
               <div className="mock-metric">
                 <span className="mock-metric-label">{m.salesToday}</span>
-                <span className="mock-metric-value">{formatNumber(18, locale)}</span>
+                <span className="mock-metric-value">
+                  {formatNumber(demoSummary.todaySalesCount, locale)}
+                </span>
               </div>
               <div className="mock-metric">
                 <span className="mock-metric-label">{m.alerts}</span>
                 <span className="mock-metric-value alert">
-                  {formatNumber(sampleStock.filter((s) => s.qty < s.min).length, locale)}
+                  {formatNumber(sampleStock.length, locale)}
                 </span>
               </div>
             </div>
@@ -111,7 +112,7 @@ export function DashboardMockup({ locale, messages, variant = 'hero' }: Props) {
                         <tr key={inv.id}>
                           <td>{inv.id}</td>
                           <td>{inv.name}</td>
-                          <td>{formatMoney(inv.total, locale)} MAD</td>
+                          <td>{formatMoney(inv.total, locale)}</td>
                           <td>
                             <span
                               className={`status-pill status-${inv.status === 'paid' ? 'ok' : inv.status}`}
@@ -134,7 +135,9 @@ export function DashboardMockup({ locale, messages, variant = 'hero' }: Props) {
                             style={{ width: `${(sale.pct / max) * 100}%` }}
                           />
                         </div>
-                        <span className="bar-value">{formatMoney(sale.amount, locale)}</span>
+                        <span className="bar-value">
+                          {formatMoney(centimes(Number(sale.amount)), locale)}
+                        </span>
                       </div>
                     ))}
                   </div>

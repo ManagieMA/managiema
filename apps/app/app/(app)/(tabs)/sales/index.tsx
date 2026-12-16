@@ -1,4 +1,4 @@
-import { SalesScreen } from '../../../../src/screens/ListScreens'
+import { SalesScreen } from '../../../../src/screens/SalesScreens'
 
 export default function SalesRoute() {
   return <SalesScreen />

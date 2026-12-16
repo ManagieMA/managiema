@@ -120,7 +120,7 @@ export function LegalPage({
 }: {
   readonly locale: Locale
   readonly messages: Messages
-  readonly page: 'privacy' | 'terms'
+  readonly page: 'privacy' | 'terms' | 'notices'
 }) {
   const copy = messages.legal[page]
   return (

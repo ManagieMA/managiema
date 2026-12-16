@@ -13,15 +13,17 @@
   },
   "dependencies": {
     "@managie/brand": "workspace:*",
+    "@managie/domain": "workspace:*",
+    "@managie/fixtures": "workspace:*",
     "@managie/i18n": "workspace:*",
     "next": "16.5.1",
     "next-intl": "4.17.3",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/react": "19.2.18",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.2.7",
     "typescript": "6.0.3"
   }

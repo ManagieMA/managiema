@@ -1,87 +1,63 @@
-# managie.ma (rewrite/universal)
+# managie.ma
 
-Private monorepo rewrite of managie.ma: Expo (iOS/Android/Web) + Next.js marketing + Hono API, strict TypeScript.
+Monorepo for managie.ma: a local-first shop app for Moroccan shops, a multilingual marketing site, and a small legacy-compatible API scaffold. Strict TypeScript, integer-centime money, shared domain and fixtures.
 
 ## Status
 
-- Branch: `rewrite/universal` (no push/PR made by agent).
-- Legacy code remains in git history and existing source files; audit docs are in `docs/rewrite/`.
-- Verified locally on 2026-12-15: `pnpm typecheck`, `pnpm lint`, `pnpm test` (27), `pnpm check`, `pnpm build`, Expo web export, Next smoke.
-- Not verified locally: Android emulator/device, iOS build (Linux), gitleaks/semgrep/osv-scanner/npm audit.
+- Branch: `main` (single long-lived branch).
+- Verified on 2026-12-16: `pnpm check`, `pnpm test` (55 tests), `pnpm build`, `pnpm check:placeholders`, `pnpm check:secrets`, marketing runtime smoke (nonce CSP/headers, `/app` redirect, contact API).
+- Not ready for paid cloud launch: no backend/auth/sync, no device builds, no PDF/printing, camera, payments or verified store releases. See `docs/PRODUCTION_READINESS.md` and `docs/FINAL_REPORT.md`.
+- Legacy code is removed from `main` and preserved at tag `legacy-archive` (`2b9296f`) and in the backup bundle outside the repo.
 
-## Stack (pinned/verified)
+## Stack
 
-- Node 26.x (tested with v26.14.0), pnpm 10.15.1 (local JS entry used).
-- Expo SDK 57 / React Native 0.86.3 / React 19.2.3 / Expo Router 7.
-- NativeWind 4.2.7 + Tailwind 3.4.19.
-- Next 16.5.1 (marketing, App Router, next-intl).
-- Hono 5.0.3 + Cloudflare Workers/D1 (API).
-- Zod 4, TanStack Query 5, Zustand 5, Vitest 5.
+- Node 26.14.0, pnpm 10.15.1 (exact pins, frozen lockfile).
+- App: Expo SDK 58.1.4 / React Native 0.88.2 / React 19.3.0 / Expo Router 58.1.1 / NativeWind 4.2.7 / Tailwind 3.4.19 / Zustand 5.
+- Marketing: Next.js 16.5.1, next-intl, Next dynamic nonce CSP via `proxy.ts`.
+- API scaffold: Hono 5.0.3, Cloudflare Workers, D1.
+- Tests: Vitest 5.1.2, strict TypeScript 6.0.3, ESLint type-aware, Prettier.
 
-## Workspace layout
+## Layout
 
 ```text
 apps/
-  app/        Expo Router universal app (iOS/Android/Web)
-  marketing/  Next.js marketing site
-  api/        Hono Worker API (D1 notes)
+  app/          Expo universal app (web/iOS/Android targets), local-first workspace
+  marketing/    Next.js FR/AR/EN marketing site
+  api/          Hono notes/session/health Worker scaffold
 packages/
-  brand/      brand assets, tokens, CSS vars, Tailwind preset
-  ui/         shared RN/Web UI primitives
-  api-client/ typed schemas/client (notes + Supabase read models)
-  i18n/       typed fr/ar/en messages
-  config/     public env parsing
-  testing/    test helpers
-docs/rewrite/ audit, parity, security, progress, reports
+  domain/       money, TVA, ledger/CMUP, credit, invoices, words, CAS time, CSV
+  fixtures/     canonical demo data in centimes
+  i18n/         FR/AR/EN dictionaries and formatters
+  ui/           shared NativeWind components
+  brand/        unmodified logo assets, design tokens, Tailwind preset
+  api-client/   legacy notes/Supabase schemas (not used by app)
+  config/       env parsing
+  testing/      helpers
+docs/           readiness, security, data, runbook, launch plan, ADRs, history in docs/rewrite
 ```
 
-## Setup
+## Setup and commands
 
 ```sh
-cd ~/Projects/managiema
-# Preferred if pnpm is installed:
 pnpm install --frozen-lockfile --ignore-scripts
-# Local fallback used in this environment:
-export PATH="$PWD/.tools/pnpm10/bin:$PATH"
-node .tools/pnpm10/bin/pnpm.cjs install --frozen-lockfile --ignore-scripts --prefer-offline --store-dir .pnpm-store
+pnpm check                 # prettier check + type-aware eslint + tsc + brand sync + api dry-run
+pnpm test                  # vitest
+pnpm build                 # next build + expo web export + api dry-run
+pnpm check:placeholders    # fail on placeholder text in build output
+pnpm check:secrets         # lightweight secret pattern scan
+pnpm --filter @managie/marketing dev
+pnpm --filter @managie/app start
 ```
 
-Create local env files from `.env.example` as needed. Never commit secrets.
+If pnpm is not installed, this machine has a local copy: `export PATH="$PWD/.tools/pnpm10/bin:$PATH"`.
 
-## Commands
+Demo app route: `/home?demo=1` (marketing `/app` redirects there). `NEXT_PUBLIC_APP_URL` sets the public app origin.
 
-```sh
-pnpm dev          # turbo dev (parallel)
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm check        # typecheck/lint/test + prettier check + api wrangler dry-run
-pnpm build        # marketing build + api dry-run + expo web export
-pnpm --filter @managie/app build:web
-```
+## Documentation
 
-## App env
-
-- `EXPO_PUBLIC_API_URL` (default `http://localhost:8787`)
-- `EXPO_PUBLIC_SUPABASE_URL` (optional, read-only demo workspace)
-- `EXPO_PUBLIC_SUPABASE_ANON_KEY` (optional; public anon key only)
-
-## API env (Cloudflare Worker)
-
-- `APP_ORIGIN` for browser CORS/origin checks.
-- Optional `API_BEARER_TOKEN` (+ `AUTH_USER_SUB`) for non-browser API auth.
-- `DB` D1 binding (`wrangler.toml` has placeholder id; replace before deploy).
-
-## Security notes
-
-- Do not use legacy Supabase public RLS policies with real data. Apply owner-scoped SQL from `docs/rewrite/SECURITY_AUDIT.md`.
-- `saveSettings` is intentionally disabled until owner-scoped Supabase settings table/RLS exists.
-- Contact endpoint validates/rate-limits and returns a `mailto:` link; no mail provider configured.
-- See `SECURITY.md`, `docs/rewrite/SECURITY_REPORT.md`, `docs/rewrite/DATA_INVENTORY.md`.
-
-## Known limitations
-
-- iOS not buildable locally on Linux (use EAS). Android not verified locally (no SDK/adb).
-- Native end-to-end auth flow for notes API is not implemented.
-- Rate limiting is in-memory only.
-- Legal/privacy/terms content contains placeholders.
+- `docs/STATE_OF_THE_REPO.md` — current facts, verified vs not.
+- `docs/PRODUCTION_READINESS.md` — traffic-light matrix, blockers, owners.
+- `docs/FINAL_REPORT.md` — final verification and git proof.
+- `docs/SECURITY_REPORT.md`, `docs/DATA_INVENTORY.md`, `docs/ARCHITECTURE.md`, `docs/UX_PRINCIPLES.md`.
+- `docs/RUNBOOK.md`, `docs/LAUNCH_PLAN.md`, `docs/LEGACY_RULES.md`, `docs/PROGRESS.md`, `docs/MASTER_PROMPT.md`.
+- Historical rewrite audit: `docs/rewrite/`.

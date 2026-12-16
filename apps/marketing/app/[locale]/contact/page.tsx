@@ -36,15 +36,17 @@ export default async function ContactPage({ params }: Props) {
                 </span>
               </div>
             </div>
-            <div className="contact-card">
-              <span className="contact-card-icon" aria-hidden="true">
-                <IconPhone />
-              </span>
-              <div>
-                <span className="contact-card-label">{copy.whatsappLabel}</span>
-                <span className="contact-card-value">{messages.common.whatsapp}</span>
+            {messages.common.whatsapp.trim().length > 0 ? (
+              <div className="contact-card">
+                <span className="contact-card-icon" aria-hidden="true">
+                  <IconPhone />
+                </span>
+                <div>
+                  <span className="contact-card-label">{copy.whatsappLabel}</span>
+                  <span className="contact-card-value">{messages.common.whatsapp}</span>
+                </div>
               </div>
-            </div>
+            ) : null}
             <div className="contact-card">
               <span className="contact-card-icon" aria-hidden="true">
                 <IconMapPin />
@@ -54,15 +56,17 @@ export default async function ContactPage({ params }: Props) {
                 <span className="contact-card-value">{copy.location}</span>
               </div>
             </div>
-            <div className="contact-card">
-              <span className="contact-card-icon" aria-hidden="true">
-                <IconPhone />
-              </span>
-              <div>
-                <span className="contact-card-label">{copy.hoursLabel}</span>
-                <span className="contact-card-value">{copy.hours}</span>
+            {copy.hours.trim().length > 0 ? (
+              <div className="contact-card">
+                <span className="contact-card-icon" aria-hidden="true">
+                  <IconPhone />
+                </span>
+                <div>
+                  <span className="contact-card-label">{copy.hoursLabel}</span>
+                  <span className="contact-card-value">{copy.hours}</span>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
           <ContactForm locale={locale} messages={messages} />
         </div>

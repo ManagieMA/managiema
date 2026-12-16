@@ -9,6 +9,8 @@ type Props = { locale: Locale; messages: Messages }
 export function Footer({ locale, messages }: Props) {
   const year = new Date().getFullYear()
   const f = messages.footer
+  const whatsapp = messages.common.whatsapp.trim()
+  const social = f.social.filter((item) => item.trim().length > 0)
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -56,6 +58,9 @@ export function Footer({ locale, messages }: Props) {
             <li>
               <Link href={href(locale, '/legal/terms')}>{f.terms}</Link>
             </li>
+            <li>
+              <Link href={href(locale, '/legal/notices')}>{f.notices}</Link>
+            </li>
           </ul>
         </div>
         <div className="footer-col">
@@ -64,18 +69,22 @@ export function Footer({ locale, messages }: Props) {
             <li>
               <a href="mailto:contact@managie.ma">contact@managie.ma</a>
             </li>
-            <li>
-              <span className="footer-placeholder">{messages.common.whatsapp}</span>
-            </li>
-          </ul>
-          <p className="footer-title footer-title-spaced">{f.socialLabel}</p>
-          <ul className="footer-links">
-            {f.social.map((label) => (
-              <li key={label}>
-                <span className="footer-placeholder">{label}</span>
+            {whatsapp.length > 0 ? (
+              <li>
+                <a href={`https://wa.me/${whatsapp.replace(/[^\d]/g, '')}`}>{whatsapp}</a>
               </li>
-            ))}
+            ) : null}
           </ul>
+          {social.length > 0 ? (
+            <>
+              <p className="footer-title footer-title-spaced">{f.socialLabel}</p>
+              <ul className="footer-links">
+                {social.map((label) => (
+                  <li key={label}>{label}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </div>
       </div>
       <div className="container footer-bottom">

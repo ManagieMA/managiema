@@ -8,15 +8,17 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "turbo run dev --parallel",
-    "build": "turbo run build",
-    "check": "turbo run check && prettier --check .",
+    "dev": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run dev --parallel",
+    "build": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run build",
+    "check": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run check && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint",
+    "typecheck": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run typecheck",
+    "lint": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run lint",
     "doctor": "pnpm --filter @managie/app exec expo-doctor",
-    "hooks": "lefthook install"
+    "hooks": "lefthook install",
+    "check:placeholders": "node scripts/check-no-placeholders.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -15,6 +15,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'ma.managie.app',
+    allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground-1024.png',
       backgroundImage: './assets/adaptive-background-1024.png',
@@ -31,7 +32,12 @@ const config: ExpoConfig = {
     [
       'expo-build-properties',
       {
-        android: { usesCleartextTraffic: false },
+        android: {
+          usesCleartextTraffic: false,
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+        },
+        ios: { useFrameworks: 'static' },
       },
     ],
     [

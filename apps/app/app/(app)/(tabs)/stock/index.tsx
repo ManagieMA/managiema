@@ -1,4 +1,4 @@
-import { InventoryScreen } from '../../../../src/screens/ListScreens'
+import { InventoryScreen } from '../../../../src/screens/StockScreens'
 
 export default function StockRoute() {
   return <InventoryScreen />

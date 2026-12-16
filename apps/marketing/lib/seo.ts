@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { href, localeInfo, locales, siteUrl, type Locale } from '../content'
 import { getMessages } from './messages'
 
-type PageKey = 'home' | 'tools' | 'pricing' | 'about' | 'contact' | 'privacy' | 'terms' | 'notFound'
+type PageKey =
+  'home' | 'tools' | 'pricing' | 'about' | 'contact' | 'privacy' | 'terms' | 'notices' | 'notFound'
 
 export function absoluteUrl(path: string): string {
   return new URL(path, siteUrl).toString()

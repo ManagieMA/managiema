@@ -1,4 +1,4 @@
-import { ProductsScreen } from '../../../../src/screens/ListScreens'
+import { ProductsScreen } from '../../../../src/screens/StockScreens'
 
 export default function ProductsRoute() {
   return <ProductsScreen />

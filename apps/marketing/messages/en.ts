@@ -33,6 +33,10 @@ const en: typeof fr = {
       title: 'Terms of use — managie.ma',
       description: 'Terms of use for the managie.ma app and website.',
     },
+    notices: {
+      title: 'Legal notices — managie.ma',
+      description: 'Legal information for the managie.ma website.',
+    },
     notFound: {
       title: 'Page not found — managie.ma',
       description: 'This page does not exist.',
@@ -60,7 +64,7 @@ const en: typeof fr = {
     sampleData: 'Sample data',
     demoNote: 'The demo opens in your browser. No installation is needed.',
     email: 'contact@managie.ma',
-    whatsapp: '[PLACEHOLDER: WhatsApp number]',
+    whatsapp: '',
     loading: 'Loading…',
     required: 'This field is required.',
     invalidEmail: 'Enter a valid email address.',
@@ -176,15 +180,15 @@ const en: typeof fr = {
       },
       {
         q: 'Where is my data stored?',
-        a: 'App data is stored in Supabase, a PostgreSQL database. [PLACEHOLDER: hosting, encryption and security measures]',
+        a: 'The demo and app store data in local storage on your browser or device. Multi-device sync is not available yet: export a JSON backup from Settings.',
       },
       {
         q: 'How do I get help?',
-        a: 'Write to contact@managie.ma or send a WhatsApp message to [PLACEHOLDER: WhatsApp number].',
+        a: 'Write to contact@managie.ma.',
       },
       {
         q: 'Can I cancel my subscription?',
-        a: '[PLACEHOLDER: cancellation and refund terms]',
+        a: 'No payment is taken during the demo. Subscription terms will be published before commercial launch.',
       },
     ],
     ctaTitle: 'Ready to see your stock clearly?',
@@ -320,35 +324,40 @@ const en: typeof fr = {
   },
 
   plans: {
-    featuredBadge: 'Most popular',
+    featuredBadge: 'Pro plan',
     items: {
       essentiel: {
         name: 'Essential',
         text: 'To start with a single shop.',
-        features: ['1 shop', '50 products', '1 user', 'Stock alerts'],
+        features: [
+          'Stock and inventory',
+          'Checkout and sales',
+          'Customers and credit',
+          'Reports and CSV export',
+        ],
         cta: 'Start for free',
       },
       pro: {
         name: 'Pro',
-        text: 'For shops that want to move faster.',
+        text: 'For shops that invoice and track customer credit.',
         features: [
-          '3 shops',
-          'Unlimited products',
-          '5 users',
-          'Sales, invoices and reports',
-          'WhatsApp support',
+          'Everything in Essential',
+          'Invoices and credit notes',
+          'Alerts and WhatsApp orders',
+          'JSON backup',
+          'Email support',
         ],
         cta: 'Try Pro',
       },
       business: {
         name: 'Business',
-        text: 'For brands with several points of sale.',
+        text: 'For businesses that want to grow with support.',
         features: [
-          'Unlimited shops',
-          'Unlimited users',
-          'Accounting export',
-          'Team training',
-          'Dedicated support',
+          'Everything in Pro',
+          'CSV accounting export',
+          'Setup assistance',
+          'Dedicated email support',
+          'Multi-shop (planned)',
         ],
         cta: 'Choose Business',
       },
@@ -359,8 +368,7 @@ const en: typeof fr = {
     monthly: 'Monthly',
     annual: 'Annual',
     perMonth: 'MAD / month',
-    annualPlaceholder: '[PLACEHOLDER: annual price]',
-    note: 'Price per month, in Moroccan dirhams (MAD). [PLACEHOLDER: commitment terms]',
+    note: 'Monthly prices in Moroccan dirhams (MAD). Online payment is not active yet.',
   },
 
   pricing: {
@@ -370,17 +378,30 @@ const en: typeof fr = {
     lead: 'A free plan to start, two plans to grow. All prices are in Moroccan dirhams (MAD).',
     compareTitle: 'Compare plans',
     compareRows: [
-      { label: 'Shops', values: ['1', '3', 'Unlimited'] },
-      { label: 'Products', values: ['50', 'Unlimited', 'Unlimited'] },
-      { label: 'Users', values: ['1', '5', 'Unlimited'] },
+      { label: 'Stock, checkout and sales', values: ['Included', 'Included', 'Included'] },
+      { label: 'Invoices and customer credit', values: ['Included', 'Included', 'Included'] },
+      { label: 'Email support', values: ['Included', 'Included', 'Included'] },
     ],
-    compareNote: 'Each plan lists its features above.',
+    compareNote:
+      'Plan limits are not enforced in the demo yet. Final terms will be published before paid plans open.',
     notesTitle: 'Billing questions',
     notes: [
-      { q: 'How do I pay?', a: '[PLACEHOLDER: accepted payment methods]' },
-      { q: 'Can I pay yearly?', a: '[PLACEHOLDER: annual pricing and terms]' },
-      { q: 'How do I cancel?', a: '[PLACEHOLDER: cancellation and refund terms]' },
-      { q: 'Is VAT included?', a: '[PLACEHOLDER: VAT and invoicing details]' },
+      {
+        q: 'How do I pay?',
+        a: 'Online payment is not active yet. Write to contact@managie.ma to try managie.ma or prepare a setup.',
+      },
+      {
+        q: 'Can I pay yearly?',
+        a: 'Annual billing is not offered yet. Only monthly prices are shown.',
+      },
+      {
+        q: 'How do I cancel?',
+        a: 'No subscription is activated automatically. To stop, write to contact@managie.ma.',
+      },
+      {
+        q: 'Is VAT included?',
+        a: 'VAT and invoicing terms will be confirmed before commercial launch. Write to us for a quote.',
+      },
     ],
     ctaTitle: 'Not sure which plan fits?',
     ctaText: 'Write to contact@managie.ma. We help you choose.',
@@ -410,9 +431,9 @@ const en: typeof fr = {
     ],
     infoTitle: 'Company information',
     info: [
-      { label: 'Legal name', value: '[PLACEHOLDER: legal company name]' },
-      { label: 'Trade register (RC)', value: '[PLACEHOLDER: RC number]' },
-      { label: 'ICE', value: '[PLACEHOLDER: ICE number]' },
+      { label: 'Legal name', value: '' },
+      { label: 'Trade register (RC)', value: '' },
+      { label: 'ICE', value: '' },
       { label: 'Head office', value: 'Casablanca, Morocco' },
       { label: 'Contact', value: 'contact@managie.ma' },
     ],
@@ -430,7 +451,7 @@ const en: typeof fr = {
     locationLabel: 'Location',
     location: 'Casablanca, Morocco',
     hoursLabel: 'Response time',
-    hours: '[PLACEHOLDER: response time]',
+    hours: '',
     formTitle: 'Send a message',
     name: 'Name',
     namePlaceholder: 'Your name',
@@ -455,23 +476,23 @@ const en: typeof fr = {
       overline: 'Legal',
       title: 'Privacy policy',
       intro:
-        'This page explains how managie.ma handles your personal data. [PLACEHOLDER: approved legal text]',
+        'This policy explains how managie.ma handles personal data in the current version of the app and website. It is a working draft to be reviewed by a lawyer before commercial launch.',
       sections: [
         {
           title: 'Data we collect',
-          body: '[PLACEHOLDER: data collected, purposes and legal bases]',
+          body: 'The contact form passes your name, email address and message to your email app. The site does not store these messages. In the app, your business data (products, sales, customers, invoices) stays on your device or in your browser local storage.',
         },
         {
           title: 'Storage and security',
-          body: 'App data is stored in Supabase. [PLACEHOLDER: hosting, retention period and security measures]',
+          body: 'The current version does not send app data to a server. Depending on the device or browser, local storage can be cleared by the user or by a reset. Export a JSON backup from Settings regularly.',
         },
         {
           title: 'Cookies and analytics',
-          body: 'This site uses no advertising trackers. [PLACEHOLDER: cookies used and analytics tool]',
+          body: 'This site uses no advertising trackers and no non-essential cookies in this version.',
         },
         {
           title: 'Your rights',
-          body: '[PLACEHOLDER: rights of access, correction and deletion, and the contact to use them]',
+          body: 'You can ask for access, correction or deletion of your data by writing to contact@managie.ma. Full procedures, including any CNDP declaration where required, will be published before commercial launch.',
         },
         {
           title: 'Contact',
@@ -482,22 +503,53 @@ const en: typeof fr = {
     terms: {
       overline: 'Legal',
       title: 'Terms of use',
-      intro: '[PLACEHOLDER: legal text of the terms of use]',
+      intro:
+        'These terms cover use of the managie.ma app and website in their current version. They must be reviewed by a lawyer before commercial launch.',
       sections: [
-        { title: 'Purpose', body: '[PLACEHOLDER: purpose and scope of the terms]' },
+        {
+          title: 'Purpose',
+          body: 'managie.ma provides a stock, sales and invoicing tool for shops. The demo is free to explore the app.',
+        },
         {
           title: 'Accounts and access',
-          body: '[PLACEHOLDER: account creation, access and responsibility]',
+          body: 'The current version does not create online accounts: data stays local on your device or browser. You are responsible for access to your device and for your backups.',
         },
         {
           title: 'Subscriptions and payment',
-          body: 'Plans and their monthly prices are listed on the Pricing page. [PLACEHOLDER: payment, renewal and termination terms]',
+          body: 'Plans and monthly prices are listed on the Pricing page. Online payment is not active yet; no automatic charge is made. Payment, renewal and termination terms will be stated before paid plans open.',
         },
         {
           title: 'Responsibilities',
-          body: '[PLACEHOLDER: responsibilities of the publisher and the user]',
+          body: 'The publisher provides the app as is and does not guarantee that it is free of errors. You remain responsible for checking your accounting and tax data and for your legal obligations.',
         },
-        { title: 'Governing law', body: '[PLACEHOLDER: governing law and competent jurisdiction]' },
+        {
+          title: 'Governing law',
+          body: 'Moroccan law applies. The competent courts will be stated in the version approved before commercial launch.',
+        },
+      ],
+    },
+    notices: {
+      overline: 'Legal',
+      title: 'Legal notices',
+      intro:
+        'Legal notices for the managie.ma website. Full publisher identification will be published here before commercial launch.',
+      sections: [
+        {
+          title: 'Publisher',
+          body: 'The publisher’s legal details (company name, RC, ICE) are not published yet. Contact: contact@managie.ma.',
+        },
+        {
+          title: 'Hosting',
+          body: 'Hosting provider details will be stated before commercial launch.',
+        },
+        {
+          title: 'Intellectual property',
+          body: 'The managie.ma name, logos and site content are reserved to their owner.',
+        },
+        {
+          title: 'Contact',
+          body: 'contact@managie.ma',
+        },
       ],
     },
   },
@@ -520,8 +572,9 @@ const en: typeof fr = {
     demo: 'Open the demo',
     privacy: 'Privacy',
     terms: 'Terms of use',
+    notices: 'Legal notices',
     socialLabel: 'Social media',
-    social: ['[PLACEHOLDER: LinkedIn URL]', '[PLACEHOLDER: Instagram URL]'],
+    social: [],
     copyright: '© {year} managie.ma. All rights reserved.',
     location: 'Casablanca, Morocco',
     language: 'Language',

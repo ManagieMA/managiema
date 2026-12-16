@@ -40,7 +40,7 @@ html {
 }
 body {
   margin: 0;
-  font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-inter), Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--white);
   line-height: 1.65;
@@ -49,7 +49,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 body[dir='rtl'] {
-  font-family: Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-family: var(--font-cairo), Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
 }
 img,
 svg {
@@ -165,7 +165,7 @@ h1,
 h2,
 h3,
 .display {
-  font-family: Outfit, Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-outfit), Outfit, Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.035em;
@@ -175,7 +175,7 @@ body[dir='rtl'] h1,
 body[dir='rtl'] h2,
 body[dir='rtl'] h3,
 body[dir='rtl'] .display {
-  font-family: Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-family: var(--font-cairo), Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
   letter-spacing: 0;
 }
 h1 {
@@ -776,11 +776,11 @@ body[dir='rtl'] .footer-title {
   font-weight: 700;
   color: var(--ink);
   line-height: 1.1;
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--font-outfit), Outfit, Inter, sans-serif;
   letter-spacing: -0.02em;
 }
 body[dir='rtl'] .mock-metric-value {
-  font-family: Cairo, sans-serif;
+  font-family: var(--font-cairo), Cairo, sans-serif;
   letter-spacing: 0;
 }
 .mock-metric-value.alert {
@@ -923,9 +923,16 @@ body[dir='rtl'] .mock-metric-value {
 .section-head-center {
   text-align: center;
   margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
+.section-head-center h2,
 .section-head-center .lead {
   margin-inline: auto;
+}
+.section-head-center .eyebrow {
+  justify-content: center;
 }
 .tools-grid {
   display: grid;
@@ -1004,10 +1011,10 @@ body[dir='rtl'] .mock-metric-value {
   justify-content: center;
   font-weight: 700;
   margin-bottom: 20px;
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--font-outfit), Outfit, Inter, sans-serif;
 }
 body[dir='rtl'] .step-num {
-  font-family: Cairo, sans-serif;
+  font-family: var(--font-cairo), Cairo, sans-serif;
 }
 .step-card p {
   color: var(--text-2);
@@ -1056,7 +1063,7 @@ body[dir='rtl'] .step-num {
   border-bottom: 1px solid var(--line);
 }
 .plan-amount {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--font-outfit), Outfit, Inter, sans-serif;
   font-size: 44px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -1064,7 +1071,7 @@ body[dir='rtl'] .step-num {
   color: var(--ink);
 }
 body[dir='rtl'] .plan-amount {
-  font-family: Cairo, sans-serif;
+  font-family: var(--font-cairo), Cairo, sans-serif;
   letter-spacing: 0;
 }
 .plan-unit {
@@ -1505,7 +1512,7 @@ body[dir='rtl'] .plan-amount {
   border-radius: 200px 200px 0 0;
 }
 .not-found-code {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--font-outfit), Outfit, Inter, sans-serif;
   font-size: clamp(4rem, 8vw, 7rem);
   font-weight: 600;
   color: var(--blue-500);
@@ -1513,7 +1520,7 @@ body[dir='rtl'] .plan-amount {
   line-height: 1;
 }
 body[dir='rtl'] .not-found-code {
-  font-family: Cairo, sans-serif;
+  font-family: var(--font-cairo), Cairo, sans-serif;
   letter-spacing: 0;
 }
 .not-found-actions {

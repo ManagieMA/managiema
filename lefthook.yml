@@ -8,4 +8,8 @@ pre-commit:
       glob: '*.{ts,tsx}'
       run: pnpm exec eslint {staged_files}
     secrets:
-      run: pnpm exec gitleaks detect --no-git --redact --log-opts="--no-index -- {staged_files}" || true
+      run: node scripts/check-secrets.mjs {staged_files}
+pre-push:
+  commands:
+    check:
+      run: pnpm check && pnpm test

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { Cairo, Inter, Outfit } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
+import { headers } from 'next/headers'
 import { setRequestLocale } from 'next-intl/server'
 import { isLocale, localeInfo, locales, siteUrl, type Locale } from '../../content'
 import { getMessages } from '../../lib/messages'
@@ -9,6 +11,10 @@ import { Footer } from '../../components/Footer'
 import { Header } from '../../components/Header'
 import { JsonLd } from '../../components/JsonLd'
 import '../globals.css'
+
+const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' })
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
+const cairo = Cairo({ subsets: ['arabic', 'latin'], variable: '--font-cairo', display: 'swap' })
 
 type Props = {
   children: React.ReactNode
@@ -40,10 +46,15 @@ export default async function LocaleLayout({ children, params }: Props) {
   setRequestLocale(locale)
   const messages = getMessages(locale)
   const dir = localeInfo[locale].dir
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
-    <html lang={localeInfo[locale].lang} dir={dir}>
+    <html
+      lang={localeInfo[locale].lang}
+      dir={dir}
+      className={`${outfit.variable} ${inter.variable} ${cairo.variable}`}
+    >
       <body dir={dir}>
-        <JsonLd data={organizationJsonLd()} />
+        <JsonLd data={organizationJsonLd()} {...(nonce === undefined ? {} : { nonce })} />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <a className="skip-link" href="#content">
             {messages.common.skip}

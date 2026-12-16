@@ -35,8 +35,12 @@ jobs:
         run: pnpm check
       - name: Run test suites
         run: pnpm test
+      - name: Check for staged secrets
+        run: pnpm check:secrets
       - name: Build all workspaces
         run: pnpm build
+      - name: Fail on placeholder text in build output
+        run: pnpm check:placeholders
       - name: Validate Expo configuration
         run: pnpm --filter @managie/app exec expo-doctor
       - name: Validate Worker build

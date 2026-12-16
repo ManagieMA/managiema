@@ -1,3 +1,10 @@
+import {
+  casablancaDateKey,
+  formatCasablancaDate,
+  formatCasablancaDateTime,
+  formatMoney as formatDomainMoney,
+  type Centimes,
+} from '@managie/domain'
 import ar from './locales/ar.json'
 import en from './locales/en.json'
 import fr from './locales/fr.json'
@@ -13,7 +20,7 @@ export const localeInfo: Record<
 > = {
   fr: { label: 'Français', dir: 'ltr', intl: 'fr-MA' },
   ar: { label: 'العربية', dir: 'rtl', intl: 'ar-MA-u-nu-latn' },
-  en: { label: 'English', dir: 'ltr', intl: 'en' },
+  en: { label: 'English', dir: 'ltr', intl: 'en-MA' },
 }
 
 type JsonValue = string | { readonly [key: string]: JsonValue }
@@ -46,48 +53,77 @@ export function translate(locale: Locale, key: TranslationKey): string {
   return lookup(dictionaries[locale], key) ?? lookup(dictionaries[defaultLocale], key) ?? key
 }
 
+export function formatMessage(
+  locale: Locale,
+  key: TranslationKey,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  let message = translate(locale, key)
+  for (const [name, value] of Object.entries(values)) {
+    message = message.replaceAll(`{${name}}`, String(value))
+  }
+  return message
+}
+
 export function direction(locale: Locale): 'ltr' | 'rtl' {
   return localeInfo[locale].dir
 }
 
-export function formatMoney(locale: Locale, amount: number): string {
-  return new Intl.NumberFormat(localeInfo[locale].intl, {
-    style: 'currency',
-    currency: 'MAD',
-    maximumFractionDigits: 2,
-  }).format(amount)
+export function formatMoney(locale: Locale, amount: Centimes): string {
+  return formatDomainMoney(locale, amount)
 }
 
-export function formatDate(locale: Locale, date: Date): string {
-  return new Intl.DateTimeFormat(localeInfo[locale].intl, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
+export function formatDate(_locale: Locale, date: Date | string): string {
+  return formatCasablancaDate(date)
 }
 
-/** Matches the existing dashboard: whole dirhams, LTR-isolated for RTL safety. */
-export function formatMadAmount(amount: number): string {
-  const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-    .format(amount)
-    .replace(/[\u202F\u00A0]/g, ' ')
-  return `\u2066${formatted} DH\u2069`
+export function formatDateTime(_locale: Locale, date: Date | string): string {
+  return formatCasablancaDateTime(date)
 }
 
-export function formatWhen(locale: Locale, text: string): string {
-  if (text.startsWith("Aujourd'hui")) return `${translate(locale, 'time.today')}${text.slice(11)}`
-  if (text.startsWith('Hier')) return `${translate(locale, 'time.yesterday')}${text.slice(4)}`
-  return text
+export function dateKey(date: Date | string): string {
+  return casablancaDateKey(date)
 }
 
-const categoryKeys = {
-  Épicerie: 'category.grocery',
-  Boissons: 'category.drinks',
-  Frais: 'category.fresh',
-  Entretien: 'category.cleaning',
-} satisfies Record<string, TranslationKey>
+export type StockUnit = 'piece' | 'kg' | 'litre' | 'pack'
 
-export function categoryLabel(locale: Locale, name: string): string {
-  if (!Object.hasOwn(categoryKeys, name)) return name
-  return translate(locale, categoryKeys[name as keyof typeof categoryKeys])
+type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other'
+
+const unitLabels: Record<
+  Locale,
+  Record<StockUnit, Partial<Record<PluralCategory, string>> & { readonly other: string }>
+> = {
+  fr: {
+    piece: { one: 'unité', other: 'unités' },
+    kg: { one: 'kg', other: 'kg' },
+    litre: { one: 'L', other: 'L' },
+    pack: { one: 'pack', other: 'packs' },
+  },
+  en: {
+    piece: { one: 'unit', other: 'units' },
+    kg: { one: 'kg', other: 'kg' },
+    litre: { one: 'L', other: 'L' },
+    pack: { one: 'pack', other: 'packs' },
+  },
+  ar: {
+    piece: { zero: 'قطعة', one: 'قطعة واحدة', two: 'قطعتان', few: 'قطع', other: 'قطعة' },
+    kg: { other: 'كغ' },
+    litre: { other: 'لتر' },
+    pack: { zero: 'عبوة', one: 'عبوة واحدة', two: 'عبوتان', few: 'عبوات', other: 'عبوة' },
+  },
+}
+
+export function formatQuantity(locale: Locale, quantityMilli: number, unit: StockUnit): string {
+  const rules = new Intl.PluralRules(localeInfo[locale].intl.replace('-u-nu-latn', ''))
+  const category = rules.select(quantityMilli / 1000) as PluralCategory
+  const labels = unitLabels[locale][unit]
+  const label = labels[category] ?? labels.other
+  const number = new Intl.NumberFormat(localeInfo[locale].intl, {
+    maximumFractionDigits: 3,
+  }).format(quantityMilli / 1000)
+  return `${number} ${label}`
+}
+
+export function unitLabel(locale: Locale, unit: StockUnit): string {
+  return unitLabels[locale][unit].other
 }

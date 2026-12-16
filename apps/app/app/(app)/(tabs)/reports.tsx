@@ -1,4 +1,4 @@
-import { ReportsScreen } from '../../../src/screens/ListScreens'
+import { ReportsScreen } from '../../../src/screens/ReportsScreen'
 
 export default function ReportsRoute() {
   return <ReportsScreen />

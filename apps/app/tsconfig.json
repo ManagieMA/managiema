@@ -3,16 +3,14 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM"],
-    "types": ["react", "node", "nativewind/types"]
+    "types": ["react", "node"]
   },
   "include": [
     "app.config.ts",
-    "expo-env.d.ts",
+    "nativewind-env.d.ts",
     "app/**/*.ts",
     "app/**/*.tsx",
     "src/**/*.ts",
-    "src/**/*.tsx",
-    "test/**/*.ts",
-    "nativewind-env.d.ts"
+    "src/**/*.tsx"
   ]
 }

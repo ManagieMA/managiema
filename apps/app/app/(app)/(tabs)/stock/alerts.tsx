@@ -1,4 +1,4 @@
-import { AlertsScreen } from '../../../../src/screens/ListScreens'
+import { AlertsScreen } from '../../../../src/screens/StockScreens'
 
 export default function AlertsRoute() {
   return <AlertsScreen />
