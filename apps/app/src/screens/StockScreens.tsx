@@ -362,7 +362,7 @@ function ImportSheet({
       <TextField label="CSV" value={csv} onChangeText={setCsv} multiline autoCapitalize="none" />
       {csv.trim().length > 0 ? (
         <View className="gap-1 rounded-control bg-mist p-3 dark:bg-surfaceDark-2">
-          <Text className="text-sm font-semibold text-ink dark:text-white">
+          <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
             {formatMessage(locale, 'products.importConfirm', { count: parsed.rows.length })}
           </Text>
           {parsed.errors.length > 0 ? (
@@ -424,7 +424,7 @@ export function ProductsScreen(): ReactNode {
       flex: 2,
       render: (row) => (
         <View>
-          <Text className="text-sm font-semibold text-ink dark:text-white">
+          <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
             {row.product.nameFr}
           </Text>
           <Text className="text-xs text-textMuted dark:text-textOnDark2">{row.product.sku}</Text>
@@ -578,7 +578,7 @@ export function InventoryScreen(): ReactNode {
       flex: 2,
       render: (row) => (
         <View>
-          <Text className="text-sm font-semibold text-ink dark:text-white">
+          <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
             {row.product.nameFr}
           </Text>
           <Text className="text-xs text-textMuted dark:text-textOnDark2">{row.product.sku}</Text>
@@ -686,7 +686,7 @@ export function InventoryScreen(): ReactNode {
               return (
                 <View key={product.id} className="flex-row items-center gap-3">
                   <View className="min-w-0 flex-1">
-                    <Text className="text-sm font-semibold text-ink dark:text-white">
+                    <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                       {product.nameFr}
                     </Text>
                     <Text className="text-xs text-textMuted dark:text-textOnDark2">
@@ -702,7 +702,7 @@ export function InventoryScreen(): ReactNode {
                     placeholder={String(current / 1000).replace('.', ',')}
                     placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
                     keyboardType="decimal-pad"
-                    className="min-h-11 w-24 rounded-control border border-line bg-white px-2 text-right text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-2 dark:text-white"
+                    className="min-h-11 w-24 rounded-control border border-line bg-white px-2 text-right text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-2 dark:text-textOnDark"
                   />
                 </View>
               )
@@ -743,7 +743,7 @@ export function InventoryScreen(): ReactNode {
       >
         {adjusting === undefined ? null : (
           <>
-            <Text className="text-sm font-semibold text-ink dark:text-white">
+            <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
               {adjusting.nameFr}
             </Text>
             <TextField
@@ -805,7 +805,7 @@ export function CategoriesScreen(): ReactNode {
           )
           return (
             <Card key={category.id} className="min-w-[220px] flex-1">
-              <Text className="text-base font-bold text-ink dark:text-white">
+              <Text className="text-base font-bold text-ink dark:text-textOnDark">
                 {locale === 'ar' ? category.nameAr : category.nameFr}
               </Text>
               <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">
@@ -838,7 +838,9 @@ export function SuppliersScreen(): ReactNode {
           const toOrder = lowStock.filter((product) => product.supplierId === supplier.id)
           return (
             <Card key={supplier.id} className="min-w-[260px] flex-1">
-              <Text className="text-base font-bold text-ink dark:text-white">{supplier.name}</Text>
+              <Text className="text-base font-bold text-ink dark:text-textOnDark">
+                {supplier.name}
+              </Text>
               <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">
                 {supplier.city} · {supplier.phone}
               </Text>
@@ -982,7 +984,7 @@ export function AlertsScreen(): ReactNode {
                   className="flex-row flex-wrap items-center justify-between gap-3 border-t border-line pt-3 first:border-t-0 first:pt-0 dark:border-lineDark"
                 >
                   <View className="min-w-0 flex-1">
-                    <Text className="text-sm font-semibold text-ink dark:text-white">
+                    <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                       {product.nameFr}
                     </Text>
                     <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">
@@ -1024,7 +1026,7 @@ export function AlertsScreen(): ReactNode {
                 className="flex-row items-center justify-between gap-2 border-t border-line pt-2 first:border-t-0 first:pt-0 dark:border-lineDark"
               >
                 <View className="min-w-0 flex-1">
-                  <Text className="text-sm font-semibold text-ink dark:text-white">
+                  <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                     {product.nameFr}
                   </Text>
                   <Text className="text-xs text-text2 dark:text-textOnDark2">

@@ -98,7 +98,7 @@ export function OnboardingScreen(): ReactNode {
               resizeMode="contain"
               accessibilityLabel="managie.ma"
             />
-            <Text className="mt-5 text-center text-2xl font-bold text-ink dark:text-white">
+            <Text className="mt-5 text-center text-2xl font-bold text-ink dark:text-textOnDark">
               {step === 0
                 ? t('onboarding.title')
                 : step === 1
@@ -297,7 +297,7 @@ export function OnboardingLoading(): ReactNode {
   const { t } = useLocale()
   return (
     <SafeAreaView className="flex-1 items-center justify-center bg-mist dark:bg-surfaceDark-0">
-      <Text className="text-base font-semibold text-ink dark:text-white">
+      <Text className="text-base font-semibold text-ink dark:text-textOnDark">
         {t('common.loading')}
       </Text>
     </SafeAreaView>

@@ -443,8 +443,8 @@ export function ReportsScreen(): ReactNode {
             <View className="gap-2">
               {categoryRows.map((row) => (
                 <View key={row.category} className="flex-row justify-between">
-                  <Text className="text-sm text-ink dark:text-white">{row.category}</Text>
-                  <Text className="text-sm font-semibold text-ink dark:text-white">
+                  <Text className="text-sm text-ink dark:text-textOnDark">{row.category}</Text>
+                  <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                     {formatMoney(locale, row.total)}
                   </Text>
                 </View>
@@ -460,10 +460,10 @@ export function ReportsScreen(): ReactNode {
             ) : (
               cashierRows.map((row) => (
                 <View key={row.cashier} className="flex-row justify-between py-1">
-                  <Text className="text-sm text-ink dark:text-white">
+                  <Text className="text-sm text-ink dark:text-textOnDark">
                     {row.cashier} · {row.count}
                   </Text>
-                  <Text className="text-sm font-semibold text-ink dark:text-white">
+                  <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                     {formatMoney(locale, row.total)}
                   </Text>
                 </View>
@@ -498,7 +498,7 @@ export function ReportsScreen(): ReactNode {
       <View className="flex-row flex-wrap gap-4">
         <Card className="min-w-[280px] flex-1">
           <SectionTitle title={t('reports.stockValuation')} />
-          <Text className="text-2xl font-bold text-ink dark:text-white">
+          <Text className="text-2xl font-bold text-ink dark:text-textOnDark">
             {formatMoney(locale, stockValue)}
           </Text>
           <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">
@@ -519,7 +519,7 @@ export function ReportsScreen(): ReactNode {
                 key={row.product.id}
                 className="flex-row justify-between border-t border-line py-2 first:border-t-0 dark:border-lineDark"
               >
-                <Text className="flex-1 text-sm text-ink dark:text-white">
+                <Text className="flex-1 text-sm text-ink dark:text-textOnDark">
                   {row.product.nameFr}
                 </Text>
                 <Text className="text-xs text-text2 dark:text-textOnDark2">

@@ -307,7 +307,9 @@ export function PosScreen(): ReactNode {
             <Receipt size={17} color={colors.brand} />
           </View>
           <View>
-            <Text className="text-lg font-bold text-ink dark:text-white">{t('pos.ticket')}</Text>
+            <Text className="text-lg font-bold text-ink dark:text-textOnDark">
+              {t('pos.ticket')}
+            </Text>
             <Text className="text-xs text-textMuted dark:text-textOnDark2">
               {formatQuantity(locale, cartCountMilli, 'piece')}
             </Text>
@@ -323,7 +325,9 @@ export function PosScreen(): ReactNode {
       </View>
 
       <View className="gap-1.5">
-        <Text className="text-sm font-semibold text-ink dark:text-white">{t('pos.customer')}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
+          {t('pos.customer')}
+        </Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -338,7 +342,7 @@ export function PosScreen(): ReactNode {
             className={`min-h-10 justify-center rounded-pill border px-3.5 py-2 ${customerId === undefined ? 'border-blue-500 bg-blue-500' : 'border-line bg-mist dark:border-lineDark dark:bg-surfaceDark-2'}`}
           >
             <Text
-              className={`text-xs font-semibold ${customerId === undefined ? 'text-white' : 'text-ink dark:text-white'}`}
+              className={`text-xs font-semibold ${customerId === undefined ? 'text-white' : 'text-ink dark:text-textOnDark'}`}
             >
               {t('pos.walkIn')}
             </Text>
@@ -351,7 +355,7 @@ export function PosScreen(): ReactNode {
               className={`min-h-10 justify-center rounded-pill border px-3.5 py-2 ${customer.id === customerId ? 'border-blue-500 bg-blue-500' : 'border-line bg-mist dark:border-lineDark dark:bg-surfaceDark-2'}`}
             >
               <Text
-                className={`text-xs font-semibold ${customer.id === customerId ? 'text-white' : 'text-ink dark:text-white'}`}
+                className={`text-xs font-semibold ${customer.id === customerId ? 'text-white' : 'text-ink dark:text-textOnDark'}`}
               >
                 {customer.name}
               </Text>
@@ -365,7 +369,7 @@ export function PosScreen(): ReactNode {
           <View className="h-12 w-12 items-center justify-center rounded-pill bg-blue-50 dark:bg-surfaceDark-3">
             <ShoppingCart size={22} color={colors.brand} />
           </View>
-          <Text className="mt-2 text-sm font-semibold text-ink dark:text-white">
+          <Text className="mt-2 text-sm font-semibold text-ink dark:text-textOnDark">
             {t('pos.cartEmpty')}
           </Text>
           <Text className="mt-1 text-center text-xs text-text2 dark:text-textOnDark2">
@@ -385,7 +389,7 @@ export function PosScreen(): ReactNode {
               >
                 <View className="flex-row items-start justify-between gap-2">
                   <View className="min-w-0 flex-1">
-                    <Text className="text-sm font-semibold text-ink dark:text-white">
+                    <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                       {line.product.nameFr}
                     </Text>
                     <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">
@@ -434,10 +438,10 @@ export function PosScreen(): ReactNode {
                         }}
                         keyboardType="decimal-pad"
                         placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
-                        className="min-h-9 w-20 rounded-control border border-line bg-white px-2 text-center text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-1 dark:text-white"
+                        className="min-h-9 w-20 rounded-control border border-line bg-white px-2 text-center text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-1 dark:text-textOnDark"
                       />
                     ) : (
-                      <Text className="min-w-11 text-center text-sm font-bold text-ink dark:text-white">
+                      <Text className="min-w-11 text-center text-sm font-bold text-ink dark:text-textOnDark">
                         {formatQuantity(locale, line.quantityMilli, line.product.unit)}
                       </Text>
                     )}
@@ -453,7 +457,7 @@ export function PosScreen(): ReactNode {
                       <Plus size={15} color={colors.icon} />
                     </Pressable>
                   </View>
-                  <Text className="text-sm font-bold text-ink dark:text-white">
+                  <Text className="text-sm font-bold text-ink dark:text-textOnDark">
                     {formatMoney(
                       locale,
                       centimes(
@@ -485,27 +489,29 @@ export function PosScreen(): ReactNode {
       <View className="gap-1.5 rounded-tile bg-mist p-4 dark:bg-surfaceDark-2">
         <View className="flex-row justify-between">
           <Text className="text-sm text-text2 dark:text-textOnDark2">{t('pos.subtotal')}</Text>
-          <Text className="text-sm text-ink dark:text-white">
+          <Text className="text-sm text-ink dark:text-textOnDark">
             {formatMoney(locale, documentTotals.totalNet)}
           </Text>
         </View>
         <View className="flex-row justify-between">
           <Text className="text-sm text-text2 dark:text-textOnDark2">{t('pos.tva')}</Text>
-          <Text className="text-sm text-ink dark:text-white">
+          <Text className="text-sm text-ink dark:text-textOnDark">
             {formatMoney(locale, documentTotals.totalTax)}
           </Text>
         </View>
         {Number(discount) > 0 ? (
           <View className="flex-row justify-between">
             <Text className="text-sm text-text2 dark:text-textOnDark2">{t('pos.discount')}</Text>
-            <Text className="text-sm text-ink dark:text-white">
+            <Text className="text-sm text-ink dark:text-textOnDark">
               -{formatMoney(locale, discount)}
             </Text>
           </View>
         ) : null}
         <View className="mt-1 flex-row justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
-          <Text className="text-base font-bold text-ink dark:text-white">{t('pos.total')}</Text>
-          <Text className="text-base font-bold text-ink dark:text-white">
+          <Text className="text-base font-bold text-ink dark:text-textOnDark">
+            {t('pos.total')}
+          </Text>
+          <Text className="text-base font-bold text-ink dark:text-textOnDark">
             {formatMoney(locale, totalDue)}
           </Text>
         </View>
@@ -565,7 +571,7 @@ export function PosScreen(): ReactNode {
                   className={`h-2 w-2 rounded-pill ${session === undefined ? 'bg-amber-500' : 'bg-emerald-500'}`}
                 />
                 <Wallet size={16} color={colors.brand} />
-                <Text className="text-xs font-semibold text-ink dark:text-white">
+                <Text className="text-xs font-semibold text-ink dark:text-textOnDark">
                   {session === undefined ? t('pos.registerClosed') : t('pos.registerOpen')}
                 </Text>
               </Pressable>
@@ -575,7 +581,7 @@ export function PosScreen(): ReactNode {
                 className="min-h-11 flex-row items-center gap-2 rounded-pill border border-line bg-white px-3.5 dark:border-lineDark dark:bg-surfaceDark-1"
               >
                 <RotateCcw size={16} color={colors.brand} />
-                <Text className="text-xs font-semibold text-ink dark:text-white">
+                <Text className="text-xs font-semibold text-ink dark:text-textOnDark">
                   {t('pos.heldTickets')} ({data.heldTickets.length})
                 </Text>
               </Pressable>
@@ -595,7 +601,7 @@ export function PosScreen(): ReactNode {
                 placeholder={t('pos.searchProduct')}
                 placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
                 accessibilityLabel={t('pos.searchProduct')}
-                className="min-h-12 flex-1 bg-transparent text-sm text-ink dark:text-white"
+                className="min-h-12 flex-1 bg-transparent text-sm text-ink dark:text-textOnDark"
               />
               <ScanLine size={19} color={colors.brand} />
             </View>
@@ -620,12 +626,12 @@ export function PosScreen(): ReactNode {
                     accessibilityLabel={`${product.nameFr}, ${formatMoney(locale, product.sellPrice)}`}
                     onPress={() => addToCart(product)}
                     style={{ width: wide ? '31%' : '47%' }}
-                    className="min-h-24 justify-between rounded-tile border border-line bg-white p-3 shadow-tinted active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2"
+                    className="min-h-24 justify-between rounded-tile border border-line bg-white p-3 shadow-tinted active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none dark:active:bg-surfaceDark-2"
                   >
                     <View>
                       <Text
                         numberOfLines={2}
-                        className="text-sm font-semibold text-ink dark:text-white"
+                        className="text-sm font-semibold text-ink dark:text-textOnDark"
                       >
                         {product.nameFr}
                       </Text>
@@ -665,7 +671,7 @@ export function PosScreen(): ReactNode {
                 <Text className="text-xs text-text2 dark:text-textOnDark2">
                   {formatQuantity(locale, cartCountMilli, 'piece')}
                 </Text>
-                <Text className="text-lg font-bold text-ink dark:text-white">
+                <Text className="text-lg font-bold text-ink dark:text-textOnDark">
                   {formatMoney(locale, totalDue)}
                 </Text>
               </Pressable>
@@ -713,7 +719,7 @@ export function PosScreen(): ReactNode {
               className="flex-row items-center justify-between rounded-control border border-line p-3 active:bg-blue-50 dark:border-lineDark dark:active:bg-surfaceDark-2"
             >
               <View>
-                <Text className="text-sm font-semibold text-ink dark:text-white">
+                <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                   {formatCasablancaDateTime(ticket.createdAt)}
                 </Text>
                 <Text className="text-xs text-text2 dark:text-textOnDark2">
@@ -771,7 +777,7 @@ export function PosScreen(): ReactNode {
                   }}
                   className="min-h-11 justify-center rounded-control border border-line bg-mist px-4 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-2 dark:active:bg-surfaceDark-3"
                 >
-                  <Text className="text-sm font-semibold text-ink dark:text-white">
+                  <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                     {formatMoney(locale, centimes(amount))}
                   </Text>
                 </Pressable>
@@ -813,7 +819,7 @@ export function PosScreen(): ReactNode {
               <View className="h-12 w-12 items-center justify-center rounded-pill bg-emerald-50 dark:bg-emerald-950">
                 <CheckCircle2 size={28} color={colors.success} />
               </View>
-              <Text className="mt-3 text-2xl font-bold text-ink dark:text-white">
+              <Text className="mt-3 text-2xl font-bold text-ink dark:text-textOnDark">
                 {formatMoney(locale, receipt.sale.total)}
               </Text>
               <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">
@@ -837,7 +843,7 @@ export function PosScreen(): ReactNode {
                       className="flex-row items-start justify-between gap-3"
                     >
                       <View className="min-w-0 flex-1">
-                        <Text className="text-sm text-ink dark:text-white">
+                        <Text className="text-sm text-ink dark:text-textOnDark">
                           {product?.nameFr ?? line.productId}
                         </Text>
                         <Text className="text-xs text-text2 dark:text-textOnDark2">
@@ -845,7 +851,7 @@ export function PosScreen(): ReactNode {
                           {formatMoney(locale, line.unitPrice)}
                         </Text>
                       </View>
-                      <Text className="text-sm font-semibold text-ink dark:text-white">
+                      <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                         {formatMoney(
                           locale,
                           centimes(
@@ -858,10 +864,10 @@ export function PosScreen(): ReactNode {
                 })}
               </View>
               <View className="mt-3 flex-row justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
-                <Text className="text-base font-bold text-ink dark:text-white">
+                <Text className="text-base font-bold text-ink dark:text-textOnDark">
                   {t('pos.total')}
                 </Text>
-                <Text className="text-base font-bold text-ink dark:text-white">
+                <Text className="text-base font-bold text-ink dark:text-textOnDark">
                   {formatMoney(locale, receipt.sale.total)}
                 </Text>
               </View>
@@ -870,7 +876,7 @@ export function PosScreen(): ReactNode {
                   <Text className="text-sm text-text2 dark:text-textOnDark2">
                     {t('pos.changeDue')}
                   </Text>
-                  <Text className="text-sm font-bold text-ink dark:text-white">
+                  <Text className="text-sm font-bold text-ink dark:text-textOnDark">
                     {formatMoney(
                       locale,
                       centimes(
@@ -904,7 +910,7 @@ export function PosScreen(): ReactNode {
                 <Text className="text-sm text-text2 dark:text-textOnDark2">
                   {t('pos.expectedCash')}
                 </Text>
-                <Text className="text-sm font-semibold text-ink dark:text-white">
+                <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                   {formatMoney(locale, lastClosed.expectedCash ?? centimes(0))}
                 </Text>
               </View>
@@ -912,12 +918,12 @@ export function PosScreen(): ReactNode {
                 <Text className="text-sm text-text2 dark:text-textOnDark2">
                   {t('pos.countedCash')}
                 </Text>
-                <Text className="text-sm font-semibold text-ink dark:text-white">
+                <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                   {formatMoney(locale, lastClosed.countedCash ?? centimes(0))}
                 </Text>
               </View>
               <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
-                <Text className="text-base font-bold text-ink dark:text-white">
+                <Text className="text-base font-bold text-ink dark:text-textOnDark">
                   {t('pos.difference')}
                 </Text>
                 <Text
@@ -939,7 +945,7 @@ export function PosScreen(): ReactNode {
               <View className="h-12 w-12 items-center justify-center rounded-pill bg-blue-50 dark:bg-surfaceDark-3">
                 <Wallet size={22} color={colors.brand} />
               </View>
-              <Text className="mt-2 text-sm font-semibold text-ink dark:text-white">
+              <Text className="mt-2 text-sm font-semibold text-ink dark:text-textOnDark">
                 {t('pos.registerClosed')}
               </Text>
               <Text className="mt-1 text-center text-xs text-text2 dark:text-textOnDark2">

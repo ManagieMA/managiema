@@ -191,7 +191,7 @@ export function HomeScreen(): ReactNode {
               className="min-h-12 flex-row items-center gap-2 rounded-control border border-line bg-white px-4 py-2 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2"
             >
               {action.icon}
-              <Text className="text-sm font-semibold text-ink dark:text-white">
+              <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                 {t(action.label)}
               </Text>
             </Pressable>
@@ -279,7 +279,7 @@ export function HomeScreen(): ReactNode {
 
         <Card className="min-w-[280px] flex-1">
           <SectionTitle title={t('home.stockValue')} />
-          <Text className="text-2xl font-bold text-ink dark:text-white">
+          <Text className="text-2xl font-bold text-ink dark:text-textOnDark">
             {formatMoney(locale, stockValue)}
           </Text>
           <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">

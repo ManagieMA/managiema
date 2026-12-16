@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
 import {
   Boxes,
   Check,
@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -36,6 +37,7 @@ import { downloadTextFile } from '../lib/export'
 import { useAppearance, type ThemeMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import { useWorkspace, type BusinessIdentity } from '../state/workspace'
+import markDark from '../../assets/mark-dark.png'
 
 const themeModes: readonly ThemeMode[] = ['light', 'dark', 'auto']
 
@@ -185,23 +187,27 @@ export function SettingsScreen(): ReactNode {
   const [error, setError] = useState<string | undefined>(undefined)
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const focused = useIsFocused()
+  const visible = focused && !dismissed
 
   const rtl = localeInfo[locale].dir === 'rtl'
   const wide = width >= 768
   const rowStyle: ViewStyle = { flexDirection: 'row' }
 
   const close = useCallback(() => {
+    setDismissed(true)
     router.replace('/home')
   }, [router])
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [close])
+  }, [close, visible])
 
   function updateIdentityField<K extends keyof BusinessIdentity>(
     key: K,
@@ -611,19 +617,43 @@ export function SettingsScreen(): ReactNode {
   const sectionContent = renderSection()
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
-      <View className="flex-1 bg-ink/80 p-0 md:p-6">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={close}
+    >
+      <View className="flex-1 items-center justify-center bg-ink/80 p-0 md:p-6">
         <Pressable
           className="absolute inset-0"
           accessibilityRole="button"
           accessibilityLabel={t('settings.close')}
           onPress={close}
         />
-        <View className="dark relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden border-lineDark bg-surfaceDark-0 shadow-tinted md:h-auto md:max-h-[92%] md:rounded-card md:border">
-          <View className="border-b border-lineDark px-5 py-4" style={rowStyle}>
+        <View
+          className="dark relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden border border-lineDark bg-surfaceDark-0 md:h-auto md:max-h-[92%] md:rounded-card"
+          style={{
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 24 },
+            shadowOpacity: 0.45,
+            shadowRadius: 48,
+            elevation: 24,
+          }}
+        >
+          <View className="h-1 w-full bg-blue-500" />
+          <View
+            className="relative border-b border-lineDark px-5 py-4"
+            style={{ paddingRight: 68 }}
+          >
             <View className="min-w-0 flex-row items-center gap-3" style={rowStyle}>
-              <View className="h-10 w-10 shrink-0 items-center justify-center rounded-control bg-blue-500">
-                <Text className="text-lg font-bold text-white">M</Text>
+              <View className="h-11 w-11 shrink-0 items-center justify-center rounded-control border border-blue-400 bg-blue-500">
+                <Image
+                  source={markDark}
+                  style={{ width: 28, height: 26 }}
+                  resizeMode="contain"
+                  accessibilityLabel="managie.ma"
+                />
               </View>
               <View className="min-w-0">
                 <Text className="text-lg font-bold text-white">{t('settings.title')}</Text>
@@ -634,7 +664,7 @@ export function SettingsScreen(): ReactNode {
               accessibilityRole="button"
               accessibilityLabel={t('settings.close')}
               onPress={close}
-              className="h-10 w-10 items-center justify-center rounded-pill border border-lineDark bg-surfaceDark-2 active:bg-surfaceDark-3"
+              className="absolute right-5 top-4 h-10 w-10 items-center justify-center rounded-pill border border-lineDark bg-surfaceDark-2 active:bg-surfaceDark-3"
             >
               <X size={18} color={popupColors.muted} />
             </Pressable>

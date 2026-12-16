@@ -78,11 +78,6 @@ function buildNavGroups(iconColor: string): readonly {
           href: '/reports',
           icon: <BarChart3 size={iconSize} color={iconColor} />,
         },
-        {
-          label: 'nav.settings',
-          href: '/settings',
-          icon: <Settings size={iconSize} color={iconColor} />,
-        },
       ],
     },
     {
@@ -171,7 +166,7 @@ function Sidebar({ pathname }: { readonly pathname: string }): ReactNode {
   const colors = useThemeColors()
   const iconColor = colors.icon
   return (
-    <View className="h-full w-64 shrink-0 border-r border-line bg-white px-3 py-5 dark:border-lineDark dark:bg-surfaceDark-1">
+    <View className="h-full w-64 shrink-0 border-r border-line bg-white px-3 py-5 dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none">
       <View className="mb-6 px-3">
         <Logo dark={dark} />
       </View>
@@ -193,7 +188,7 @@ function Sidebar({ pathname }: { readonly pathname: string }): ReactNode {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    className={`mb-1 min-h-11 flex-row items-center justify-between rounded-control px-3 py-2.5 ${active ? 'bg-blue-50 dark:bg-surfaceDark-3' : 'active:bg-mist dark:active:bg-surfaceDark-2'}`}
+                    className={`mb-1 min-h-11 flex-row items-center justify-between rounded-control px-3 py-2.5 ${active ? 'bg-blue-50 dark:bg-blue-500/12' : 'active:bg-mist dark:active:bg-surfaceDark-2'}`}
                   >
                     <View className="flex-row items-center gap-2.5">
                       {item.icon}
@@ -231,7 +226,7 @@ function MenuPanel({
   return (
     <>
       <Pressable accessibilityLabel="close" onPress={onClose} className="absolute inset-0 z-40" />
-      <View className="absolute right-4 top-16 z-50 w-64 rounded-card border border-line bg-white p-2 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1">
+      <View className="absolute right-4 top-16 z-50 w-64 rounded-card border border-line bg-white p-2 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none">
         <Text className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-textMuted dark:text-textOnDark2">
           {title}
         </Text>
@@ -261,7 +256,7 @@ function MenuItem({
     >
       <View className="flex-row items-center gap-2">
         {icon}
-        <Text className="text-sm text-ink dark:text-white">{label}</Text>
+        <Text className="text-sm text-ink dark:text-textOnDark">{label}</Text>
       </View>
       {selected ? <Check size={16} color="#8E93FF" /> : null}
     </Pressable>
@@ -337,7 +332,7 @@ function CommandPalette({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 items-center bg-ink/50 px-4 pt-20">
         <Pressable className="absolute inset-0" onPress={onClose} accessibilityLabel="close" />
-        <View className="w-full max-w-xl rounded-card border border-line bg-white p-4 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1">
+        <View className="w-full max-w-xl rounded-card border border-line bg-white p-4 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none">
           <View className="flex-row items-center gap-2">
             <Search size={18} color={colors.muted} />
             <TextInput
@@ -347,7 +342,7 @@ function CommandPalette({
               placeholder={t('shell.search')}
               placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
               accessibilityLabel={t('shell.search')}
-              className="min-h-11 flex-1 bg-transparent text-base text-ink dark:text-white"
+              className="min-h-11 flex-1 bg-transparent text-base text-ink dark:text-textOnDark"
             />
             <IconButton
               label={t('common.close')}
@@ -371,7 +366,7 @@ function CommandPalette({
                 }}
                 className="min-h-12 flex-row items-center justify-between rounded-control px-3 py-2 active:bg-blue-50 dark:active:bg-surfaceDark-3"
               >
-                <Text className="text-sm font-semibold text-ink dark:text-white">
+                <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                   {result.label}
                 </Text>
                 <Text className="text-xs text-textMuted dark:text-textOnDark2">{result.hint}</Text>
@@ -391,6 +386,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
   const pathname = usePathname()
   const { width } = useWindowDimensions()
   const wide = Platform.OS === 'web' && width >= 1024
+  const compact = Platform.OS === 'web' && width < 640
   const { locale, setLocale, t } = useLocale()
   const { theme, setTheme } = useAppearance()
   const { data, isDemo } = useWorkspace()
@@ -432,10 +428,10 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
       <View className="min-h-[100dvh] flex-1 flex-row">
         {wide ? <Sidebar pathname={pathname} /> : null}
         <View className="min-w-0 flex-1">
-          <View className="relative z-30 border-b border-line bg-white px-4 py-2.5 dark:border-lineDark dark:bg-surfaceDark-1">
+          <View className="relative z-30 border-b border-line bg-white px-4 py-2.5 dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none">
             <View className="flex-row items-center justify-between gap-3">
               <View className="flex-row items-center gap-3">
-                {wide ? null : <Logo dark={dark} compact />}
+                {wide || compact ? null : <Logo dark={dark} compact />}
                 {wide ? (
                   <Pressable
                     accessibilityRole="button"
@@ -454,20 +450,22 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
                 ) : null}
               </View>
               <View className="flex-row items-center gap-1.5">
-                {wide ? null : (
+                {wide || compact ? null : (
                   <IconButton
                     label={t('shell.searchShort')}
                     icon={<Search size={18} color={iconColor} />}
                     onPress={() => setPaletteOpen(true)}
                   />
                 )}
-                <IconButton
-                  label={t('shell.notifications')}
-                  badge={alerts.length}
-                  active={menu === 'notifications'}
-                  icon={<Bell size={18} color={iconColor} />}
-                  onPress={() => setMenu(menu === 'notifications' ? null : 'notifications')}
-                />
+                {compact ? null : (
+                  <IconButton
+                    label={t('shell.notifications')}
+                    badge={alerts.length}
+                    active={menu === 'notifications'}
+                    icon={<Bell size={18} color={iconColor} />}
+                    onPress={() => setMenu(menu === 'notifications' ? null : 'notifications')}
+                  />
+                )}
                 <IconButton
                   label={t('shell.language')}
                   active={menu === 'language'}
@@ -486,6 +484,19 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
                   }
                   onPress={() => setMenu(menu === 'theme' ? null : 'theme')}
                 />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nav.settings')}
+                  accessibilityState={{ selected: pathname === '/settings' }}
+                  onPress={() => router.push('/settings')}
+                  className={`h-11 w-11 items-center justify-center rounded-pill border ${
+                    pathname === '/settings'
+                      ? 'border-blue-500 bg-blue-500'
+                      : 'border-blue-100 bg-blue-50 active:bg-blue-100 dark:border-lineDark dark:bg-surfaceDark-3 dark:active:bg-surfaceDark-2'
+                  }`}
+                >
+                  <Settings size={18} color={pathname === '/settings' ? '#FFFFFF' : colors.brand} />
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('shell.account')}
@@ -569,7 +580,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
             {menu === 'account' ? (
               <MenuPanel title={t('shell.account')} onClose={() => setMenu(null)}>
                 <View className="px-3 py-2">
-                  <Text className="text-sm font-semibold text-ink dark:text-white">
+                  <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                     {businessName}
                   </Text>
                   <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">
@@ -633,7 +644,7 @@ export function ScreenHeader({
   return (
     <View className="mb-1 flex-row items-start justify-between gap-3">
       <View className="min-w-0 flex-1">
-        <Text className="text-2xl font-bold text-ink dark:text-white">{title}</Text>
+        <Text className="text-2xl font-bold text-ink dark:text-textOnDark">{title}</Text>
         {subtitle === undefined ? null : (
           <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">{subtitle}</Text>
         )}
@@ -656,7 +667,7 @@ export function QuickLink({
     <Link href={href} asChild>
       <Pressable className="min-h-12 flex-row items-center gap-2 rounded-control border border-line bg-white px-3 py-2 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2">
         {icon}
-        <Text className="text-sm font-semibold text-ink dark:text-white">{label}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{label}</Text>
       </Pressable>
     </Link>
   )

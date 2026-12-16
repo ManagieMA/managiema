@@ -113,7 +113,7 @@ export default function MoreScreen(): ReactNode {
                   <View className="h-9 w-9 items-center justify-center rounded-tile bg-blue-50 dark:bg-surfaceDark-2">
                     {entry.icon}
                   </View>
-                  <Text className="flex-1 text-sm font-semibold text-ink dark:text-white">
+                  <Text className="flex-1 text-sm font-semibold text-ink dark:text-textOnDark">
                     {t(entry.labelKey)}
                   </Text>
                   <ChevronRight size={18} color={colors.muted} />

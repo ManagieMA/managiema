@@ -12,14 +12,14 @@ export const themeColors = {
     white: '#FFFFFF',
   },
   dark: {
-    brand: '#8E93FF',
-    brandStrong: '#7B80F0',
-    icon: '#C7CEE4',
-    muted: '#8A94B0',
+    brand: '#9AA0FF',
+    brandStrong: '#8A90F5',
+    icon: '#B7BFD4',
+    muted: '#8A93AB',
     success: '#34D399',
     danger: '#F87171',
     warning: '#FBBF24',
-    white: '#FFFFFF',
+    white: '#ECEFF7',
   },
 } as const
 

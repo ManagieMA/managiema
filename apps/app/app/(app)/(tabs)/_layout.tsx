@@ -19,14 +19,14 @@ export default function TabsLayout() {
   const dark = useDarkMode()
   const { t } = useLocale()
   const wide = width >= 1024
-  const background = dark ? '#121829' : '#FFFFFF'
+  const background = dark ? '#161922' : '#FFFFFF'
   const border = dark ? 'rgba(255,255,255,0.08)' : 'rgba(14,19,48,0.08)'
   return (
     <Tabs
       screenListeners={{ tabPress: () => tapFeedback() }}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: dark ? '#0B0F1C' : '#F4F5FB' },
+        sceneStyle: { backgroundColor: dark ? '#0F1117' : '#F4F5FB' },
         tabBarStyle: wide
           ? { display: 'none' }
           : {
@@ -37,8 +37,8 @@ export default function TabsLayout() {
               backgroundColor: background,
               elevation: 0,
             },
-        tabBarActiveTintColor: dark ? '#8E93FF' : '#3A3FE4',
-        tabBarInactiveTintColor: dark ? '#8A94B0' : '#6B7090',
+        tabBarActiveTintColor: dark ? '#9AA0FF' : '#3A3FE4',
+        tabBarInactiveTintColor: dark ? '#8A93AB' : '#6B7090',
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarHideOnKeyboard: true,
       }}
@@ -55,7 +55,7 @@ export default function TabsLayout() {
         options={{
           title: t('nav.pos'),
           tabBarIcon: () => (
-            <View className="-mt-5 h-12 w-12 items-center justify-center rounded-pill border-2 border-white bg-blue-500 shadow-tinted dark:border-surfaceDark-1">
+            <View className="-mt-5 h-12 w-12 items-center justify-center rounded-pill border-2 border-white bg-blue-500 shadow-tinted dark:border-surfaceDark-1 dark:shadow-none">
               <ShoppingCart size={22} color="#FFFFFF" />
             </View>
           ),

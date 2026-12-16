@@ -107,7 +107,7 @@ export function SalesScreen(): ReactNode {
       flex: 0.8,
       nowrap: true,
       render: (row) => (
-        <Text className="text-sm font-semibold text-ink dark:text-white">{row.ref}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{row.ref}</Text>
       ),
     },
     {
@@ -247,7 +247,9 @@ export function SalesScreen(): ReactNode {
         {selected === undefined ? null : (
           <>
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-bold text-ink dark:text-white">{selected.ref}</Text>
+              <Text className="text-lg font-bold text-ink dark:text-textOnDark">
+                {selected.ref}
+              </Text>
               <StatusBadge
                 label={t(selected.paid >= selected.total ? 'status.paid' : 'status.pending')}
                 tone={selected.paid >= selected.total ? 'success' : 'warning'}
@@ -266,7 +268,7 @@ export function SalesScreen(): ReactNode {
                     className="flex-row items-center justify-between gap-2"
                   >
                     <View className="min-w-0 flex-1">
-                      <Text className="text-sm text-ink dark:text-white">
+                      <Text className="text-sm text-ink dark:text-textOnDark">
                         {selectedProductName(line.productId)}
                       </Text>
                       <Text className="text-xs text-text2 dark:text-textOnDark2">
@@ -274,7 +276,7 @@ export function SalesScreen(): ReactNode {
                         {formatMoney(locale, line.unitPrice)}
                       </Text>
                     </View>
-                    <Text className="text-sm font-semibold text-ink dark:text-white">
+                    <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                       {formatMoney(
                         locale,
                         centimes(Math.round((Number(line.unitPrice) * line.quantityMilli) / 1000)),
@@ -288,15 +290,15 @@ export function SalesScreen(): ReactNode {
               <Text className="text-sm text-text2 dark:text-textOnDark2">
                 {t('pos.paymentMethod')}
               </Text>
-              <Text className="text-sm font-semibold text-ink dark:text-white">
+              <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                 {t(paymentMethodKeys[selected.paymentMethod])}
               </Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-base font-bold text-ink dark:text-white">
+              <Text className="text-base font-bold text-ink dark:text-textOnDark">
                 {t('sales.total')}
               </Text>
-              <Text className="text-base font-bold text-ink dark:text-white">
+              <Text className="text-base font-bold text-ink dark:text-textOnDark">
                 {formatMoney(locale, selected.total)}
               </Text>
             </View>
@@ -461,7 +463,7 @@ export function CustomersScreen(): ReactNode {
       flex: 1.8,
       render: (row) => (
         <View>
-          <Text className="text-sm font-semibold text-ink dark:text-white">{row.name}</Text>
+          <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{row.name}</Text>
           <Text className="text-xs text-textMuted dark:text-textOnDark2">
             {row.city} · {row.phone}
           </Text>
@@ -609,7 +611,7 @@ export function CustomersScreen(): ReactNode {
       >
         {selectedCustomer === undefined ? null : (
           <>
-            <Text className="text-base font-bold text-ink dark:text-white">
+            <Text className="text-base font-bold text-ink dark:text-textOnDark">
               {selectedCustomer.name}
             </Text>
             <Text className="text-sm text-text2 dark:text-textOnDark2">
@@ -695,7 +697,7 @@ export function InvoicesScreen(): ReactNode {
       flex: 1.2,
       nowrap: true,
       render: (row) => (
-        <Text className="text-sm font-semibold text-ink dark:text-white">{row.number}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{row.number}</Text>
       ),
     },
     {
@@ -848,7 +850,9 @@ export function InvoicesScreen(): ReactNode {
         {selected === undefined ? null : (
           <>
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="text-lg font-bold text-ink dark:text-white">{selected.number}</Text>
+              <Text className="text-lg font-bold text-ink dark:text-textOnDark">
+                {selected.number}
+              </Text>
               <StatusBadge
                 label={t(statusLabelKey(invoiceStatus(selected, todayKey)))}
                 tone={statusTone(invoiceStatus(selected, todayKey))}
@@ -864,14 +868,14 @@ export function InvoicesScreen(): ReactNode {
               {identityRows.map((row) => (
                 <View key={row.label} className="flex-row justify-between gap-3 py-0.5">
                   <Text className="text-xs text-textMuted dark:text-textOnDark2">{row.label}</Text>
-                  <Text className="flex-1 text-right text-xs text-ink dark:text-white">
+                  <Text className="flex-1 text-right text-xs text-ink dark:text-textOnDark">
                     {row.value}
                   </Text>
                 </View>
               ))}
               {selectedCustomer === undefined ? null : (
                 <View className="mt-2 border-t border-line pt-2 dark:border-lineDark">
-                  <Text className="text-xs font-bold text-ink dark:text-white">
+                  <Text className="text-xs font-bold text-ink dark:text-textOnDark">
                     {t('invoices.buyer')}: {selectedCustomer.name}
                   </Text>
                   <Text className="text-xs text-text2 dark:text-textOnDark2">
@@ -892,11 +896,11 @@ export function InvoicesScreen(): ReactNode {
                       key={`${line.productId}-${index}`}
                       className="flex-row justify-between gap-2"
                     >
-                      <Text className="flex-1 text-sm text-ink dark:text-white">
+                      <Text className="flex-1 text-sm text-ink dark:text-textOnDark">
                         {product?.nameFr ?? line.productId} ×{' '}
                         {formatQuantity(locale, line.quantityMilli, product?.unit ?? 'piece')}
                       </Text>
-                      <Text className="text-sm text-ink dark:text-white">
+                      <Text className="text-sm text-ink dark:text-textOnDark">
                         {formatMoney(
                           locale,
                           centimes(
@@ -911,10 +915,10 @@ export function InvoicesScreen(): ReactNode {
             )}
             {selected.lines === undefined || selected.lines.length === 0 ? (
               <View className="flex-row justify-between">
-                <Text className="text-base font-bold text-ink dark:text-white">
+                <Text className="text-base font-bold text-ink dark:text-textOnDark">
                   {t('invoices.gross')}
                 </Text>
-                <Text className="text-base font-bold text-ink dark:text-white">
+                <Text className="text-base font-bold text-ink dark:text-textOnDark">
                   {formatMoney(locale, selected.total)}
                 </Text>
               </View>
@@ -935,7 +939,7 @@ export function InvoicesScreen(): ReactNode {
                       <Text className="text-sm text-text2 dark:text-textOnDark2">
                         {t('invoices.net')}
                       </Text>
-                      <Text className="text-sm text-ink dark:text-white">
+                      <Text className="text-sm text-ink dark:text-textOnDark">
                         {formatMoney(locale, computed.totalNet)}
                       </Text>
                     </View>
@@ -943,15 +947,15 @@ export function InvoicesScreen(): ReactNode {
                       <Text className="text-sm text-text2 dark:text-textOnDark2">
                         {t('invoices.tax')}
                       </Text>
-                      <Text className="text-sm text-ink dark:text-white">
+                      <Text className="text-sm text-ink dark:text-textOnDark">
                         {formatMoney(locale, computed.totalTax)}
                       </Text>
                     </View>
                     <View className="flex-row justify-between">
-                      <Text className="text-sm font-bold text-ink dark:text-white">
+                      <Text className="text-sm font-bold text-ink dark:text-textOnDark">
                         {t('invoices.gross')}
                       </Text>
-                      <Text className="text-sm font-bold text-ink dark:text-white">
+                      <Text className="text-sm font-bold text-ink dark:text-textOnDark">
                         {formatMoney(locale, selected.total)}
                       </Text>
                     </View>
@@ -961,7 +965,7 @@ export function InvoicesScreen(): ReactNode {
             )}
             <View className="flex-row justify-between">
               <Text className="text-sm text-text2 dark:text-textOnDark2">{t('invoices.paid')}</Text>
-              <Text className="text-sm font-semibold text-ink dark:text-white">
+              <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                 {formatMoney(locale, selected.paid)}
               </Text>
             </View>
@@ -969,7 +973,7 @@ export function InvoicesScreen(): ReactNode {
               <Text className="text-sm text-text2 dark:text-textOnDark2">
                 {t('sales.remaining')}
               </Text>
-              <Text className="text-sm font-semibold text-ink dark:text-white">
+              <Text className="text-sm font-semibold text-ink dark:text-textOnDark">
                 {formatMoney(locale, centimes(Math.max(0, Number(invoiceRemaining(selected)))))}
               </Text>
             </View>
@@ -977,7 +981,7 @@ export function InvoicesScreen(): ReactNode {
               <Text className="text-xs font-bold uppercase tracking-wide text-textMuted dark:text-textOnDark2">
                 {t('invoices.amountInWords')}
               </Text>
-              <Text className="mt-1 text-sm text-ink dark:text-white">
+              <Text className="mt-1 text-sm text-ink dark:text-textOnDark">
                 {amountInWords(locale === 'ar' ? 'ar' : 'fr', selected.total)}
               </Text>
             </View>

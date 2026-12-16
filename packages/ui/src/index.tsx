@@ -19,6 +19,17 @@ function tintIcon(icon: ReactNode, color: string): ReactNode {
   return cloneElement(icon as ReactElement<{ color?: string }>, { color })
 }
 
+function renderCell(value: ReactNode, className: string, numberOfLines?: number): ReactNode {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return (
+      <Text numberOfLines={numberOfLines} className={className}>
+        {value}
+      </Text>
+    )
+  }
+  return value
+}
+
 export interface ButtonProps {
   readonly label: string
   readonly onPress: () => void
@@ -51,7 +62,7 @@ export function Button({
           ? 'bg-transparent active:bg-blue-50 dark:active:bg-surfaceDark-2'
           : 'border border-line bg-white active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2'
   const textTone =
-    variant === 'secondary' || variant === 'ghost' ? 'text-ink dark:text-white' : 'text-white'
+    variant === 'secondary' || variant === 'ghost' ? 'text-ink dark:text-textOnDark' : 'text-white'
   const inactive = disabled || loading
   const dark = useColorScheme() === 'dark'
   const iconTone =
@@ -114,7 +125,7 @@ export function Card({
   readonly className?: string
   readonly onPress?: () => void
 }): ReactNode {
-  const classes = `rounded-card border border-line bg-white p-5 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1 ${className}`
+  const classes = `rounded-card border border-line bg-white p-5 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none ${className}`
   if (onPress === undefined) return <View className={classes}>{children}</View>
   return (
     <Pressable
@@ -150,7 +161,7 @@ export function PageHeader({
             onPress={onBack}
             className="mt-0.5 h-10 w-10 items-center justify-center rounded-pill border border-line bg-white active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2"
           >
-            <Text className="text-xl font-semibold text-ink dark:text-white">←</Text>
+            <Text className="text-xl font-semibold text-ink dark:text-textOnDark">←</Text>
           </Pressable>
         )}
         <View className="min-w-0 flex-1">
@@ -159,7 +170,9 @@ export function PageHeader({
               {overline}
             </Text>
           )}
-          <Text className="text-2xl font-bold text-ink dark:text-white md:text-3xl">{title}</Text>
+          <Text className="text-2xl font-bold text-ink dark:text-textOnDark md:text-3xl">
+            {title}
+          </Text>
           {subtitle === undefined ? null : (
             <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">{subtitle}</Text>
           )}
@@ -222,7 +235,7 @@ export function KpiCard({
           </View>
         )}
       </View>
-      <Text className="mt-2 text-2xl font-bold text-ink dark:text-white">{value}</Text>
+      <Text className="mt-2 text-2xl font-bold text-ink dark:text-textOnDark">{value}</Text>
       {hint === undefined && delta === undefined ? null : (
         <Text className="mt-1 text-xs text-text2 dark:text-textOnDark2">
           {delta === undefined ? '' : `${delta} · `}
@@ -283,7 +296,7 @@ export function SectionTitle({
   return (
     <View className="mb-4 flex-row items-start justify-between gap-3">
       <View className="min-w-0 flex-1">
-        <Text className="text-lg font-bold text-ink dark:text-white">{title}</Text>
+        <Text className="text-lg font-bold text-ink dark:text-textOnDark">{title}</Text>
         {hint === undefined ? null : (
           <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">{hint}</Text>
         )}
@@ -332,7 +345,9 @@ export function EmptyState({
       <View className="mb-4 h-14 w-14 items-center justify-center rounded-tile bg-blue-50 dark:bg-surfaceDark-2">
         <Text className="text-2xl font-bold text-blue-600 dark:text-linkOnDark">M</Text>
       </View>
-      <Text className="text-center text-base font-semibold text-ink dark:text-white">{title}</Text>
+      <Text className="text-center text-base font-semibold text-ink dark:text-textOnDark">
+        {title}
+      </Text>
       <Text className="mt-2 text-center text-sm text-text2 dark:text-textOnDark2">{message}</Text>
       {actionLabel === undefined || onAction === undefined ? null : (
         <View className="mt-5 w-full max-w-xs">
@@ -413,14 +428,20 @@ export function DataTable<T>({
         {rows.map((row) => (
           <View
             key={keyOf(row)}
-            className="rounded-control border border-line bg-white p-4 dark:border-lineDark dark:bg-surfaceDark-2"
+            className="rounded-control border border-line bg-white p-4 shadow-sm dark:border-lineDark dark:bg-surfaceDark-2 dark:shadow-none"
           >
             {first === undefined ? null : (
               <View className="mb-2">
                 <Text className="text-[11px] font-bold uppercase tracking-wide text-textMuted dark:text-textOnDark2">
                   {first.title}
                 </Text>
-                <View className="mt-1">{first.render(row)}</View>
+                <View className="mt-1">
+                  {renderCell(
+                    first.render(row),
+                    'text-sm font-semibold text-ink dark:text-white',
+                    2,
+                  )}
+                </View>
               </View>
             )}
             <View className="gap-2 border-t border-line pt-2 dark:border-lineDark">
@@ -429,7 +450,13 @@ export function DataTable<T>({
                   <Text className="text-xs text-textMuted dark:text-textOnDark2">
                     {column.title}
                   </Text>
-                  <View className="flex-1 items-end">{column.render(row)}</View>
+                  <View className="flex-1 items-end">
+                    {renderCell(
+                      column.render(row),
+                      'text-right text-sm text-ink dark:text-textOnDark',
+                      2,
+                    )}
+                  </View>
                 </View>
               ))}
             </View>
@@ -439,7 +466,7 @@ export function DataTable<T>({
     )
   }
   return (
-    <View className="w-full overflow-hidden rounded-card border border-line bg-white shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1">
+    <View className="w-full overflow-hidden rounded-card border border-line bg-white shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1 dark:shadow-none">
       <View className="w-full flex-row bg-blue-50 px-4 py-3 dark:bg-surfaceDark-2">
         {columns.map((column) => (
           <View
@@ -467,15 +494,10 @@ export function DataTable<T>({
               style={{ flex: column.flex ?? 1, minWidth: column.minWidth ?? 72 }}
               className="px-2"
             >
-              {typeof column.render(row) === 'string' ? (
-                <Text
-                  numberOfLines={column.nowrap === true ? 1 : 2}
-                  className="text-sm text-ink dark:text-white"
-                >
-                  {column.render(row) as string}
-                </Text>
-              ) : (
-                column.render(row)
+              {renderCell(
+                column.render(row),
+                'text-sm text-ink dark:text-textOnDark',
+                column.nowrap === true ? 1 : 2,
               )}
             </View>
           ))}
@@ -498,7 +520,7 @@ export function ProgressBar({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-2">
-        <Text numberOfLines={1} className="flex-1 text-sm text-ink dark:text-white">
+        <Text numberOfLines={1} className="flex-1 text-sm text-ink dark:text-textOnDark">
           {label}
         </Text>
         {trailing === undefined ? null : (
@@ -529,12 +551,20 @@ export function ListRow({
     <View className="flex-row items-center gap-3 border-t border-line py-3 first:border-t-0 dark:border-lineDark">
       {leading}
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-semibold text-ink dark:text-white">{title}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{title}</Text>
         {subtitle === undefined ? null : (
           <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">{subtitle}</Text>
         )}
       </View>
-      {trailing === undefined ? null : <View className="items-end">{trailing}</View>}
+      {trailing === undefined ? null : (
+        <View className="items-end">
+          {renderCell(
+            trailing,
+            'text-right text-sm font-semibold text-ink dark:text-textOnDark',
+            2,
+          )}
+        </View>
+      )}
     </View>
   )
   if (onPress === undefined) return content
@@ -563,10 +593,10 @@ export function Sheet({
         <View className="max-h-[88%] w-full rounded-t-card border-t border-line bg-white p-5 dark:border-lineDark dark:bg-surfaceDark-1 md:max-w-xl md:rounded-card md:border">
           <View className="mb-3 h-1 w-10 self-center rounded-pill bg-line dark:bg-lineDark md:hidden" />
           <View className="mb-4 flex-row items-center justify-between gap-3">
-            <Text className="flex-1 text-lg font-bold text-ink dark:text-white">{title}</Text>
+            <Text className="flex-1 text-lg font-bold text-ink dark:text-textOnDark">{title}</Text>
             <IconButton
               label="close"
-              icon={<Text className="text-lg text-text2 dark:text-white">×</Text>}
+              icon={<Text className="text-lg text-text2 dark:text-textOnDark">×</Text>}
               onPress={onClose}
             />
           </View>
@@ -611,7 +641,7 @@ export function TextField({
   const dark = useColorScheme() === 'dark'
   return (
     <View className="gap-1.5">
-      <Text className="text-sm font-semibold text-ink dark:text-white">{label}</Text>
+      <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -625,7 +655,7 @@ export function TextField({
         accessibilityLabel={label}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        className={`min-h-12 rounded-control border bg-white px-3 py-2.5 text-sm text-ink dark:bg-surfaceDark-2 dark:text-white ${error === undefined ? (focused ? 'border-blue-500' : 'border-line dark:border-lineDark') : 'border-red-600'} ${multiline ? 'min-h-24' : ''}`}
+        className={`min-h-12 rounded-control border bg-white px-3 py-2.5 text-sm text-ink dark:bg-surfaceDark-2 dark:text-textOnDark ${error === undefined ? (focused ? 'border-blue-500' : 'border-line dark:border-lineDark') : 'border-red-600'} ${multiline ? 'min-h-24' : ''}`}
         selectionColor="#3A3FE4"
       />
       {error === undefined ? null : (
@@ -654,7 +684,7 @@ export function ChoiceGroup<T extends string>({
   return (
     <View className="gap-2">
       {label === undefined ? null : (
-        <Text className="text-sm font-semibold text-ink dark:text-white">{label}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{label}</Text>
       )}
       <View className="flex-row flex-wrap gap-2">
         {options.map((option) => {
@@ -668,7 +698,7 @@ export function ChoiceGroup<T extends string>({
               className={`min-h-10 justify-center rounded-pill border px-3.5 py-2 ${selected ? 'border-blue-500 bg-blue-500' : 'border-line bg-mist active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-2 dark:active:bg-surfaceDark-3'}`}
             >
               <Text
-                className={`text-xs font-semibold ${selected ? 'text-white' : 'text-ink dark:text-white'}`}
+                className={`text-xs font-semibold ${selected ? 'text-white' : 'text-ink dark:text-textOnDark'}`}
               >
                 {labelFor === undefined ? option : labelFor(option)}
               </Text>
@@ -700,7 +730,7 @@ export function Toggle({
       className="flex-row items-center justify-between gap-3 rounded-control bg-mist px-3 py-3 dark:bg-surfaceDark-2"
     >
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-semibold text-ink dark:text-white">{label}</Text>
+        <Text className="text-sm font-semibold text-ink dark:text-textOnDark">{label}</Text>
         {hint === undefined ? null : (
           <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">{hint}</Text>
         )}
