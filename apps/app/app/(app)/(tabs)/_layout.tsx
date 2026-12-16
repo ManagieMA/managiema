@@ -8,10 +8,28 @@ import {
   ShoppingCart,
 } from 'lucide-react-native'
 import { View, useWindowDimensions } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tapFeedback } from '../../../src/lib/haptics'
 import { useDarkMode } from '../../../src/state/appearance'
 import { useLocale } from '../../../src/state/locale'
+
+function TabIcon({
+  focused,
+  children,
+}: {
+  readonly focused: boolean
+  readonly children: ReactNode
+}): ReactNode {
+  const scale = useSharedValue(focused ? 1.08 : 1)
+  useEffect(() => {
+    scale.value = withSpring(focused ? 1.08 : 1, { damping: 16, stiffness: 180 })
+  }, [focused, scale])
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
+  return <Animated.View style={style}>{children}</Animated.View>
+}
 
 export default function TabsLayout() {
   const { width } = useWindowDimensions()
@@ -49,17 +67,23 @@ export default function TabsLayout() {
         name="home"
         options={{
           title: t('nav.overview'),
-          tabBarIcon: ({ color }) => <Home size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <Home size={22} color={color} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="pos"
         options={{
           title: t('nav.pos'),
-          tabBarIcon: () => (
-            <View className="-mt-5 h-12 w-12 items-center justify-center rounded-pill border-2 border-white bg-blue-500 shadow-tinted dark:border-surfaceDark-1 dark:shadow-none">
-              <ShoppingCart size={22} color="#FFFFFF" />
-            </View>
+          tabBarIcon: ({ focused }) => (
+            <TabIcon focused={focused}>
+              <View className="-mt-5 h-12 w-12 items-center justify-center rounded-pill border-2 border-white bg-blue-500 shadow-tinted dark:border-surfaceDark-1 dark:shadow-none">
+                <ShoppingCart size={22} color="#FFFFFF" />
+              </View>
+            </TabIcon>
           ),
         }}
       />
@@ -67,21 +91,33 @@ export default function TabsLayout() {
         name="stock"
         options={{
           title: t('nav.stock'),
-          tabBarIcon: ({ color }) => <PackageSearch size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <PackageSearch size={22} color={color} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="sales"
         options={{
           title: t('nav.sales'),
-          tabBarIcon: ({ color }) => <ReceiptText size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <ReceiptText size={22} color={color} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="more"
         options={{
           title: t('nav.more'),
-          tabBarIcon: ({ color }) => <MoreHorizontal size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <MoreHorizontal size={22} color={color} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
