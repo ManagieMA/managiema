@@ -40,14 +40,14 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { formatMessage, localeInfo, locales, type Locale, type TranslationKey } from '@managie/i18n'
 import { Avatar, IconButton, StatusBadge } from '@managie/ui'
-import { useAppearance, type ThemeMode } from '../state/appearance'
+import { useThemeColors } from '../lib/theme'
+import { useAppearance, useDarkMode, type ThemeMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import { lowStockProducts, useWorkspace } from '../state/workspace'
 
@@ -58,82 +58,91 @@ interface NavEntry {
 }
 
 const iconSize = 18
-const iconColor = '#4A4F6E'
 
-const navGroups: readonly {
+function buildNavGroups(iconColor: string): readonly {
   readonly label: TranslationKey
   readonly items: readonly NavEntry[]
-}[] = [
-  {
-    label: 'shell.groupGeneral',
-    items: [
-      { label: 'nav.overview', href: '/home', icon: <Home size={iconSize} color={iconColor} /> },
-      { label: 'nav.pos', href: '/pos', icon: <ShoppingCart size={iconSize} color={iconColor} /> },
-      {
-        label: 'nav.reports',
-        href: '/reports',
-        icon: <BarChart3 size={iconSize} color={iconColor} />,
-      },
-      {
-        label: 'nav.settings',
-        href: '/settings',
-        icon: <Settings size={iconSize} color={iconColor} />,
-      },
-    ],
-  },
-  {
-    label: 'shell.groupCatalog',
-    items: [
-      {
-        label: 'nav.products',
-        href: '/stock/products',
-        icon: <Package size={iconSize} color={iconColor} />,
-      },
-      {
-        label: 'nav.categories',
-        href: '/stock/categories',
-        icon: <Tags size={iconSize} color={iconColor} />,
-      },
-      {
-        label: 'nav.suppliers',
-        href: '/stock/suppliers',
-        icon: <Truck size={iconSize} color={iconColor} />,
-      },
-    ],
-  },
-  {
-    label: 'shell.groupStock',
-    items: [
-      { label: 'nav.inventory', href: '/stock', icon: <Boxes size={iconSize} color={iconColor} /> },
-      {
-        label: 'nav.movements',
-        href: '/stock/movements',
-        icon: <ArrowLeftRight size={iconSize} color={iconColor} />,
-      },
-      {
-        label: 'nav.alerts',
-        href: '/stock/alerts',
-        icon: <AlertTriangle size={iconSize} color={iconColor} />,
-      },
-    ],
-  },
-  {
-    label: 'shell.groupSales',
-    items: [
-      { label: 'nav.sales', href: '/sales', icon: <Receipt size={iconSize} color={iconColor} /> },
-      {
-        label: 'nav.customers',
-        href: '/sales/customers',
-        icon: <Users size={iconSize} color={iconColor} />,
-      },
-      {
-        label: 'nav.invoices',
-        href: '/sales/invoices',
-        icon: <FileText size={iconSize} color={iconColor} />,
-      },
-    ],
-  },
-]
+}[] {
+  return [
+    {
+      label: 'shell.groupGeneral',
+      items: [
+        { label: 'nav.overview', href: '/home', icon: <Home size={iconSize} color={iconColor} /> },
+        {
+          label: 'nav.pos',
+          href: '/pos',
+          icon: <ShoppingCart size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.reports',
+          href: '/reports',
+          icon: <BarChart3 size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.settings',
+          href: '/settings',
+          icon: <Settings size={iconSize} color={iconColor} />,
+        },
+      ],
+    },
+    {
+      label: 'shell.groupCatalog',
+      items: [
+        {
+          label: 'nav.products',
+          href: '/stock/products',
+          icon: <Package size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.categories',
+          href: '/stock/categories',
+          icon: <Tags size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.suppliers',
+          href: '/stock/suppliers',
+          icon: <Truck size={iconSize} color={iconColor} />,
+        },
+      ],
+    },
+    {
+      label: 'shell.groupStock',
+      items: [
+        {
+          label: 'nav.inventory',
+          href: '/stock',
+          icon: <Boxes size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.movements',
+          href: '/stock/movements',
+          icon: <ArrowLeftRight size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.alerts',
+          href: '/stock/alerts',
+          icon: <AlertTriangle size={iconSize} color={iconColor} />,
+        },
+      ],
+    },
+    {
+      label: 'shell.groupSales',
+      items: [
+        { label: 'nav.sales', href: '/sales', icon: <Receipt size={iconSize} color={iconColor} /> },
+        {
+          label: 'nav.customers',
+          href: '/sales/customers',
+          icon: <Users size={iconSize} color={iconColor} />,
+        },
+        {
+          label: 'nav.invoices',
+          href: '/sales/invoices',
+          icon: <FileText size={iconSize} color={iconColor} />,
+        },
+      ],
+    },
+  ]
+}
 
 const themeOrder: readonly ThemeMode[] = ['light', 'dark', 'auto']
 
@@ -158,9 +167,9 @@ function Sidebar({ pathname }: { readonly pathname: string }): ReactNode {
   const { t } = useLocale()
   const { data } = useWorkspace()
   const alerts = lowStockProducts(data).length
-  const system = useColorScheme() === 'dark' ? 'dark' : 'light'
-  const theme = useAppearance((state) => state.theme)
-  const dark = (theme === 'auto' ? system : theme) === 'dark'
+  const dark = useDarkMode()
+  const colors = useThemeColors()
+  const iconColor = colors.icon
   return (
     <View className="h-full w-64 shrink-0 border-r border-line bg-white px-3 py-5 dark:border-lineDark dark:bg-surfaceDark-1">
       <View className="mb-6 px-3">
@@ -170,7 +179,7 @@ function Sidebar({ pathname }: { readonly pathname: string }): ReactNode {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        {navGroups.map((group) => (
+        {buildNavGroups(iconColor).map((group) => (
           <View key={group.label} className="mb-5">
             <Text className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[1.2px] text-textMuted dark:text-textOnDark2">
               {t(group.label)}
@@ -184,7 +193,7 @@ function Sidebar({ pathname }: { readonly pathname: string }): ReactNode {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    className={`mb-1 min-h-11 flex-row items-center justify-between rounded-control px-3 py-2.5 ${active ? 'bg-blue-50 dark:bg-surfaceDark-2' : 'active:bg-mist dark:active:bg-surfaceDark-2'}`}
+                    className={`mb-1 min-h-11 flex-row items-center justify-between rounded-control px-3 py-2.5 ${active ? 'bg-blue-50 dark:bg-surfaceDark-3' : 'active:bg-mist dark:active:bg-surfaceDark-2'}`}
                   >
                     <View className="flex-row items-center gap-2.5">
                       {item.icon}
@@ -248,13 +257,13 @@ function MenuItem({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      className="min-h-11 flex-row items-center justify-between gap-2 rounded-control px-3 py-2 active:bg-blue-50 dark:active:bg-surfaceDark-2"
+      className="min-h-11 flex-row items-center justify-between gap-2 rounded-control px-3 py-2 active:bg-blue-50 dark:active:bg-surfaceDark-3"
     >
       <View className="flex-row items-center gap-2">
         {icon}
         <Text className="text-sm text-ink dark:text-white">{label}</Text>
       </View>
-      {selected ? <Check size={16} color="#3A3FE4" /> : null}
+      {selected ? <Check size={16} color="#8E93FF" /> : null}
     </Pressable>
   )
 }
@@ -268,6 +277,8 @@ function CommandPalette({
 }): ReactNode {
   const { t, locale } = useLocale()
   const { data } = useWorkspace()
+  const dark = useDarkMode()
+  const colors = useThemeColors()
   const [query, setQuery] = useState('')
 
   useEffect(() => {
@@ -328,19 +339,19 @@ function CommandPalette({
         <Pressable className="absolute inset-0" onPress={onClose} accessibilityLabel="close" />
         <View className="w-full max-w-xl rounded-card border border-line bg-white p-4 shadow-tinted dark:border-lineDark dark:bg-surfaceDark-1">
           <View className="flex-row items-center gap-2">
-            <Search size={18} color="#6B7090" />
+            <Search size={18} color={colors.muted} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               autoFocus
               placeholder={t('shell.search')}
-              placeholderTextColor="#6B7090"
+              placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
               accessibilityLabel={t('shell.search')}
               className="min-h-11 flex-1 bg-transparent text-base text-ink dark:text-white"
             />
             <IconButton
               label={t('common.close')}
-              icon={<X size={18} color="#4A4F6E" />}
+              icon={<X size={18} color={colors.icon} />}
               onPress={onClose}
             />
           </View>
@@ -358,7 +369,7 @@ function CommandPalette({
                   onClose()
                   router.push(result.href)
                 }}
-                className="min-h-12 flex-row items-center justify-between rounded-control px-3 py-2 active:bg-blue-50 dark:active:bg-surfaceDark-2"
+                className="min-h-12 flex-row items-center justify-between rounded-control px-3 py-2 active:bg-blue-50 dark:active:bg-surfaceDark-3"
               >
                 <Text className="text-sm font-semibold text-ink dark:text-white">
                   {result.label}
@@ -383,8 +394,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
   const { locale, setLocale, t } = useLocale()
   const { theme, setTheme } = useAppearance()
   const { data, isDemo } = useWorkspace()
-  const system = useColorScheme() === 'dark' ? 'dark' : 'light'
-  const dark = (theme === 'auto' ? system : theme) === 'dark'
+  const dark = useDarkMode()
+  const colors = useThemeColors()
+  const iconColor = colors.icon
   const [menu, setMenu] = useState<'language' | 'theme' | 'notifications' | 'account' | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const alerts = lowStockProducts(data)
@@ -414,7 +426,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
 
   return (
     <SafeAreaView
-      className="min-h-[100dvh] flex-1 bg-mist dark:bg-ink"
+      className="min-h-[100dvh] flex-1 bg-mist dark:bg-surfaceDark-0"
       edges={['top', 'left', 'right']}
     >
       <View className="min-h-[100dvh] flex-1 flex-row">
@@ -431,7 +443,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
                     onPress={() => setPaletteOpen(true)}
                     className="min-h-11 w-full max-w-md flex-row items-center gap-2 rounded-control border border-line bg-mist px-3 dark:border-lineDark dark:bg-surfaceDark-2"
                   >
-                    <Search size={16} color="#6B7090" />
+                    <Search size={16} color={colors.muted} />
                     <Text className="flex-1 text-sm text-textMuted dark:text-textOnDark2">
                       {t('shell.search')}
                     </Text>
@@ -536,7 +548,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
                     <MenuItem
                       key={product.id}
                       label={product.nameFr}
-                      icon={<AlertTriangle size={16} color="#9A5B00" />}
+                      icon={<AlertTriangle size={16} color={colors.warning} />}
                       onPress={() => {
                         setMenu(null)
                         router.push('/stock/alerts')
@@ -593,9 +605,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
           </View>
 
           {isDemo ? (
-            <View className="flex-row items-center gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2 dark:border-blue-900 dark:bg-blue-950">
-              <Info size={15} color="#2D31C4" />
-              <Text className="text-xs font-semibold text-blue-700 dark:text-blue-100">
+            <View className="flex-row items-center gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2 dark:border-lineDark dark:bg-surfaceDark-2">
+              <Info size={15} color={colors.brand} />
+              <Text className="text-xs font-semibold text-blue-700 dark:text-linkOnDark">
                 {t('shell.demoBanner')}
               </Text>
             </View>
@@ -642,7 +654,7 @@ export function QuickLink({
 }): ReactNode {
   return (
     <Link href={href} asChild>
-      <Pressable className="min-h-12 flex-row items-center gap-2 rounded-control border border-line bg-white px-3 py-2 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1">
+      <Pressable className="min-h-12 flex-row items-center gap-2 rounded-control border border-line bg-white px-3 py-2 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-2">
         {icon}
         <Text className="text-sm font-semibold text-ink dark:text-white">{label}</Text>
       </Pressable>

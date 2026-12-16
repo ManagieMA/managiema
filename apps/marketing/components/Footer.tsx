@@ -89,12 +89,7 @@ export function Footer({ locale, messages }: Props) {
       </div>
       <div className="container footer-bottom">
         <p>{f.copyright.replace('{year}', String(year))}</p>
-        <LocaleSwitch
-          locale={locale}
-          label={f.language}
-          className="footer-lang"
-          linkClassName="footer-lang-link"
-        />
+        <LocaleSwitch locale={locale} label={f.language} variant="dark" />
       </div>
     </footer>
   )

@@ -115,7 +115,7 @@ const fr = {
     lead: 'managie.ma réunit votre stock, vos ventes, vos factures et vos fournisseurs dans un seul tableau de bord, pensé pour les commerces au Maroc.',
     ctaPrimary: 'Ouvrir la démo',
     ctaSecondary: 'Découvrir les outils',
-    trust: ['Sans installation', 'Sans carte bancaire', 'Français · العربية · English'],
+    trust: ['Sans installation', 'Sans carte bancaire', 'Alertes avant rupture de stock'],
     mockup: {
       title: 'Tableau de bord',
       sidebar: ['Accueil', 'Stock', 'Ventes', 'Clients'],

@@ -92,6 +92,24 @@ export function IconArrow(props: IconProps) {
   )
 }
 
+export function IconGlobe(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3c2.2 2.4 3.3 5.4 3.3 9S14.2 18.6 12 21c-2.2-2.4-3.3-5.4-3.3-9S9.8 5.4 12 3Z" />
+    </Svg>
+  )
+}
+
+export function IconChevron(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  )
+}
+
 export function IconCheck(props: IconProps) {
   return (
     <Svg {...props}>

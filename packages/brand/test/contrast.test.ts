@@ -14,8 +14,8 @@ const bodyPairs = [
   ['text2', 'mist', 7.3],
   ['textMuted', 'white', 4.8],
   ['saffron', 'ink', 9.95],
-  ['textOnDark2', 'ink', 8.8],
-  ['linkOnDark', 'ink', 5.4],
+  ['textOnDark2', 'ink', 8.3],
+  ['linkOnDark', 'ink', 6.7],
   ['amberText', 'white', 5.4],
 ] as const
 

@@ -3,6 +3,7 @@ import { appHref, href, type Locale } from '../content'
 import type { Messages } from '../lib/messages'
 import { Logo } from './Logo'
 import { MobileMenu } from './MobileMenu'
+import { NavLinks } from './NavLinks'
 import { LocaleSwitch } from './LocaleSwitch'
 
 type Props = {
@@ -24,20 +25,14 @@ export function Header({ locale, messages }: Props) {
         <Link href={href(locale)} className="brand" aria-label="managie.ma">
           <Logo priority />
         </Link>
-        <nav className="nav-links nav-links-desktop" aria-label={messages.nav.main}>
-          {nav.map((item) => (
-            <Link key={item.to} href={item.to} className="nav-link">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks
+          items={nav}
+          label={messages.nav.main}
+          className="nav-links nav-links-desktop"
+          linkClassName="nav-link"
+        />
         <div className="nav-actions nav-actions-desktop">
-          <LocaleSwitch
-            locale={locale}
-            label={messages.nav.language}
-            className="lang-switch"
-            linkClassName="lang-link"
-          />
+          <LocaleSwitch locale={locale} label={messages.nav.language} />
           <Link href={appHref} className="btn btn-primary">
             {messages.nav.demo}
           </Link>

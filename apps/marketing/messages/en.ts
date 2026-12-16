@@ -83,7 +83,7 @@ const en: typeof fr = {
     lead: 'managie.ma brings your stock, sales, invoices and suppliers into one dashboard, built for shops in Morocco.',
     ctaPrimary: 'Open the demo',
     ctaSecondary: 'Explore the tools',
-    trust: ['No installation', 'No bank card', 'Français · العربية · English'],
+    trust: ['No installation', 'No bank card', 'Alerts before stock runs out'],
     mockup: {
       title: 'Dashboard',
       sidebar: ['Home', 'Stock', 'Sales', 'Customers'],

@@ -209,13 +209,17 @@ interface WorkspaceState {
   readonly isDemo: boolean
   readonly data: BusinessData
   readonly initialized: boolean
+  readonly startTarget: '/home' | '/pos'
   initialize: () => Promise<void>
-  enterDemo: () => Promise<void>
-  createBusiness: (input: {
-    readonly name: string
-    readonly type: BusinessType
-    readonly firstProduct?: ProductInput
-  }) => Promise<void>
+  enterDemo: (target?: '/home' | '/pos') => Promise<void>
+  createBusiness: (
+    input: {
+      readonly name: string
+      readonly type: BusinessType
+      readonly firstProduct?: ProductInput
+    },
+    target?: '/home' | '/pos',
+  ) => Promise<void>
   completeSale: (
     input: SaleInput,
   ) =>
@@ -656,6 +660,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     isDemo: false,
     data: emptyData(),
     initialized: false,
+    startTarget: '/home',
 
     initialize: async () => {
       if (get().initialized) return
@@ -673,16 +678,22 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         set({ mode: 'ready', isDemo: false, data: stored.data, initialized: true })
         return
       }
-      set({ mode: 'onboarding', isDemo: false, data: emptyData(), initialized: true })
+      set({
+        mode: 'onboarding',
+        isDemo: false,
+        data: emptyData(),
+        initialized: true,
+        startTarget: '/home',
+      })
     },
 
-    enterDemo: async () => {
+    enterDemo: async (target = '/home') => {
       const data = demoData()
-      set({ mode: 'ready', isDemo: true, data, initialized: true })
+      set({ mode: 'ready', isDemo: true, data, initialized: true, startTarget: target })
       persist(data, true)
     },
 
-    createBusiness: async (input) => {
+    createBusiness: async (input, target = '/home') => {
       const base = emptyData()
       const business: BusinessProfile = {
         ...base.business,
@@ -724,7 +735,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         }
         data = { ...data, products: [product], movements: [movement] }
       }
-      set({ mode: 'ready', isDemo: false, data, initialized: true })
+      set({ mode: 'ready', isDemo: false, data, initialized: true, startTarget: target })
       persist(data, false)
     },
 
@@ -1188,7 +1199,13 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
     deleteLocalData: async () => {
       await AsyncStorage.multiRemove([BUSINESS_KEY, DEMO_KEY]).catch(() => undefined)
-      set({ mode: 'onboarding', isDemo: false, data: emptyData(), initialized: true })
+      set({
+        mode: 'onboarding',
+        isDemo: false,
+        data: emptyData(),
+        initialized: true,
+        startTarget: '/home',
+      })
     },
 
     exportJson: () =>

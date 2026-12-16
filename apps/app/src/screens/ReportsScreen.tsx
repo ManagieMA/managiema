@@ -26,6 +26,7 @@ import {
   type Column,
 } from '@managie/ui'
 import { downloadTextFile } from '../lib/export'
+import { goBack } from '../lib/navigation'
 import { useLocale } from '../state/locale'
 import {
   customerBalance,
@@ -354,6 +355,7 @@ export function ReportsScreen(): ReactNode {
       <PageHeader
         title={t('reports.title')}
         overline={t('reports.overline')}
+        onBack={goBack}
         action={
           <Button
             label={t('reports.exportCsv')}

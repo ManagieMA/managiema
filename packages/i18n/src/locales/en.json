@@ -110,6 +110,7 @@
   },
   "pos": {
     "title": "Register",
+    "ticket": "Ticket",
     "overline": "Point of sale",
     "searchProduct": "Search or scan an item…",
     "scanBarcode": "Scan",
@@ -389,6 +390,11 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
+    "close": "Close",
+    "subtitle": "Customize your workspace.",
+    "groupPreferences": "Preferences",
+    "groupBusiness": "Business",
+    "groupSystem": "System",
     "descriptions": {
       "appearance": "The app theme.",
       "language": "The interface language.",

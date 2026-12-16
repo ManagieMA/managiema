@@ -1,8 +1,8 @@
 import {
   CheckCircle2,
-  CreditCard,
   Minus,
   Plus,
+  Receipt,
   RotateCcw,
   ScanLine,
   Search,
@@ -29,13 +29,15 @@ import {
   ChoiceGroup,
   IconButton,
   PageHeader,
-  SectionTitle,
   Sheet,
   StatusBadge,
   TextField,
 } from '@managie/ui'
 import { openWhatsApp } from '../lib/export'
 import { paymentMethodKeys } from '../lib/format'
+import { successFeedback, tapFeedback } from '../lib/haptics'
+import { useThemeColors } from '../lib/theme'
+import { useDarkMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import {
   effectiveTaxBasisPoints,
@@ -53,6 +55,7 @@ interface ReceiptState {
   readonly sale: AppSale
   readonly invoice?: AppInvoice
   readonly cashReceived?: Centimes
+  readonly customerPhone?: string
 }
 
 const paymentMethods: readonly PaymentMethod[] = [
@@ -87,6 +90,8 @@ interface CartDraftLine {
 
 export function PosScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const dark = useDarkMode()
+  const colors = useThemeColors()
   const { width } = useWindowDimensions()
   const wide = width >= 960
   const { data, completeSale, holdTicket, openCashSession, cashMovement, closeCashSession } =
@@ -162,6 +167,7 @@ export function PosScreen(): ReactNode {
   }, [data.products, search])
 
   function addToCart(product: ProductFixture): void {
+    tapFeedback()
     setError(undefined)
     setNotice(undefined)
     setCart((current) => {
@@ -234,6 +240,7 @@ export function PosScreen(): ReactNode {
       setError(t('pos.errorEmpty'))
       return
     }
+    tapFeedback()
     setError(undefined)
     setPaymentMethod(customerId === undefined ? 'cash' : paymentMethod)
     setCashReceivedText(String(Number(totalDue) / 100).replace('.', ','))
@@ -262,10 +269,12 @@ export function PosScreen(): ReactNode {
       setError(t(messageKey))
       return
     }
+    successFeedback()
     setReceipt({
       sale: result.sale,
       ...(result.invoice === undefined ? {} : { invoice: result.invoice }),
       ...(paymentMethod === 'cash' ? { cashReceived } : {}),
+      ...(selectedCustomer?.phone === undefined ? {} : { customerPhone: selectedCustomer.phone }),
     })
     setPaymentOpen(false)
     clearCart()
@@ -277,7 +286,7 @@ export function PosScreen(): ReactNode {
       const product = data.products.find((item) => item.id === line.productId)
       return `${product?.nameFr ?? line.productId} × ${formatQuantity(locale, line.quantityMilli, product?.unit ?? 'piece')}`
     })
-    const phone = selectedCustomer?.phone
+    const phone = receipt.customerPhone
     const message = [
       `${data.business.name || 'managie.ma'}`,
       `${t('pos.receipt')} ${receipt.sale.ref}`,
@@ -293,11 +302,21 @@ export function PosScreen(): ReactNode {
   const cartPanel = (
     <View className="gap-3">
       <View className="flex-row items-center justify-between gap-2">
-        <SectionTitle title={t('pos.title')} />
+        <View className="flex-row items-center gap-2.5">
+          <View className="h-9 w-9 items-center justify-center rounded-tile bg-blue-50 dark:bg-surfaceDark-2">
+            <Receipt size={17} color={colors.brand} />
+          </View>
+          <View>
+            <Text className="text-lg font-bold text-ink dark:text-white">{t('pos.ticket')}</Text>
+            <Text className="text-xs text-textMuted dark:text-textOnDark2">
+              {formatQuantity(locale, cartCountMilli, 'piece')}
+            </Text>
+          </View>
+        </View>
         {cart.length > 0 ? (
           <IconButton
             label={t('pos.clear')}
-            icon={<Trash2 size={17} color="#B91C1C" />}
+            icon={<Trash2 size={17} color={colors.danger} />}
             onPress={clearCart}
           />
         ) : null}
@@ -316,7 +335,7 @@ export function PosScreen(): ReactNode {
               setCustomerId(undefined)
               if (paymentMethod === 'credit') setPaymentMethod('cash')
             }}
-            className={`min-h-10 justify-center rounded-pill px-3.5 py-2 ${customerId === undefined ? 'bg-blue-500' : 'bg-mist dark:bg-surfaceDark-2'}`}
+            className={`min-h-10 justify-center rounded-pill border px-3.5 py-2 ${customerId === undefined ? 'border-blue-500 bg-blue-500' : 'border-line bg-mist dark:border-lineDark dark:bg-surfaceDark-2'}`}
           >
             <Text
               className={`text-xs font-semibold ${customerId === undefined ? 'text-white' : 'text-ink dark:text-white'}`}
@@ -329,7 +348,7 @@ export function PosScreen(): ReactNode {
               key={customer.id}
               accessibilityRole="button"
               onPress={() => setCustomerId(customer.id)}
-              className={`min-h-10 justify-center rounded-pill px-3.5 py-2 ${customer.id === customerId ? 'bg-blue-500' : 'bg-mist dark:bg-surfaceDark-2'}`}
+              className={`min-h-10 justify-center rounded-pill border px-3.5 py-2 ${customer.id === customerId ? 'border-blue-500 bg-blue-500' : 'border-line bg-mist dark:border-lineDark dark:bg-surfaceDark-2'}`}
             >
               <Text
                 className={`text-xs font-semibold ${customer.id === customerId ? 'text-white' : 'text-ink dark:text-white'}`}
@@ -342,8 +361,10 @@ export function PosScreen(): ReactNode {
       </View>
 
       {cartDraft.length === 0 ? (
-        <View className="items-center rounded-card border border-dashed border-line px-4 py-8 dark:border-lineDark">
-          <ShoppingCart size={26} color="#9EA3F2" />
+        <View className="items-center rounded-tile border border-dashed border-line bg-white px-4 py-8 dark:border-lineDark dark:bg-surfaceDark-2">
+          <View className="h-12 w-12 items-center justify-center rounded-pill bg-blue-50 dark:bg-surfaceDark-3">
+            <ShoppingCart size={22} color={colors.brand} />
+          </View>
           <Text className="mt-2 text-sm font-semibold text-ink dark:text-white">
             {t('pos.cartEmpty')}
           </Text>
@@ -360,7 +381,7 @@ export function PosScreen(): ReactNode {
             return (
               <View
                 key={line.product.id}
-                className="rounded-control border border-line bg-white p-3 dark:border-lineDark dark:bg-surfaceDark-1"
+                className="rounded-control border border-line bg-mist p-3 dark:border-lineDark dark:bg-surfaceDark-2"
               >
                 <View className="flex-row items-start justify-between gap-2">
                   <View className="min-w-0 flex-1">
@@ -377,24 +398,31 @@ export function PosScreen(): ReactNode {
                       </Text>
                     ) : null}
                   </View>
-                  <IconButton
-                    label={t('common.delete')}
-                    icon={<X size={15} color="#B91C1C" />}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.delete')}
                     onPress={() => setQuantity(line.product.id, 0)}
-                  />
+                    className="h-9 w-9 items-center justify-center rounded-pill bg-white active:bg-red-50 dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-3"
+                  >
+                    <X size={15} color={colors.danger} />
+                  </Pressable>
                 </View>
                 <View className="mt-2 flex-row items-center justify-between gap-2">
                   <View className="flex-row items-center gap-1.5">
-                    <IconButton
-                      label="-"
-                      icon={<Minus size={15} color="#0E1330" />}
-                      onPress={() =>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="-"
+                      onPress={() => {
+                        tapFeedback()
                         setQuantity(
                           line.product.id,
                           Math.max(0, line.quantityMilli - (isWeight ? 500 : 1000)),
                         )
-                      }
-                    />
+                      }}
+                      className="h-9 w-9 items-center justify-center rounded-pill border border-line bg-white active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-3"
+                    >
+                      <Minus size={15} color={colors.icon} />
+                    </Pressable>
                     {isWeight ? (
                       <TextInput
                         accessibilityLabel={t('pos.weight')}
@@ -405,20 +433,25 @@ export function PosScreen(): ReactNode {
                           if (parsed !== undefined) setQuantity(line.product.id, parsed)
                         }}
                         keyboardType="decimal-pad"
-                        className="min-h-10 w-20 rounded-control border border-line bg-white px-2 text-center text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-2 dark:text-white"
+                        placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
+                        className="min-h-9 w-20 rounded-control border border-line bg-white px-2 text-center text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-1 dark:text-white"
                       />
                     ) : (
                       <Text className="min-w-11 text-center text-sm font-bold text-ink dark:text-white">
                         {formatQuantity(locale, line.quantityMilli, line.product.unit)}
                       </Text>
                     )}
-                    <IconButton
-                      label="+"
-                      icon={<Plus size={15} color="#0E1330" />}
-                      onPress={() =>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="+"
+                      onPress={() => {
+                        tapFeedback()
                         setQuantity(line.product.id, line.quantityMilli + (isWeight ? 500 : 1000))
-                      }
-                    />
+                      }}
+                      className="h-9 w-9 items-center justify-center rounded-pill border border-line bg-white active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-1 dark:active:bg-surfaceDark-3"
+                    >
+                      <Plus size={15} color={colors.icon} />
+                    </Pressable>
                   </View>
                   <Text className="text-sm font-bold text-ink dark:text-white">
                     {formatMoney(
@@ -449,7 +482,7 @@ export function PosScreen(): ReactNode {
         </Text>
       )}
 
-      <View className="gap-1 rounded-control bg-mist p-3 dark:bg-surfaceDark-2">
+      <View className="gap-1.5 rounded-tile bg-mist p-4 dark:bg-surfaceDark-2">
         <View className="flex-row justify-between">
           <Text className="text-sm text-text2 dark:text-textOnDark2">{t('pos.subtotal')}</Text>
           <Text className="text-sm text-ink dark:text-white">
@@ -470,7 +503,7 @@ export function PosScreen(): ReactNode {
             </Text>
           </View>
         ) : null}
-        <View className="mt-1 flex-row justify-between border-t border-line pt-2 dark:border-lineDark">
+        <View className="mt-1 flex-row justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
           <Text className="text-base font-bold text-ink dark:text-white">{t('pos.total')}</Text>
           <Text className="text-base font-bold text-ink dark:text-white">
             {formatMoney(locale, totalDue)}
@@ -479,12 +512,12 @@ export function PosScreen(): ReactNode {
       </View>
 
       {error === undefined ? null : (
-        <Text className="rounded-control bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-100">
+        <Text className="rounded-control bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
           {error}
         </Text>
       )}
       {notice === undefined ? null : (
-        <Text className="rounded-control bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+        <Text className="rounded-control bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           {notice}
         </Text>
       )}
@@ -498,7 +531,11 @@ export function PosScreen(): ReactNode {
         />
         <View className="flex-1">
           <Button
-            label={t('pos.pay')}
+            label={
+              cart.length === 0
+                ? t('pos.pay')
+                : `${t('pos.pay')} · ${formatMoney(locale, totalDue)}`
+            }
             onPress={openPayment}
             disabled={cart.length === 0}
             fullWidth
@@ -509,22 +546,25 @@ export function PosScreen(): ReactNode {
   )
 
   return (
-    <View className="flex-1 bg-mist dark:bg-ink">
+    <View className="flex-1 bg-mist dark:bg-surfaceDark-0">
       <View className="px-4 pt-4">
         <PageHeader
           title={t('pos.title')}
           overline={t('pos.overline')}
           action={
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   setLastClosed(undefined)
                   setCashOpen(true)
                 }}
-                className="min-h-11 flex-row items-center gap-2 rounded-control border border-line bg-white px-3 dark:border-lineDark dark:bg-surfaceDark-1"
+                className="min-h-11 flex-row items-center gap-2 rounded-pill border border-line bg-white px-3.5 dark:border-lineDark dark:bg-surfaceDark-1"
               >
-                <Wallet size={17} color="#3A3FE4" />
+                <View
+                  className={`h-2 w-2 rounded-pill ${session === undefined ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                />
+                <Wallet size={16} color={colors.brand} />
                 <Text className="text-xs font-semibold text-ink dark:text-white">
                   {session === undefined ? t('pos.registerClosed') : t('pos.registerOpen')}
                 </Text>
@@ -532,9 +572,9 @@ export function PosScreen(): ReactNode {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setHeldOpen(true)}
-                className="min-h-11 flex-row items-center gap-2 rounded-control border border-line bg-white px-3 dark:border-lineDark dark:bg-surfaceDark-1"
+                className="min-h-11 flex-row items-center gap-2 rounded-pill border border-line bg-white px-3.5 dark:border-lineDark dark:bg-surfaceDark-1"
               >
-                <RotateCcw size={17} color="#3A3FE4" />
+                <RotateCcw size={16} color={colors.brand} />
                 <Text className="text-xs font-semibold text-ink dark:text-white">
                   {t('pos.heldTickets')} ({data.heldTickets.length})
                 </Text>
@@ -548,16 +588,16 @@ export function PosScreen(): ReactNode {
         <View className="min-w-0 flex-1">
           <View className="px-4 pb-2 pt-3">
             <View className="flex-row items-center gap-2 rounded-control border border-line bg-white px-3 dark:border-lineDark dark:bg-surfaceDark-1">
-              <Search size={17} color="#6B7090" />
+              <Search size={17} color={colors.muted} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder={t('pos.searchProduct')}
-                placeholderTextColor="#6B7090"
+                placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
                 accessibilityLabel={t('pos.searchProduct')}
                 className="min-h-12 flex-1 bg-transparent text-sm text-ink dark:text-white"
               />
-              <ScanLine size={19} color="#3A3FE4" />
+              <ScanLine size={19} color={colors.brand} />
             </View>
           </View>
           <ScrollView
@@ -635,7 +675,10 @@ export function PosScreen(): ReactNode {
                     ? t('pos.pay')
                     : `${t('pos.pay')} · ${formatMoney(locale, totalDue)}`
                 }
-                onPress={() => (cart.length === 0 ? setCartOpen(true) : setCartOpen(true))}
+                onPress={() => {
+                  if (cart.length === 0) setCartOpen(true)
+                  else openPayment()
+                }}
                 disabled={false}
               />
             </View>
@@ -654,7 +697,7 @@ export function PosScreen(): ReactNode {
         ) : null}
       </View>
 
-      <Sheet visible={!wide && cartOpen} title={t('pos.title')} onClose={() => setCartOpen(false)}>
+      <Sheet visible={!wide && cartOpen} title={t('pos.ticket')} onClose={() => setCartOpen(false)}>
         {cartPanel}
       </Sheet>
 
@@ -686,9 +729,14 @@ export function PosScreen(): ReactNode {
       </Sheet>
 
       <Sheet visible={paymentOpen} title={t('pos.pay')} onClose={() => setPaymentOpen(false)}>
-        <Text className="text-3xl font-bold text-ink dark:text-white">
-          {formatMoney(locale, totalDue)}
-        </Text>
+        <View className="rounded-tile bg-blue-500 p-4 dark:bg-blue-600">
+          <Text className="text-xs font-semibold uppercase tracking-wide text-blue-100">
+            {t('pos.total')}
+          </Text>
+          <Text className="mt-1 text-3xl font-bold text-white">
+            {formatMoney(locale, totalDue)}
+          </Text>
+        </View>
         <ChoiceGroup
           label={t('pos.paymentMethod')}
           value={paymentMethod}
@@ -717,8 +765,11 @@ export function PosScreen(): ReactNode {
                 <Pressable
                   key={amount}
                   accessibilityRole="button"
-                  onPress={() => setCashReceivedText(String(amount / 100).replace('.', ','))}
-                  className="min-h-11 justify-center rounded-control border border-line bg-mist px-4 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-2"
+                  onPress={() => {
+                    tapFeedback()
+                    setCashReceivedText(String(amount / 100).replace('.', ','))
+                  }}
+                  className="min-h-11 justify-center rounded-control border border-line bg-mist px-4 active:bg-blue-50 dark:border-lineDark dark:bg-surfaceDark-2 dark:active:bg-surfaceDark-3"
                 >
                   <Text className="text-sm font-semibold text-ink dark:text-white">
                     {formatMoney(locale, centimes(amount))}
@@ -733,10 +784,10 @@ export function PosScreen(): ReactNode {
               keyboardType="decimal-pad"
             />
             <View className="flex-row items-center justify-between rounded-control bg-emerald-50 px-3 py-3 dark:bg-emerald-950">
-              <Text className="text-sm font-semibold text-emerald-800 dark:text-emerald-100">
+              <Text className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                 {t('pos.changeDue')}
               </Text>
-              <Text className="text-lg font-bold text-emerald-900 dark:text-emerald-50">
+              <Text className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
                 {formatMoney(locale, changeDue)}
               </Text>
             </View>
@@ -748,7 +799,7 @@ export function PosScreen(): ReactNode {
           </Text>
         ) : null}
         {error === undefined ? null : (
-          <Text className="rounded-control bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-100">
+          <Text className="rounded-control bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
             {error}
           </Text>
         )}
@@ -758,9 +809,11 @@ export function PosScreen(): ReactNode {
       <Sheet visible={receipt !== null} title={t('pos.saleDone')} onClose={() => setReceipt(null)}>
         {receipt === null ? null : (
           <>
-            <View className="items-center py-2">
-              <CheckCircle2 size={40} color="#047857" />
-              <Text className="mt-2 text-xl font-bold text-ink dark:text-white">
+            <View className="items-center py-1">
+              <View className="h-12 w-12 items-center justify-center rounded-pill bg-emerald-50 dark:bg-emerald-950">
+                <CheckCircle2 size={28} color={colors.success} />
+              </View>
+              <Text className="mt-3 text-2xl font-bold text-ink dark:text-white">
                 {formatMoney(locale, receipt.sale.total)}
               </Text>
               <Text className="mt-1 text-sm text-text2 dark:text-textOnDark2">
@@ -768,26 +821,70 @@ export function PosScreen(): ReactNode {
                 {receipt.invoice === undefined ? '' : ` · ${receipt.invoice.number}`}
               </Text>
             </View>
-            {receipt.sale.paymentMethod === 'cash' && receipt.cashReceived !== undefined ? (
-              <View className="flex-row justify-between rounded-control bg-mist px-3 py-2 dark:bg-surfaceDark-2">
-                <Text className="text-sm text-text2 dark:text-textOnDark2">
-                  {t('pos.changeDue')}
+            <View className="rounded-tile border border-dashed border-line bg-mist p-4 dark:border-lineDark dark:bg-surfaceDark-2">
+              <Text className="text-xs font-bold uppercase tracking-wide text-textMuted dark:text-textOnDark2">
+                {data.business.name || 'managie.ma'}
+              </Text>
+              <Text className="mt-0.5 text-xs text-text2 dark:text-textOnDark2">
+                {formatCasablancaDateTime(receipt.sale.at)}
+              </Text>
+              <View className="mt-3 gap-2 border-t border-dashed border-line pt-3 dark:border-lineDark">
+                {receipt.sale.lines.map((line, index) => {
+                  const product = data.products.find((item) => item.id === line.productId)
+                  return (
+                    <View
+                      key={`${line.productId}-${index}`}
+                      className="flex-row items-start justify-between gap-3"
+                    >
+                      <View className="min-w-0 flex-1">
+                        <Text className="text-sm text-ink dark:text-white">
+                          {product?.nameFr ?? line.productId}
+                        </Text>
+                        <Text className="text-xs text-text2 dark:text-textOnDark2">
+                          {formatQuantity(locale, line.quantityMilli, product?.unit ?? 'piece')} ×{' '}
+                          {formatMoney(locale, line.unitPrice)}
+                        </Text>
+                      </View>
+                      <Text className="text-sm font-semibold text-ink dark:text-white">
+                        {formatMoney(
+                          locale,
+                          centimes(
+                            Math.round((Number(line.unitPrice) * line.quantityMilli) / 1000),
+                          ),
+                        )}
+                      </Text>
+                    </View>
+                  )
+                })}
+              </View>
+              <View className="mt-3 flex-row justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
+                <Text className="text-base font-bold text-ink dark:text-white">
+                  {t('pos.total')}
                 </Text>
-                <Text className="text-sm font-bold text-ink dark:text-white">
-                  {formatMoney(
-                    locale,
-                    centimes(
-                      Math.max(0, Number(receipt.cashReceived) - Number(receipt.sale.total)),
-                    ),
-                  )}
+                <Text className="text-base font-bold text-ink dark:text-white">
+                  {formatMoney(locale, receipt.sale.total)}
                 </Text>
               </View>
-            ) : null}
+              {receipt.sale.paymentMethod === 'cash' && receipt.cashReceived !== undefined ? (
+                <View className="mt-2 flex-row justify-between">
+                  <Text className="text-sm text-text2 dark:text-textOnDark2">
+                    {t('pos.changeDue')}
+                  </Text>
+                  <Text className="text-sm font-bold text-ink dark:text-white">
+                    {formatMoney(
+                      locale,
+                      centimes(
+                        Math.max(0, Number(receipt.cashReceived) - Number(receipt.sale.total)),
+                      ),
+                    )}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Button
               label={t('pos.shareWhatsApp')}
               variant="secondary"
               onPress={shareReceipt}
-              icon={<CreditCard size={16} color="#0E1330" />}
               fullWidth
             />
             <Button label={t('pos.newSale')} onPress={() => setReceipt(null)} fullWidth />
@@ -802,37 +899,53 @@ export function PosScreen(): ReactNode {
       >
         {lastClosed !== undefined ? (
           <View className="gap-2">
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-text2 dark:text-textOnDark2">
-                {t('pos.expectedCash')}
-              </Text>
-              <Text className="text-sm font-semibold text-ink dark:text-white">
-                {formatMoney(locale, lastClosed.expectedCash ?? centimes(0))}
-              </Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-text2 dark:text-textOnDark2">
-                {t('pos.countedCash')}
-              </Text>
-              <Text className="text-sm font-semibold text-ink dark:text-white">
-                {formatMoney(locale, lastClosed.countedCash ?? centimes(0))}
-              </Text>
-            </View>
-            <View className="flex-row justify-between rounded-control bg-mist px-3 py-2 dark:bg-surfaceDark-2">
-              <Text className="text-sm font-semibold text-ink dark:text-white">
-                {t('pos.difference')}
-              </Text>
-              <Text className="text-sm font-bold text-ink dark:text-white">
-                {formatMoney(locale, lastClosed.difference ?? centimes(0))}
-              </Text>
+            <View className="rounded-tile border border-line bg-mist p-4 dark:border-lineDark dark:bg-surfaceDark-2">
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-text2 dark:text-textOnDark2">
+                  {t('pos.expectedCash')}
+                </Text>
+                <Text className="text-sm font-semibold text-ink dark:text-white">
+                  {formatMoney(locale, lastClosed.expectedCash ?? centimes(0))}
+                </Text>
+              </View>
+              <View className="mt-2 flex-row justify-between">
+                <Text className="text-sm text-text2 dark:text-textOnDark2">
+                  {t('pos.countedCash')}
+                </Text>
+                <Text className="text-sm font-semibold text-ink dark:text-white">
+                  {formatMoney(locale, lastClosed.countedCash ?? centimes(0))}
+                </Text>
+              </View>
+              <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-line pt-3 dark:border-lineDark">
+                <Text className="text-base font-bold text-ink dark:text-white">
+                  {t('pos.difference')}
+                </Text>
+                <Text
+                  className={`text-base font-bold ${
+                    Number(lastClosed.difference ?? centimes(0)) === 0
+                      ? 'text-emerald-700 dark:text-emerald-300'
+                      : 'text-amberText dark:text-amber-200'
+                  }`}
+                >
+                  {formatMoney(locale, lastClosed.difference ?? centimes(0))}
+                </Text>
+              </View>
             </View>
             <Button label={t('common.close')} onPress={() => setCashOpen(false)} fullWidth />
           </View>
         ) : session === undefined ? (
           <>
-            <Text className="text-sm text-text2 dark:text-textOnDark2">
-              {t('pos.registerClosed')}
-            </Text>
+            <View className="items-center rounded-tile border border-dashed border-line bg-mist px-4 py-5 dark:border-lineDark dark:bg-surfaceDark-2">
+              <View className="h-12 w-12 items-center justify-center rounded-pill bg-blue-50 dark:bg-surfaceDark-3">
+                <Wallet size={22} color={colors.brand} />
+              </View>
+              <Text className="mt-2 text-sm font-semibold text-ink dark:text-white">
+                {t('pos.registerClosed')}
+              </Text>
+              <Text className="mt-1 text-center text-xs text-text2 dark:text-textOnDark2">
+                {t('pos.openingFloat')}
+              </Text>
+            </View>
             <TextField
               label={`${t('pos.openingFloat')} (DH)`}
               value={cashAmountText}
@@ -844,6 +957,7 @@ export function PosScreen(): ReactNode {
               label={t('pos.openSession')}
               onPress={() => {
                 if (openCashSession(moneyValue(cashAmountText))) {
+                  successFeedback()
                   setCashAmountText('')
                   setCashOpen(false)
                 }
@@ -853,17 +967,21 @@ export function PosScreen(): ReactNode {
           </>
         ) : (
           <>
-            <View className="rounded-control bg-blue-50 p-3 dark:bg-blue-950">
-              <Text className="text-xs text-blue-700 dark:text-blue-100">
+            <View className="rounded-tile bg-blue-500 p-4 dark:bg-blue-600">
+              <Text className="text-xs font-semibold uppercase tracking-wide text-blue-100">
                 {t('pos.expectedCash')}
               </Text>
-              <Text className="mt-1 text-2xl font-bold text-ink dark:text-white">
+              <Text className="mt-1 text-3xl font-bold text-white">
                 {formatMoney(locale, expectedCash(session))}
               </Text>
-              <Text className="mt-1 text-xs text-text2 dark:text-textOnDark2">
-                {t('pos.openingFloat')}: {formatMoney(locale, session.openingFloat)} ·{' '}
-                {t('pos.totalSales')}: {formatMoney(locale, session.salesTotal)}
-              </Text>
+              <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1 border-t border-white/20 pt-3">
+                <Text className="text-xs text-blue-100">
+                  {t('pos.openingFloat')}: {formatMoney(locale, session.openingFloat)}
+                </Text>
+                <Text className="text-xs text-blue-100">
+                  {t('pos.totalSales')}: {formatMoney(locale, session.salesTotal)}
+                </Text>
+              </View>
             </View>
             <TextField
               label={`${t('pos.cashIn')} / ${t('pos.cashOut')} (DH)`}
@@ -879,7 +997,10 @@ export function PosScreen(): ReactNode {
                   variant="secondary"
                   onPress={() => {
                     const amount = moneyValue(cashAmountText)
-                    if (amount > 0) cashMovement('in', amount)
+                    if (amount > 0) {
+                      cashMovement('in', amount)
+                      tapFeedback()
+                    }
                     setCashAmountText('')
                   }}
                   fullWidth
@@ -891,32 +1012,38 @@ export function PosScreen(): ReactNode {
                   variant="secondary"
                   onPress={() => {
                     const amount = moneyValue(cashAmountText)
-                    if (amount > 0) cashMovement('out', amount)
+                    if (amount > 0) {
+                      cashMovement('out', amount)
+                      tapFeedback()
+                    }
                     setCashAmountText('')
                   }}
                   fullWidth
                 />
               </View>
             </View>
-            <TextField
-              label={`${t('pos.countedCash')} (DH)`}
-              value={countedText}
-              onChangeText={setCountedText}
-              keyboardType="decimal-pad"
-              placeholder="0,00"
-            />
+            <View className="border-t border-dashed border-line pt-3 dark:border-lineDark">
+              <TextField
+                label={`${t('pos.countedCash')} (DH)`}
+                value={countedText}
+                onChangeText={setCountedText}
+                keyboardType="decimal-pad"
+                placeholder="0,00"
+              />
+            </View>
             <Button
               label={t('pos.closeSession')}
               onPress={() => {
                 const closed = closeCashSession(moneyValue(countedText))
                 if (closed !== undefined) {
+                  successFeedback()
                   setLastClosed(closed)
                   setCountedText('')
                 }
               }}
               fullWidth
             />
-            <Text className="text-xs text-text2 dark:text-textOnDark2">
+            <Text className="text-center text-xs text-text2 dark:text-textOnDark2">
               {t('common.localOnly')}
             </Text>
           </>

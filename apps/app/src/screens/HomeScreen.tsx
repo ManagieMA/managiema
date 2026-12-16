@@ -28,6 +28,7 @@ import {
   StatusBadge,
   type Column,
 } from '@managie/ui'
+import { useThemeColors } from '../lib/theme'
 import { useLocale } from '../state/locale'
 import {
   bestSellers,
@@ -51,6 +52,7 @@ function shiftDate(dateKey: string, days: number): string {
 
 export function HomeScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const colors = useThemeColors()
   const { data, isDemo } = useWorkspace()
   const now = currentNow(data, isDemo)
   const todayKey = casablancaDateKey(now)
@@ -84,21 +86,21 @@ export function HomeScreen(): ReactNode {
     readonly href: string
     readonly icon: ReactNode
   }[] = [
-    { label: 'home.newSale', href: '/pos', icon: <ShoppingCart size={18} color="#3A3FE4" /> },
+    { label: 'home.newSale', href: '/pos', icon: <ShoppingCart size={18} color={colors.brand} /> },
     {
       label: 'home.newProduct',
       href: '/stock/products?new=1',
-      icon: <Plus size={18} color="#3A3FE4" />,
+      icon: <Plus size={18} color={colors.brand} />,
     },
     {
       label: 'home.collectPayment',
       href: '/sales/customers?collect=1',
-      icon: <Wallet size={18} color="#3A3FE4" />,
+      icon: <Wallet size={18} color={colors.brand} />,
     },
     {
       label: 'home.orderSupplier',
       href: '/stock/alerts',
-      icon: <Package size={18} color="#3A3FE4" />,
+      icon: <Package size={18} color={colors.brand} />,
     },
   ]
 
@@ -154,27 +156,27 @@ export function HomeScreen(): ReactNode {
           value={formatMoney(locale, todayTotal)}
           hint={`${todaySales.length} ${t('home.salesCount')}`}
           {...(delta === undefined ? {} : { delta: `${delta >= 0 ? '+' : ''}${delta} %` })}
-          icon={<TrendingUp size={18} color="#3A3FE4" />}
+          icon={<TrendingUp size={18} color={colors.brand} />}
         />
         <KpiCard
           label={t('home.cashPosition')}
           value={formatMoney(locale, session === undefined ? centimes(0) : expectedCash(session))}
           hint={session === undefined ? t('home.registerNotOpen') : t('pos.registerOpen')}
-          icon={<Wallet size={18} color="#3A3FE4" />}
+          icon={<Wallet size={18} color={colors.brand} />}
         />
         <KpiCard
           label={t('home.creditOwed')}
           value={formatMoney(locale, creditOwed)}
           hint={`${data.customers.filter((customer) => customerBalance(data, customer.id) > 0).length} ${t('nav.customers').toLowerCase()}`}
           tone={Number(creditOwed) > 0 ? 'warning' : 'positive'}
-          icon={<CircleDollarSign size={18} color="#9A5B00" />}
+          icon={<CircleDollarSign size={18} color={colors.warning} />}
         />
         <KpiCard
           label={t('home.lowStockAlerts')}
           value={String(lowStock.length)}
           hint={t('home.toRestock')}
           tone={lowStock.length > 0 ? 'warning' : 'positive'}
-          icon={<AlertTriangle size={18} color="#9A5B00" />}
+          icon={<AlertTriangle size={18} color={colors.warning} />}
         />
       </View>
 
@@ -246,7 +248,7 @@ export function HomeScreen(): ReactNode {
                 subtitle={formatMessage(locale, 'home.expiresOn', {
                   date: product.expiryDate ?? '',
                 })}
-                trailing={<CalendarClock size={18} color="#9A5B00" />}
+                trailing={<CalendarClock size={18} color={colors.warning} />}
                 onPress={() => router.push('/stock/alerts')}
               />
             ))
@@ -287,9 +289,9 @@ export function HomeScreen(): ReactNode {
           <View className="mt-4 flex-row items-center justify-between">
             <View className="flex-row items-center gap-1.5">
               {delta === undefined || delta >= 0 ? (
-                <TrendingUp size={16} color="#047857" />
+                <TrendingUp size={16} color={colors.success} />
               ) : (
-                <TrendingDown size={16} color="#B91C1C" />
+                <TrendingDown size={16} color={colors.danger} />
               )}
               <Text className="text-xs text-text2 dark:text-textOnDark2">
                 {delta === undefined
@@ -297,7 +299,7 @@ export function HomeScreen(): ReactNode {
                   : `${delta >= 0 ? '+' : ''}${delta} % ${t('home.vsYesterday')}`}
               </Text>
             </View>
-            <Receipt size={18} color="#3A3FE4" />
+            <Receipt size={18} color={colors.brand} />
           </View>
         </Card>
       </View>
@@ -314,7 +316,7 @@ export function HomeScreen(): ReactNode {
               <Text className="text-sm font-semibold text-blue-600 dark:text-linkOnDark">
                 {t('common.viewAll')}
               </Text>
-              <ArrowRight size={14} color="#2D31C4" />
+              <ArrowRight size={14} color={colors.brand} />
             </Pressable>
           }
         />

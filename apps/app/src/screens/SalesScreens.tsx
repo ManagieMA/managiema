@@ -33,6 +33,8 @@ import {
 import type { CustomerFixture } from '@managie/fixtures'
 import { downloadTextFile, openWhatsApp } from '../lib/export'
 import { paymentMethodKeys } from '../lib/format'
+import { goBack } from '../lib/navigation'
+import { useThemeColors } from '../lib/theme'
 import { useLocale } from '../state/locale'
 import {
   customerBalance,
@@ -420,6 +422,7 @@ function CustomerFormSheet({
 
 export function CustomersScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const colors = useThemeColors()
   const params = useLocalSearchParams<{ q?: string; collect?: string }>()
   const { data, recordPayment } = useWorkspace()
   const [search, setSearch] = useState(typeof params.q === 'string' ? params.q : '')
@@ -538,7 +541,7 @@ export function CustomersScreen(): ReactNode {
               }}
               className="min-h-10 w-10 items-center justify-center rounded-control bg-mist dark:bg-surfaceDark-2"
             >
-              <MessageCircle size={16} color="#3A3FE4" />
+              <MessageCircle size={16} color={colors.brand} />
             </Pressable>
           </View>
         )
@@ -557,6 +560,7 @@ export function CustomersScreen(): ReactNode {
       <PageHeader
         title={t('customers.title')}
         overline={t('customers.overline')}
+        onBack={goBack}
         action={
           <Button
             label={t('customers.new')}
@@ -566,7 +570,7 @@ export function CustomersScreen(): ReactNode {
         }
       />
       {notice === undefined ? null : (
-        <Text className="rounded-control bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+        <Text className="rounded-control bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           {notice}
         </Text>
       )}
@@ -782,6 +786,7 @@ export function InvoicesScreen(): ReactNode {
       <PageHeader
         title={t('invoices.title')}
         overline={t('invoices.overline')}
+        onBack={goBack}
         action={
           <Button
             label={t('reports.exportCsv')}

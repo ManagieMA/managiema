@@ -110,6 +110,7 @@
   },
   "pos": {
     "title": "الصندوق",
+    "ticket": "التذكرة",
     "overline": "نقطة البيع",
     "searchProduct": "ابحث أو امسح منتجاً…",
     "scanBarcode": "مسح",
@@ -389,6 +390,11 @@
     "light": "فاتح",
     "dark": "داكن",
     "system": "النظام",
+    "close": "إغلاق",
+    "subtitle": "خصّص مساحة العمل الخاصة بك.",
+    "groupPreferences": "التفضيلات",
+    "groupBusiness": "الأعمال",
+    "groupSystem": "النظام",
     "descriptions": {
       "appearance": "مظهر التطبيق.",
       "language": "لغة الواجهة.",

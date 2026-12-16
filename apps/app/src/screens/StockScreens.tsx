@@ -38,6 +38,9 @@ import {
 } from '@managie/ui'
 import type { ProductFixture } from '@managie/fixtures'
 import { downloadTextFile, openWhatsApp } from '../lib/export'
+import { goBack } from '../lib/navigation'
+import { useThemeColors } from '../lib/theme'
+import { useDarkMode } from '../state/appearance'
 import { useLocale } from '../state/locale'
 import { lowStockProducts, parseCsvProducts, stockMap, useWorkspace } from '../state/workspace'
 
@@ -397,6 +400,7 @@ function ImportSheet({
 
 export function ProductsScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const colors = useThemeColors()
   const params = useLocalSearchParams<{ new?: string }>()
   const { data, exportCatalogueCsv } = useWorkspace()
   const { search, setSearch, filtered } = useSearchState()
@@ -472,7 +476,7 @@ export function ProductsScreen(): ReactNode {
           }}
           className="min-h-10 w-10 items-center justify-center rounded-control bg-blue-50 dark:bg-surfaceDark-2"
         >
-          <Pencil size={16} color="#3A3FE4" />
+          <Pencil size={16} color={colors.brand} />
         </Pressable>
       ),
     },
@@ -483,6 +487,7 @@ export function ProductsScreen(): ReactNode {
       <PageHeader
         title={t('products.title')}
         overline={t('products.overline')}
+        onBack={goBack}
         action={
           <View className="flex-row flex-wrap gap-2">
             <Button
@@ -549,6 +554,7 @@ export function ProductsScreen(): ReactNode {
 
 export function InventoryScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const dark = useDarkMode()
   const { data, adjustStock, applyPhysicalCount } = useWorkspace()
   const [countMode, setCountMode] = useState(false)
   const [counts, setCounts] = useState<Readonly<Record<string, string>>>({})
@@ -694,7 +700,7 @@ export function InventoryScreen(): ReactNode {
                       setCounts((currentCounts) => ({ ...currentCounts, [product.id]: value }))
                     }
                     placeholder={String(current / 1000).replace('.', ',')}
-                    placeholderTextColor="#6B7090"
+                    placeholderTextColor={dark ? '#8A94B0' : '#6B7090'}
                     keyboardType="decimal-pad"
                     className="min-h-11 w-24 rounded-control border border-line bg-white px-2 text-right text-sm text-ink dark:border-lineDark dark:bg-surfaceDark-2 dark:text-white"
                   />
@@ -788,7 +794,7 @@ export function CategoriesScreen(): ReactNode {
   const stocks = stockMap(data)
   return (
     <Screen>
-      <PageHeader title={t('nav.categories')} overline={t('products.overline')} />
+      <PageHeader title={t('nav.categories')} overline={t('products.overline')} onBack={goBack} />
       <View className="flex-row flex-wrap gap-3">
         {data.categories.map((category) => {
           const categoryProducts = data.products.filter(
@@ -818,11 +824,12 @@ export function CategoriesScreen(): ReactNode {
 
 export function SuppliersScreen(): ReactNode {
   const { t, locale } = useLocale()
+  const colors = useThemeColors()
   const { data } = useWorkspace()
   const lowStock = lowStockProducts(data)
   return (
     <Screen>
-      <PageHeader title={t('nav.suppliers')} overline={t('products.overline')} />
+      <PageHeader title={t('nav.suppliers')} overline={t('products.overline')} onBack={goBack} />
       <View className="flex-row flex-wrap gap-3">
         {data.suppliers.map((supplier) => {
           const supplierProducts = data.products.filter(
@@ -859,7 +866,7 @@ export function SuppliersScreen(): ReactNode {
                   }}
                   className="min-h-10 flex-row items-center gap-1.5 rounded-control bg-blue-50 px-3 dark:bg-surfaceDark-2"
                 >
-                  <MessageCircle size={15} color="#3A3FE4" />
+                  <MessageCircle size={15} color={colors.brand} />
                   <Text className="text-xs font-semibold text-blue-700 dark:text-linkOnDark">
                     {t('home.orderSupplier')}
                   </Text>
@@ -929,7 +936,7 @@ export function MovementsScreen(): ReactNode {
   ]
   return (
     <Screen>
-      <PageHeader title={t('nav.movements')} overline={t('stock.overline')} />
+      <PageHeader title={t('nav.movements')} overline={t('stock.overline')} onBack={goBack} />
       <DataTable
         columns={columns}
         rows={rows}
@@ -957,7 +964,7 @@ export function AlertsScreen(): ReactNode {
   )
   return (
     <Screen>
-      <PageHeader title={t('alerts.title')} overline={t('alerts.overline')} />
+      <PageHeader title={t('alerts.title')} overline={t('alerts.overline')} onBack={goBack} />
       <Card>
         <SectionTitle title={t('alerts.lowStock')} hint={`${lowStock.length}`} />
         {lowStock.length === 0 ? (

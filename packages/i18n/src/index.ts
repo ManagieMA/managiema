@@ -113,15 +113,44 @@ const unitLabels: Record<
   },
 }
 
+/** Hermes on some devices ships without Intl.PluralRules, so resolve the category directly. */
+function pluralCategory(locale: Locale, value: number): PluralCategory {
+  const absolute = Math.abs(value)
+  if (locale === 'ar') {
+    if (absolute === 0) return 'zero'
+    if (absolute === 1) return 'one'
+    if (absolute === 2) return 'two'
+    const mod100 = absolute % 100
+    if (mod100 >= 3 && mod100 <= 10) return 'few'
+    if (mod100 >= 11 && mod100 <= 99) return 'many'
+    return 'other'
+  }
+  if (locale === 'fr') return absolute < 2 ? 'one' : 'other'
+  return absolute === 1 ? 'one' : 'other'
+}
+
+function formatQuantityNumber(locale: Locale, value: number): string {
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function') {
+      return new Intl.NumberFormat(localeInfo[locale].intl, {
+        maximumFractionDigits: 3,
+      }).format(value)
+    }
+  } catch {
+    // Fall through to the manual formatter below.
+  }
+  const fixed = Number.isInteger(value)
+    ? String(value)
+    : value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
+  return locale === 'en' ? fixed : fixed.replace('.', ',')
+}
+
 export function formatQuantity(locale: Locale, quantityMilli: number, unit: StockUnit): string {
-  const rules = new Intl.PluralRules(localeInfo[locale].intl.replace('-u-nu-latn', ''))
-  const category = rules.select(quantityMilli / 1000) as PluralCategory
+  const value = quantityMilli / 1000
+  const category = pluralCategory(locale, value)
   const labels = unitLabels[locale][unit]
   const label = labels[category] ?? labels.other
-  const number = new Intl.NumberFormat(localeInfo[locale].intl, {
-    maximumFractionDigits: 3,
-  }).format(quantityMilli / 1000)
-  return `${number} ${label}`
+  return `${formatQuantityNumber(locale, value)} ${label}`
 }
 
 export function unitLabel(locale: Locale, unit: StockUnit): string {

@@ -4,7 +4,7 @@ import { useLocale } from '../../../../src/state/locale'
 export default function StockLayout() {
   const { t } = useLocale()
   return (
-    <Stack>
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" options={{ title: t('nav.inventory') }} />
       <Stack.Screen name="products" options={{ title: t('nav.products') }} />
       <Stack.Screen name="categories" options={{ title: t('nav.categories') }} />

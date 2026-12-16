@@ -110,6 +110,7 @@
   },
   "pos": {
     "title": "Caisse",
+    "ticket": "Ticket",
     "overline": "Point de vente",
     "searchProduct": "Rechercher ou scanner un article…",
     "scanBarcode": "Scanner",
@@ -389,6 +390,11 @@
     "light": "Clair",
     "dark": "Sombre",
     "system": "Système",
+    "close": "Fermer",
+    "subtitle": "Personnalisez votre espace de travail.",
+    "groupPreferences": "Préférences",
+    "groupBusiness": "Commerce",
+    "groupSystem": "Système",
     "descriptions": {
       "appearance": "Le thème de l’application.",
       "language": "La langue de l’interface.",
