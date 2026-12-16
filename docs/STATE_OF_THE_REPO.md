@@ -45,5 +45,6 @@ docs/           Delivery docs at root of docs/; historical rewrite audit in docs
 ## Git hygiene
 
 - `legacy/` was removed from `main` after the backup bundle and `legacy-archive` tag were created.
-- `main` is the only long-lived branch after final cleanup.
+- `main` is the only branch locally and on `origin` after final cleanup. `legacy-archive` is pushed; remote tags contain only that tag.
 - Backup bundle: `/home/medrinnn/Projects/managiema-backup-20261216.bundle`.
+- `rewrite/universal` is preserved in the backup bundle and local tag `rewrite-universal-archive`; it is not merged into `main` because its history contains a 159 MB `node_modules` blob above GitHub's 100 MB file limit. See `docs/FINAL_REPORT.md`.
