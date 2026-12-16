@@ -39,6 +39,8 @@ export default function TabsLayout() {
             },
         tabBarActiveTintColor: dark ? '#9AA0FF' : '#3A3FE4',
         tabBarInactiveTintColor: dark ? '#8A93AB' : '#6B7090',
+        tabBarActiveBackgroundColor: dark ? 'rgba(154, 160, 255, 0.12)' : 'rgba(58, 63, 228, 0.08)',
+        tabBarInactiveBackgroundColor: 'transparent',
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarHideOnKeyboard: true,
       }}
