@@ -1,0 +1,90 @@
+/* managie.ma design tokens — generated from tokens.json by hand-kept parity (tested). */
+:root {
+  color-scheme: light;
+  --m-blue-50: #F0F1FE;
+  --m-blue-100: #E6E8FB;
+  --m-blue-200: #C9CCF8;
+  --m-blue-300: #9EA3F2;
+  --m-blue-400: #6E74EC;
+  --m-blue-500: #3A3FE4;
+  --m-blue-600: #2D31C4;
+  --m-blue-700: #232799;
+  --m-blue-800: #1A1D70;
+  --m-ink: #0E1330;
+  --m-saffron: #FFB020;
+  --m-white: #FFFFFF;
+  --m-mist: #F4F5FB;
+  --m-text-2: #4A4F6E;
+  --m-text-muted: #6B7090;
+  --m-text-on-dark-2: #AEB5C9;
+  --m-link-on-dark: #A5A9FF;
+  --m-amber-text: #9A5B00;
+
+  --m-bg: #FFFFFF;
+  --m-surface: #FFFFFF;
+  --m-surface-alt: #F4F5FB;
+  --m-text: #0E1330;
+  --m-border: rgba(14, 19, 48, 0.1);
+  --m-primary: #3A3FE4;
+  --m-primary-hover: #2D31C4;
+  --m-on-primary: #FFFFFF;
+  --m-accent: #FFB020;
+  --m-link: #3A3FE4;
+  --m-success: #1B6E45;
+  --m-success-bg: #E7F6EE;
+  --m-danger: #B42318;
+  --m-danger-bg: #FDECEA;
+  --m-warning: #9A5B00;
+  --m-warning-bg: #FFF4E0;
+  --m-info-bg: #F0F1FE;
+  --m-ring: rgba(58, 63, 228, 0.4);
+  --m-shadow: 0 12px 32px rgba(14, 19, 48, 0.1);
+
+  --m-radius-sm: 8px;
+  --m-radius-md: 12px;
+  --m-radius-lg: 16px;
+  --m-radius-xl: 24px;
+  --m-radius-pill: 9999px;
+
+  --m-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-duration-fast: 150ms;
+  --m-duration-base: 250ms;
+  --m-duration-slow: 450ms;
+
+  --m-font-heading: "Outfit", "Inter", system-ui, sans-serif;
+  --m-font-body: "Inter", system-ui, sans-serif;
+  --m-font-arabic: "Cairo", "Inter", system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #0B0D12;
+  --m-surface: #12151D;
+  --m-surface-alt: #1A1E28;
+  --m-text: #ECEFF7;
+  --m-text-2: #AEB5C9;
+  --m-text-muted: #9AA3BB;
+  --m-border: rgba(255, 255, 255, 0.10);
+  --m-primary: #A5A9FF;
+  --m-primary-hover: #8E93F5;
+  --m-on-primary: #0B0D12;
+  --m-accent: #FFB020;
+  --m-link: #A5A9FF;
+  --m-success: #3DD68C;
+  --m-success-bg: rgba(61, 214, 140, 0.12);
+  --m-danger: #FB7185;
+  --m-danger-bg: rgba(251, 113, 133, 0.12);
+  --m-warning: #FBBF24;
+  --m-warning-bg: rgba(251, 191, 36, 0.12);
+  --m-info-bg: rgba(165, 169, 255, 0.12);
+  --m-ring: rgba(165, 169, 255, 0.45);
+  --m-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --m-duration-fast: 0ms;
+    --m-duration-base: 0ms;
+    --m-duration-slow: 0ms;
+  }
+}

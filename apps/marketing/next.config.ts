@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@managie/brand', '@managie/domain', '@managie/fixtures', '@managie/i18n'],
   async redirects() {
-    const target = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:8081'
+    const target =
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      process.env.PUBLIC_WEB_URL?.trim() ||
+      'http://127.0.0.1:5173'
     return [
       {
         source: '/app',

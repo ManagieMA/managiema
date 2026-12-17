@@ -1,0 +1,21 @@
+{
+  "name": "@managie/ui-native",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@managie/design-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "6.0.3",
+    "react-native": "0.81.5"
+  }
+}

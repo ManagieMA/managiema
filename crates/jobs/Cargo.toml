@@ -1,0 +1,17 @@
+[package]
+name = "managie-jobs"
+description = "Postgres-backed job queue using FOR UPDATE SKIP LOCKED."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[dependencies]
+serde_json = "1.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate"] }
+tokio = { workspace = true }
+uuid = { workspace = true }
+tracing = "0.1.45"

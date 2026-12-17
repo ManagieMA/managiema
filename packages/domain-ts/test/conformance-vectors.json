@@ -1,0 +1,283 @@
+{
+  "allocation": {
+    "allocations": [
+      {
+        "amount": 2000,
+        "invoice_id": "a"
+      },
+      {
+        "amount": 4000,
+        "invoice_id": "b"
+      }
+    ],
+    "invoices": [
+      {
+        "due_date": "2026-12-10",
+        "id": "a",
+        "issued_at": "2026-12-01T10:00:00Z",
+        "paid": 3000,
+        "total": 3000
+      },
+      {
+        "due_date": "2026-12-20",
+        "id": "b",
+        "issued_at": "2026-12-01T10:00:00Z",
+        "paid": 4000,
+        "total": 5000
+      }
+    ],
+    "unallocated": 0
+  },
+  "csv": {
+    "neutralized": "'=1+1",
+    "parsed_quoted": [
+      {
+        "cells": [
+          "a",
+          "b"
+        ],
+        "line": 1
+      },
+      {
+        "cells": [
+          "hello, \"world\"",
+          "2"
+        ],
+        "line": 2
+      }
+    ],
+    "parsed_unterminated_error": true,
+    "text": "name,note\r\n\"Thé, 200g\",'=cmd|' /C calc'!A0\r\nSafé,'+212600000000"
+  },
+  "identifiers": {
+    "ice_invalid": false,
+    "ice_valid": true,
+    "phone_display": "06 12 34 55 66",
+    "phone_national": "+212612345566"
+  },
+  "ledger": [
+    {
+      "average_cost": 1200,
+      "negative": false,
+      "product_id": "p1",
+      "quantity_milli": 15000,
+      "value": 18000
+    }
+  ],
+  "money": [
+    {
+      "ar": "0,00 د.م.",
+      "centimes": 0,
+      "en": "MAD 0.00",
+      "fr": "0,00 DH"
+    },
+    {
+      "ar": "0,05 د.م.",
+      "centimes": 5,
+      "en": "MAD 0.05",
+      "fr": "0,05 DH"
+    },
+    {
+      "ar": "0,50 د.م.",
+      "centimes": 50,
+      "en": "MAD 0.50",
+      "fr": "0,50 DH"
+    },
+    {
+      "ar": "1,00 د.م.",
+      "centimes": 100,
+      "en": "MAD 1.00",
+      "fr": "1,00 DH"
+    },
+    {
+      "ar": "9,95 د.م.",
+      "centimes": 995,
+      "en": "MAD 9.95",
+      "fr": "9,95 DH"
+    },
+    {
+      "ar": "12,00 د.م.",
+      "centimes": 1200,
+      "en": "MAD 12.00",
+      "fr": "12,00 DH"
+    },
+    {
+      "ar": "-0,50 د.م.",
+      "centimes": -50,
+      "en": "-MAD 0.50",
+      "fr": "-0,50 DH"
+    },
+    {
+      "ar": "12 363,00 د.م.",
+      "centimes": 1236300,
+      "en": "MAD 12,363.00",
+      "fr": "12 363,00 DH"
+    },
+    {
+      "ar": "99 999 999,99 د.م.",
+      "centimes": 9999999999,
+      "en": "MAD 99,999,999.99",
+      "fr": "99 999 999,99 DH"
+    }
+  ],
+  "numbers": {
+    "big": "FA-2026-12345",
+    "facture": "FA-2026-0001"
+  },
+  "parse": [
+    {
+      "centimes": 1236350,
+      "input": "12 363,50",
+      "ok": true
+    },
+    {
+      "centimes": 1236350,
+      "input": "12363.5",
+      "ok": true
+    },
+    {
+      "centimes": 700,
+      "input": "7",
+      "ok": true
+    },
+    {
+      "centimes": -50,
+      "input": "-0,5",
+      "ok": true
+    },
+    {
+      "centimes": 1,
+      "input": "0,01",
+      "ok": true
+    },
+    {
+      "centimes": null,
+      "input": "abc",
+      "ok": false
+    },
+    {
+      "centimes": null,
+      "input": "12,345",
+      "ok": false
+    }
+  ],
+  "payment_status": {
+    "paid": "paid",
+    "partial": "partial",
+    "unpaid": "unpaid"
+  },
+  "tax": {
+    "lines": [
+      {
+        "id": "a",
+        "quantity_milli": 1000,
+        "tax_mode": "ttc",
+        "tax_rate_basis_points": 2000,
+        "unit_price": 1200
+      },
+      {
+        "id": "b",
+        "quantity_milli": 2000,
+        "tax_mode": "ht",
+        "tax_rate_basis_points": 1000,
+        "unit_price": 1100
+      },
+      {
+        "id": "c",
+        "quantity_milli": 1000,
+        "tax_mode": "exempt",
+        "tax_rate_basis_points": 0,
+        "unit_price": 500
+      },
+      {
+        "id": "d",
+        "quantity_milli": 1500,
+        "tax_mode": "ht",
+        "tax_rate_basis_points": 2000,
+        "unit_price": 333
+      }
+    ],
+    "totals": {
+      "lines": [
+        {
+          "gross": 1200,
+          "id": "a",
+          "net": 1000,
+          "tax": 200,
+          "tax_rate_basis_points": 2000
+        },
+        {
+          "gross": 2420,
+          "id": "b",
+          "net": 2200,
+          "tax": 220,
+          "tax_rate_basis_points": 1000
+        },
+        {
+          "gross": 500,
+          "id": "c",
+          "net": 500,
+          "tax": 0,
+          "tax_rate_basis_points": 0
+        },
+        {
+          "gross": 600,
+          "id": "d",
+          "net": 500,
+          "tax": 100,
+          "tax_rate_basis_points": 2000
+        }
+      ],
+      "net_by_rate": {
+        "0": 500,
+        "1000": 2200,
+        "2000": 1500
+      },
+      "tax_by_rate": {
+        "0": 0,
+        "1000": 220,
+        "2000": 300
+      },
+      "total_gross": 4720,
+      "total_net": 4200,
+      "total_tax": 520
+    }
+  },
+  "words": [
+    {
+      "ar": "صفر درهم",
+      "centimes": 0,
+      "fr": "zéro dirham"
+    },
+    {
+      "ar": "درهم واحد",
+      "centimes": 100,
+      "fr": "un dirham"
+    },
+    {
+      "ar": "درهمان",
+      "centimes": 200,
+      "fr": "deux dirhams"
+    },
+    {
+      "ar": "ثمانون درهماً وخمسون سنتيماً",
+      "centimes": 8050,
+      "fr": "quatre-vingts dirhams et cinquante centimes"
+    },
+    {
+      "ar": "واحد وسبعون درهماً وأحد عشر سنتيماً",
+      "centimes": 7111,
+      "fr": "soixante et onze dirhams et onze centimes"
+    },
+    {
+      "ar": "مليون ومائتان وأربعة وثلاثون ألفاً وخمسمائة وسبعة وستون درهماً وتسعة وثمانون سنتيماً",
+      "centimes": 123456789,
+      "fr": "un million deux cent trente-quatre mille cinq cent soixante-sept dirhams et quatre-vingt-neuf centimes"
+    },
+    {
+      "ar": "سالب درهم واحد",
+      "centimes": -100,
+      "fr": "moins un dirham"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "managie-auth"
+description = "Password/PIN hashing and opaque token generation for sessions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[dependencies]
+argon2 = "0.6.0"
+getrandom = "0.3"
+sha2 = "0.10"
+base64 = "0.22"
+thiserror = { workspace = true }

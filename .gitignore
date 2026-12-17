@@ -1,31 +1,41 @@
-# Dependencies
+# dependencies
 node_modules/
-.pnpm-store/
+.pnp/
 
-# Build outputs
-dist/
-build/
-.expo/
-.web-build/
-.next/
-out/
-
-# Tool caches
-.tools/
-.wrangler/
-.turbo/
-*.tsbuildinfo
-
-# Local environment and secrets
+# secrets and local data
 .env
 .env.*
 !.env.example
-!.env.*.example
+.data/
+*.pem
+*.key
+*.p8
+*.keystore
+*.jks
 
-# Editors/OS
+# builds
+dist/
+build/
+out/
+.next/
+.expo/
+.expo-shared/
+coverage/
+apps/desktop/src-tauri/target/
+target/
+*.tsbuildinfo
+
+# logs and test output
+*.log
+logs/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+.maestro/
+
+# editors / os
 .DS_Store
 .idea/
-.vscode/
-*.log
-apps/marketing/next-env.d.ts
-apps/app/.expo/
+.vscode/*
+!.vscode/extensions.json

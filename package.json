@@ -1,47 +1,30 @@
 {
-  "name": "managie-monorepo",
-  "version": "0.0.0",
+  "name": "managie",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.15.1",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/web",
+    "apps/marketing",
+    "apps/mobile",
+    "apps/desktop",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run dev --parallel",
-    "build": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run build",
-    "check": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run check && prettier --check .",
-    "format": "prettier --write .",
-    "test": "vitest run",
-    "typecheck": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run typecheck",
-    "lint": "PATH=\"$PWD/.tools/pnpm10/bin:$PATH\" turbo run lint",
-    "doctor": "pnpm --filter @managie/app exec expo-doctor",
-    "hooks": "lefthook install",
-    "check:placeholders": "node scripts/check-no-placeholders.mjs",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "dev": "bun tools/dev.ts",
+    "doctor": "bun tools/doctor.ts",
+    "setup": "bun tools/setup.ts",
+    "gen": "bun tools/gen.ts",
+    "verify": "bun tools/verify.ts",
+    "reset": "bun tools/reset.ts",
+    "stop": "bun tools/stop.ts",
+    "build": "bun tools/build.ts",
+    "check": "bun tools/check.ts"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
+    "@types/bun": "1.4.5",
     "@types/node": "26.6.12",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
-    "globals": "17.15.0",
-    "lefthook": "2.3.3",
-    "prettier": "3.10.3",
-    "turbo": "2.11.14",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
-    "vitest": "5.1.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "lefthook",
-      "turbo"
-    ],
-    "overrides": {
-      "ws": "8.23.2",
-      "decode-uri-component": ">=0.5.1"
-    }
+    "embedded-postgres": "18.7.0-beta.19",
+    "pg": "8.23.1",
+    "typescript": "6.0.3"
   }
 }

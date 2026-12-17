@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+exclude = ["apps/desktop/src-tauri"]
+members = [
+  "crates/domain",
+  "crates/config",
+  "crates/observability",
+  "crates/db",
+  "crates/auth",
+  "crates/documents",
+  "crates/jobs",
+  "crates/notifications",
+  "crates/test-support",
+  "crates/api",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0.21"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = "0.10.4"
+uuid = { version = "1.29.3", features = ["v7", "serde"] }
+proptest = "1.12.0"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "signal", "net", "sync", "time"] }
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+opt-level = 1

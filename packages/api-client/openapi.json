@@ -1,0 +1,6789 @@
+{
+  "components": {
+    "schemas": {
+      "AgeingCustomer": {
+        "description": "Ageing bucket row.",
+        "properties": {
+          "current": {
+            "description": "Not yet due.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_name": {
+            "description": "Customer name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days_1_30": {
+            "description": "1-30 days overdue.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "days_31_60": {
+            "description": "31-60 days overdue.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "days_61_plus": {
+            "description": "61+ days overdue.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total due.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_plus",
+          "total"
+        ],
+        "type": "object"
+      },
+      "AgeingReport": {
+        "description": "Ageing report.",
+        "properties": {
+          "as_of": {
+            "description": "As-of date.",
+            "format": "date",
+            "type": "string"
+          },
+          "customers": {
+            "description": "Per-customer buckets.",
+            "items": {
+              "$ref": "#/components/schemas/AgeingCustomer"
+            },
+            "type": "array"
+          },
+          "invoices": {
+            "description": "Unpaid invoices detail.",
+            "items": {
+              "$ref": "#/components/schemas/UnpaidInvoice"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "Grand total.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_current": {
+            "description": "Total not yet due.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_days_1_30": {
+            "description": "Total 1-30.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_days_31_60": {
+            "description": "Total 31-60.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_days_61_plus": {
+            "description": "Total 61+.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of",
+          "customers",
+          "total_current",
+          "total_days_1_30",
+          "total_days_31_60",
+          "total_days_61_plus",
+          "total",
+          "invoices"
+        ],
+        "type": "object"
+      },
+      "AuditEntry": {
+        "description": "Audit log entry.",
+        "properties": {
+          "action": {
+            "description": "Action.",
+            "type": "string"
+          },
+          "actor_user_id": {
+            "description": "Actor.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "description": "Time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "entity": {
+            "description": "Entity type.",
+            "type": "string"
+          },
+          "entity_id": {
+            "description": "Entity id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hash": {
+            "description": "Row hash.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Entry id.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payload": {
+            "description": "Payload."
+          },
+          "prev_hash": {
+            "description": "Previous hash.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "at",
+          "action",
+          "entity",
+          "payload",
+          "prev_hash",
+          "hash"
+        ],
+        "type": "object"
+      },
+      "AuthResponse": {
+        "description": "Session response.",
+        "properties": {
+          "access_expires_at": {
+            "description": "Access token expiry.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "access_token": {
+            "description": "Opaque access token (send as Bearer).",
+            "type": "string"
+          },
+          "businesses": {
+            "description": "Accessible businesses.",
+            "items": {
+              "$ref": "#/components/schemas/BusinessAccess"
+            },
+            "type": "array"
+          },
+          "refresh_expires_at": {
+            "description": "Refresh token expiry.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "refresh_token": {
+            "description": "Opaque refresh token (single use, rotates).",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User",
+            "description": "User profile."
+          }
+        },
+        "required": [
+          "access_token",
+          "access_expires_at",
+          "refresh_token",
+          "refresh_expires_at",
+          "user",
+          "businesses"
+        ],
+        "type": "object"
+      },
+      "Business": {
+        "description": "Business (tenant) with legal identity and settings.",
+        "properties": {
+          "address": {
+            "description": "Street address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allow_negative_stock": {
+            "description": "Allow negative stock.",
+            "type": "boolean"
+          },
+          "business_type": {
+            "description": "Business type preset.",
+            "type": "string"
+          },
+          "capital": {
+            "description": "Share capital text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cell_id": {
+            "description": "Cell identifier for future sharding.",
+            "type": "string"
+          },
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cnss": {
+            "description": "CNSS.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "default_tax_mode": {
+            "description": "Default tax mode (`ttc`, `ht`, `exempt`).",
+            "type": "string"
+          },
+          "demo_reset_on": {
+            "description": "Last demo reset date (Casablanca).",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE (15 digits).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Business id (tenant id).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "if_number": {
+            "description": "Identifiant fiscal.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoice_prefix": {
+            "description": "Invoice number prefix.",
+            "type": "string"
+          },
+          "is_demo": {
+            "description": "Demo tenant flag.",
+            "type": "boolean"
+          },
+          "legal_form": {
+            "description": "Legal form.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modules": {
+            "description": "Enabled modules.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Trade name.",
+            "type": "string"
+          },
+          "patente": {
+            "description": "Patente.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc": {
+            "description": "Registre de commerce.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_tribunal": {
+            "description": "Tribunal of the RC.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rib": {
+            "description": "Bank RIB.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject_to_tva": {
+            "description": "Subject to TVA.",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "subject_to_tva",
+          "business_type",
+          "modules",
+          "allow_negative_stock",
+          "default_tax_mode",
+          "invoice_prefix",
+          "is_demo",
+          "cell_id",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "BusinessAccess": {
+        "description": "Business plus the current user's role.",
+        "properties": {
+          "business": {
+            "$ref": "#/components/schemas/Business",
+            "description": "The business."
+          },
+          "has_pin": {
+            "description": "True when a cashier PIN is set for the user.",
+            "type": "boolean"
+          },
+          "role": {
+            "description": "Role of the user in this business.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business",
+          "role",
+          "has_pin"
+        ],
+        "type": "object"
+      },
+      "BusinessInput": {
+        "description": "Business create/update input.",
+        "properties": {
+          "address": {
+            "description": "Address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allow_negative_stock": {
+            "description": "Allow negative stock.",
+            "type": "boolean"
+          },
+          "business_type": {
+            "description": "Business type.",
+            "type": "string"
+          },
+          "capital": {
+            "description": "Capital text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cnss": {
+            "description": "CNSS.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default_tax_mode": {
+            "description": "Default tax mode.",
+            "type": "string"
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE (15 digits).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "if_number": {
+            "description": "IF.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoice_prefix": {
+            "description": "Invoice number prefix.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legal_form": {
+            "description": "Legal form.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modules": {
+            "description": "Enabled modules (optional override).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Trade name.",
+            "type": "string"
+          },
+          "patente": {
+            "description": "Patente.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc": {
+            "description": "RC.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc_tribunal": {
+            "description": "RC tribunal.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rib": {
+            "description": "RIB.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject_to_tva": {
+            "description": "Subject to TVA.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CashMovement": {
+        "description": "Cash in/out movement inside a session.",
+        "properties": {
+          "amount": {
+            "description": "Amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "description": "Time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Creator.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Movement id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind (`in`, `out`).",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session_id": {
+            "description": "Session id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "session_id",
+          "at",
+          "kind",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "CashMovementInput": {
+        "description": "Cash in/out input.",
+        "properties": {
+          "amount": {
+            "description": "Amount in centimes (positive).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "`in` or `out`.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "CashSession": {
+        "description": "Cash register session.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "closed_at": {
+            "description": "Closed at.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closed_by": {
+            "description": "Closed by user.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counted_cash": {
+            "description": "Counted cash.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "difference": {
+            "description": "Difference.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expected_cash": {
+            "description": "Expected cash.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Session id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opened_at": {
+            "description": "Opened at.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "opened_by": {
+            "description": "Opened by user.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "opening_float": {
+            "description": "Opening float.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "Status (`open`, `closed`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "opened_by",
+          "opened_at",
+          "opening_float",
+          "status"
+        ],
+        "type": "object"
+      },
+      "Category": {
+        "description": "Product category.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Category id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "French/primary name.",
+            "type": "string"
+          },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "name",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "CategoryInput": {
+        "description": "Category input.",
+        "properties": {
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CloseSessionInput": {
+        "description": "Close session input.",
+        "properties": {
+          "counted_cash": {
+            "description": "Counted cash in the drawer.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "counted_cash"
+        ],
+        "type": "object"
+      },
+      "CountInput": {
+        "description": "Inventory count input.",
+        "properties": {
+          "items": {
+            "description": "Counted items.",
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CountItem": {
+        "description": "Inventory count line.",
+        "properties": {
+          "counted_milli": {
+            "description": "Counted quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "counted_milli"
+        ],
+        "type": "object"
+      },
+      "CreditNoteInput": {
+        "description": "Credit note input.",
+        "properties": {
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Customer": {
+        "description": "Customer (client). `balance` is computed from unpaid invoices when requested.",
+        "properties": {
+          "address": {
+            "description": "Address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "balance": {
+            "description": "Outstanding balance in centimes (computed).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "credit_limit": {
+            "description": "Credit limit in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE (B2B).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "if_number": {
+            "description": "Identifiant fiscal.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "overdue": {
+            "description": "Overdue amount in centimes (computed).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc": {
+            "description": "Registre de commerce.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "name",
+          "credit_limit",
+          "balance",
+          "overdue",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "CustomerInput": {
+        "description": "Customer input.",
+        "properties": {
+          "address": {
+            "description": "Address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "credit_limit": {
+            "description": "Credit limit in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional id (client-generated UUIDv7 allowed for offline sync).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "if_number": {
+            "description": "IF.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc": {
+            "description": "RC.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DailyPoint": {
+        "description": "Daily sales series point.",
+        "properties": {
+          "day": {
+            "description": "Casablanca date (`YYYY-MM-DD`).",
+            "type": "string"
+          },
+          "net": {
+            "description": "Net total.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales_count": {
+            "description": "Number of sales.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Tax total.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Gross total.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "sales_count",
+          "total",
+          "net",
+          "tax"
+        ],
+        "type": "object"
+      },
+      "DeleteAccountInput": {
+        "description": "Delete the current account: revokes sessions and purges businesses where the user is the sole owner.",
+        "properties": {
+          "password": {
+            "description": "Current password (required unless demo).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Document": {
+        "description": "Issued or draft document.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "buyer": {
+            "description": "Buyer snapshot."
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Creator user id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "description": "Currency.",
+            "type": "string"
+          },
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doc_type": {
+            "description": "Type (`facture`, `avoir`, `devis`, ...).",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "Due date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Document id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "issued_at": {
+            "description": "Issue time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "description": "Number (null while draft).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid": {
+            "description": "Amount paid via allocations (computed).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "parent_id": {
+            "description": "Parent document id (credit note -> invoice).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment_terms": {
+            "description": "Payment terms.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seller": {
+            "description": "Seller snapshot."
+          },
+          "status": {
+            "description": "Status (`draft`, `issued`).",
+            "type": "string"
+          },
+          "tax_mode": {
+            "description": "Tax mode.",
+            "type": "string"
+          },
+          "total_gross": {
+            "description": "Total gross.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_net": {
+            "description": "Total net.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_tax": {
+            "description": "Total tax.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "doc_type",
+          "status",
+          "currency",
+          "tax_mode",
+          "seller",
+          "total_net",
+          "total_tax",
+          "total_gross",
+          "created_at",
+          "updated_at",
+          "paid"
+        ],
+        "type": "object"
+      },
+      "DocumentDetail": {
+        "description": "Document with lines and computed payment status.",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Document",
+            "description": "Document header."
+          },
+          "lines": {
+            "description": "Lines.",
+            "items": {
+              "$ref": "#/components/schemas/DocumentLine"
+            },
+            "type": "array"
+          },
+          "payment_status": {
+            "description": "Payment status (`unpaid`, `partial`, `paid`, or `open` for drafts).",
+            "type": "string"
+          },
+          "remaining": {
+            "description": "Remaining amount.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document",
+          "lines",
+          "payment_status",
+          "remaining"
+        ],
+        "type": "object"
+      },
+      "DocumentInput": {
+        "description": "Input to create or update a document.",
+        "properties": {
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doc_type": {
+            "description": "Document type.",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "Due date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional client-generated id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issue": {
+            "description": "Issue immediately after creation.",
+            "type": "boolean"
+          },
+          "lines": {
+            "description": "Lines.",
+            "items": {
+              "$ref": "#/components/schemas/DocumentLineInputDto"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment_terms": {
+            "description": "Payment terms.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_mode": {
+            "description": "Tax mode for lines without an override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "doc_type",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "DocumentLine": {
+        "description": "Document line.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "description": "Description.",
+            "type": "string"
+          },
+          "document_id": {
+            "description": "Document id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gross": {
+            "description": "Gross.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Line id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "net": {
+            "description": "Net.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "position": {
+            "description": "Position.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Tax.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax_bp": {
+            "description": "Tax basis points.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tax_mode": {
+            "description": "Tax mode.",
+            "type": "string"
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          },
+          "unit_price": {
+            "description": "Unit price.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_id",
+          "document_id",
+          "id",
+          "position",
+          "description",
+          "quantity_milli",
+          "unit_price",
+          "tax_rate_id",
+          "tax_bp",
+          "tax_mode",
+          "net",
+          "tax",
+          "gross"
+        ],
+        "type": "object"
+      },
+      "DocumentLineInputDto": {
+        "description": "Line input for a document.",
+        "properties": {
+          "description": {
+            "description": "Description override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional line id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_id": {
+            "description": "Product id (optional for free-text lines).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax_mode": {
+            "description": "Tax mode override (`ttc`, `ht`, `exempt`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_price": {
+            "description": "Unit price in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantity_milli",
+          "unit_price"
+        ],
+        "type": "object"
+      },
+      "Health": {
+        "description": "Health payload.",
+        "properties": {
+          "status": {
+            "description": "Service status.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Service version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "type": "object"
+      },
+      "ImportError": {
+        "description": "One import row error.",
+        "properties": {
+          "line": {
+            "description": "1-based CSV line.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "message": {
+            "description": "Message.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ImportSummary": {
+        "description": "Import summary.",
+        "properties": {
+          "errors": {
+            "description": "Row errors (line + message).",
+            "items": {
+              "$ref": "#/components/schemas/ImportError"
+            },
+            "type": "array"
+          },
+          "imported": {
+            "description": "Rows imported.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Rows skipped.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imported",
+          "skipped",
+          "errors"
+        ],
+        "type": "object"
+      },
+      "LoginInput": {
+        "description": "Login input.",
+        "properties": {
+          "email": {
+            "description": "Email.",
+            "type": "string"
+          },
+          "password": {
+            "description": "Password.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "MeResponse": {
+        "description": "Me response.",
+        "properties": {
+          "businesses": {
+            "description": "Accessible businesses.",
+            "items": {
+              "$ref": "#/components/schemas/BusinessAccess"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User",
+            "description": "User profile."
+          }
+        },
+        "required": [
+          "user",
+          "businesses"
+        ],
+        "type": "object"
+      },
+      "MemberView": {
+        "description": "Member view.",
+        "properties": {
+          "email": {
+            "description": "Email.",
+            "type": "string"
+          },
+          "has_pin": {
+            "description": "Has PIN.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "User id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "role": {
+            "description": "Role.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "role",
+          "has_pin"
+        ],
+        "type": "object"
+      },
+      "MethodSummary": {
+        "description": "Payment method total.",
+        "properties": {
+          "amount": {
+            "description": "Amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Number of tenders.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "method": {
+            "description": "Method.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "count",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "MethodTotal": {
+        "description": "Totals per payment method in a Z report.",
+        "properties": {
+          "amount": {
+            "description": "Total amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Number of sale tenders.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "method": {
+            "description": "Payment method.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "count",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "MovementInput": {
+        "description": "Movement input for adjustments/counts/purchases.",
+        "properties": {
+          "at": {
+            "description": "Optional explicit movement time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional id (offline sync).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "description": "Optional idempotency key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "Movement kind (`adjustment`, `count`, `purchase`, `opening`, ...).",
+            "type": "string"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity_milli": {
+            "description": "Signed quantity (thousandths).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_cost": {
+            "description": "Unit cost (centimes) for incoming movements.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity_milli"
+        ],
+        "type": "object"
+      },
+      "OpenSessionInput": {
+        "description": "Open session input.",
+        "properties": {
+          "opening_float": {
+            "description": "Opening float in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Payment": {
+        "description": "Customer payment.",
+        "properties": {
+          "amount": {
+            "description": "Amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "description": "Time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Creator.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "description": "Payment id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "description": "Method.",
+            "type": "string"
+          },
+          "note": {
+            "description": "Note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "customer_id",
+          "amount",
+          "method",
+          "at"
+        ],
+        "type": "object"
+      },
+      "PaymentAllocation": {
+        "description": "Allocation of a payment to an invoice.",
+        "properties": {
+          "amount": {
+            "description": "Amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "document_id": {
+            "description": "Document id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "payment_id": {
+            "description": "Payment id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "payment_id",
+          "document_id",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "PaymentInput": {
+        "description": "Payment input.",
+        "properties": {
+          "amount": {
+            "description": "Amount in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "description": "Explicit time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "description": "Optional client id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "description": "Idempotency key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "description": "Method.",
+            "type": "string"
+          },
+          "note": {
+            "description": "Note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Reference (cheque number...).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "customer_id",
+          "amount",
+          "method"
+        ],
+        "type": "object"
+      },
+      "PaymentResult": {
+        "description": "Payment result with allocations.",
+        "properties": {
+          "allocations": {
+            "description": "FIFO allocations.",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocation"
+            },
+            "type": "array"
+          },
+          "customer_balance": {
+            "description": "Customer balance after the payment.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/Payment",
+            "description": "Payment row."
+          }
+        },
+        "required": [
+          "payment",
+          "allocations",
+          "customer_balance"
+        ],
+        "type": "object"
+      },
+      "PinInput": {
+        "description": "PIN input.",
+        "properties": {
+          "pin": {
+            "description": "Numeric PIN (4 to 8 digits).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "type": "object"
+      },
+      "PinResult": {
+        "description": "PIN verification result.",
+        "properties": {
+          "ok": {
+            "description": "True when the PIN matched.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "description": "RFC 9457 problem document schema.",
+        "properties": {
+          "code": {
+            "description": "Machine-readable code.",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Human-readable detail.",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": {
+            "description": "Short title.",
+            "type": "string"
+          },
+          "type": {
+            "description": "Problem type URI.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "Product": {
+        "description": "Product.",
+        "properties": {
+          "active": {
+            "description": "Active flag.",
+            "type": "boolean"
+          },
+          "barcodes": {
+            "description": "Barcodes (EAN-13, EAN-8, Code128, QR content).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "category_id": {
+            "description": "Category id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiry_date": {
+            "description": "Optional expiry date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "min_stock_milli": {
+            "description": "Low-stock threshold in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchase_price": {
+            "description": "Purchase price (centimes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reorder_qty_milli": {
+            "description": "Reorder quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sell_price": {
+            "description": "Sell price (centimes, TTC).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sku": {
+            "description": "SKU.",
+            "type": "string"
+          },
+          "supplier_id": {
+            "description": "Supplier id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit (`piece`, `kg`, `litre`, `pack`).",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "name",
+          "sku",
+          "barcodes",
+          "unit",
+          "purchase_price",
+          "sell_price",
+          "tax_rate_id",
+          "min_stock_milli",
+          "reorder_qty_milli",
+          "active",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ProductInput": {
+        "description": "Product input (create or update).",
+        "properties": {
+          "active": {
+            "description": "Active flag.",
+            "type": "boolean"
+          },
+          "barcodes": {
+            "description": "Barcodes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "category_id": {
+            "description": "Category id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiry_date": {
+            "description": "Expiry date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional id (client-generated UUIDv7 allowed for offline sync).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "min_stock_milli": {
+            "description": "Minimum stock (thousandths).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchase_price": {
+            "description": "Purchase price (centimes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reorder_qty_milli": {
+            "description": "Reorder quantity (thousandths).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sell_price": {
+            "description": "Sell price (centimes, TTC).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sku": {
+            "description": "SKU.",
+            "type": "string"
+          },
+          "stock_milli": {
+            "description": "Opening stock when creating (thousandths).",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "supplier_id": {
+            "description": "Supplier id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit (`piece`, `kg`, `litre`, `pack`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "RefreshInput": {
+        "description": "Refresh input.",
+        "properties": {
+          "refresh_token": {
+            "description": "Refresh token.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "type": "object"
+      },
+      "RegisterInput": {
+        "description": "Registration input.",
+        "properties": {
+          "business_name": {
+            "description": "Business name.",
+            "type": "string"
+          },
+          "business_type": {
+            "description": "Business type preset.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "Email.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Full name.",
+            "type": "string"
+          },
+          "password": {
+            "description": "Password (min 10 characters).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "name",
+          "business_name"
+        ],
+        "type": "object"
+      },
+      "Sale": {
+        "description": "Sale header.",
+        "properties": {
+          "at": {
+            "description": "Sale time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "cash_session_id": {
+            "description": "Cash session id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_due": {
+            "description": "Change due in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by": {
+            "description": "Cashier user id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "description": "Note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid": {
+            "description": "Paid in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payment_method": {
+            "description": "Payment method summary.",
+            "type": "string"
+          },
+          "ref_": {
+            "description": "Human reference (`V-1042`).",
+            "type": "string"
+          },
+          "subtotal": {
+            "description": "Subtotal (HT) in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Tax in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total (TTC) in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "ref_",
+          "at",
+          "payment_method",
+          "subtotal",
+          "tax",
+          "total",
+          "paid",
+          "change_due"
+        ],
+        "type": "object"
+      },
+      "SaleDetail": {
+        "description": "Sale with lines, payments and optional invoice reference.",
+        "properties": {
+          "invoice_id": {
+            "description": "Linked invoice id when one was issued.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoice_number": {
+            "description": "Linked invoice number.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "description": "Lines.",
+            "items": {
+              "$ref": "#/components/schemas/SaleLine"
+            },
+            "type": "array"
+          },
+          "payments": {
+            "description": "Tender lines.",
+            "items": {
+              "$ref": "#/components/schemas/SalePayment"
+            },
+            "type": "array"
+          },
+          "sale": {
+            "$ref": "#/components/schemas/Sale",
+            "description": "Sale header."
+          }
+        },
+        "required": [
+          "sale",
+          "lines",
+          "payments"
+        ],
+        "type": "object"
+      },
+      "SaleInput": {
+        "description": "Sale creation input (used by REST and sync push).",
+        "properties": {
+          "at": {
+            "description": "Optional explicit sale time (offline).",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "create_invoice": {
+            "description": "Force issuing an invoice even when fully paid.",
+            "type": "boolean"
+          },
+          "customer_id": {
+            "description": "Customer id (required for credit and invoices).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_days": {
+            "description": "Due date offset in days for the invoice (default 30).",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Optional client-generated id (offline sync).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "description": "Idempotency key (also accepted from the Idempotency-Key header).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "description": "Lines.",
+            "items": {
+              "$ref": "#/components/schemas/SaleLineInput"
+            },
+            "type": "array"
+          },
+          "note": {
+            "description": "Note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payments": {
+            "description": "Payments tendered (empty = credit sale for the customer).",
+            "items": {
+              "$ref": "#/components/schemas/SalePaymentInput"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "type": "object"
+      },
+      "SaleLine": {
+        "description": "Sale line.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gross": {
+            "description": "Gross amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Line id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Product name snapshot.",
+            "type": "string"
+          },
+          "net": {
+            "description": "Net amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "tax": {
+            "description": "Tax amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax_bp": {
+            "description": "Tax basis points.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tax_mode": {
+            "description": "Tax mode.",
+            "type": "string"
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          },
+          "unit_price": {
+            "description": "Unit price.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_id",
+          "sale_id",
+          "id",
+          "name",
+          "quantity_milli",
+          "unit_price",
+          "tax_rate_id",
+          "tax_bp",
+          "tax_mode",
+          "net",
+          "tax",
+          "gross"
+        ],
+        "type": "object"
+      },
+      "SaleLineInput": {
+        "description": "Sale line input.",
+        "properties": {
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unit_price": {
+            "description": "Optional unit price override (centimes).",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity_milli"
+        ],
+        "type": "object"
+      },
+      "SalePayment": {
+        "description": "Payment made against a sale (tender breakdown).",
+        "properties": {
+          "amount": {
+            "description": "Amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "description": "Payment line id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "description": "Method.",
+            "type": "string"
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "sale_id",
+          "id",
+          "method",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "SalePaymentInput": {
+        "description": "Tender input (one entry per payment method used).",
+        "properties": {
+          "amount": {
+            "description": "Amount tendered.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "method": {
+            "description": "Method.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "SaleTicket": {
+        "description": "Rows for the POS ticket print payload (seller identity + payload).",
+        "properties": {
+          "invoice": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DocumentDetail",
+                "description": "Invoice detail when issued."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale": {
+            "$ref": "#/components/schemas/SaleDetail",
+            "description": "Sale detail."
+          },
+          "seller": {
+            "description": "Seller identity snapshot for printing.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "sale",
+          "seller"
+        ],
+        "type": "object"
+      },
+      "StockLevel": {
+        "description": "Stock position joined with product data.",
+        "properties": {
+          "active": {
+            "description": "Active flag.",
+            "type": "boolean"
+          },
+          "average_cost": {
+            "description": "Weighted average cost (CMUP) in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "barcodes": {
+            "description": "Barcodes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "category_id": {
+            "description": "Category id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "low_stock": {
+            "description": "Low stock flag.",
+            "type": "boolean"
+          },
+          "min_stock_milli": {
+            "description": "Minimum stock (thousandths).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "negative": {
+            "description": "Negative stock.",
+            "type": "boolean"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "purchase_price": {
+            "description": "Purchase price (centimes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reorder_qty_milli": {
+            "description": "Reorder quantity (thousandths).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sell_price": {
+            "description": "Sell price (centimes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sku": {
+            "description": "SKU.",
+            "type": "string"
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Value in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "sku",
+          "unit",
+          "sell_price",
+          "purchase_price",
+          "tax_rate_id",
+          "barcodes",
+          "min_stock_milli",
+          "reorder_qty_milli",
+          "active",
+          "quantity_milli",
+          "average_cost",
+          "value",
+          "negative",
+          "low_stock"
+        ],
+        "type": "object"
+      },
+      "StockMovementRow": {
+        "description": "Stock movement row.",
+        "properties": {
+          "at": {
+            "description": "Event time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Movement id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "Idempotency key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "Kind.",
+            "type": "string"
+          },
+          "product_id": {
+            "description": "Product id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity_milli": {
+            "description": "Signed quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_cost": {
+            "description": "Unit cost (centimes).",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "product_id",
+          "at",
+          "kind",
+          "quantity_milli",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "SummaryReport": {
+        "description": "Period summary report.",
+        "properties": {
+          "by_method": {
+            "description": "Totals by payment method.",
+            "items": {
+              "$ref": "#/components/schemas/MethodSummary"
+            },
+            "type": "array"
+          },
+          "daily": {
+            "description": "Daily series.",
+            "items": {
+              "$ref": "#/components/schemas/DailyPoint"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "Start of period.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "sales_count": {
+            "description": "Number of sales.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "description": "End of period (exclusive).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "top_products": {
+            "description": "Top products.",
+            "items": {
+              "$ref": "#/components/schemas/TopProduct"
+            },
+            "type": "array"
+          },
+          "total_gross": {
+            "description": "Total gross (TTC).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_net": {
+            "description": "Total net (HT).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_paid": {
+            "description": "Total paid.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_tax": {
+            "description": "Total tax.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "sales_count",
+          "total_net",
+          "total_tax",
+          "total_gross",
+          "total_paid",
+          "daily",
+          "by_method",
+          "top_products"
+        ],
+        "type": "object"
+      },
+      "Supplier": {
+        "description": "Supplier.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Supplier id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "name",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "SupplierInput": {
+        "description": "Supplier input.",
+        "properties": {
+          "city": {
+            "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "Email.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ice": {
+            "description": "ICE.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "SyncChange": {
+        "description": "Sync change feed entry.",
+        "properties": {
+          "at": {
+            "description": "Time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "entity": {
+            "description": "Entity type.",
+            "type": "string"
+          },
+          "entity_id": {
+            "description": "Entity id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "op": {
+            "description": "Operation (`upsert`, `delete`, `create`).",
+            "type": "string"
+          },
+          "payload": {
+            "description": "Payload."
+          },
+          "seq": {
+            "description": "Cursor sequence.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_id",
+          "seq",
+          "at",
+          "entity",
+          "op",
+          "payload"
+        ],
+        "type": "object"
+      },
+      "SyncCommand": {
+        "description": "One queued client command.",
+        "properties": {
+          "command_type": {
+            "description": "Command type (`sale.create`, `product.upsert`, `customer.upsert`, `stock.adjustment`, `payment.create`).",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Client creation time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Client-generated command id (also used as idempotency key).",
+            "type": "string"
+          },
+          "payload": {
+            "description": "Command payload."
+          }
+        },
+        "required": [
+          "id",
+          "command_type",
+          "payload"
+        ],
+        "type": "object"
+      },
+      "SyncCommandResult": {
+        "description": "Per-command outcome.",
+        "oneOf": [
+          {
+            "description": "Command applied.",
+            "properties": {
+              "id": {
+                "description": "Command id.",
+                "type": "string"
+              },
+              "result": {
+                "description": "Result payload."
+              },
+              "status": {
+                "enum": [
+                  "applied"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "result",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Command was already applied earlier (replay).",
+            "properties": {
+              "id": {
+                "description": "Command id.",
+                "type": "string"
+              },
+              "result": {
+                "description": "Stored result payload."
+              },
+              "status": {
+                "enum": [
+                  "duplicate"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "result",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Command rejected.",
+            "properties": {
+              "code": {
+                "description": "Error code.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Command id.",
+                "type": "string"
+              },
+              "message": {
+                "description": "Human message.",
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "rejected"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "message",
+              "status"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SyncPullResponse": {
+        "description": "Pull response.",
+        "properties": {
+          "changes": {
+            "description": "Ordered changes.",
+            "items": {
+              "$ref": "#/components/schemas/SyncChange"
+            },
+            "type": "array"
+          },
+          "cursor": {
+            "description": "Next cursor (0 when no changes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "server_time": {
+            "description": "Server time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cursor",
+          "changes",
+          "server_time"
+        ],
+        "type": "object"
+      },
+      "SyncPushInput": {
+        "description": "Sync push request.",
+        "properties": {
+          "commands": {
+            "description": "Commands (max 100 per batch, enforced by the API).",
+            "items": {
+              "$ref": "#/components/schemas/SyncCommand"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "commands"
+        ],
+        "type": "object"
+      },
+      "SyncPushResponse": {
+        "description": "Sync push response.",
+        "properties": {
+          "results": {
+            "description": "Per-command results in input order.",
+            "items": {
+              "$ref": "#/components/schemas/SyncCommandResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "TaxRateInput": {
+        "description": "Tax rate input.",
+        "properties": {
+          "effective_from": {
+            "description": "Inclusive start date.",
+            "format": "date",
+            "type": "string"
+          },
+          "effective_to": {
+            "description": "Exclusive end date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exempt": {
+            "description": "Exempt flag.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Rate id.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Label.",
+            "type": "string"
+          },
+          "rate_bp": {
+            "description": "Basis points.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "rate_bp",
+          "effective_from"
+        ],
+        "type": "object"
+      },
+      "TaxRateRow": {
+        "description": "Tax rate row.",
+        "properties": {
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "effective_from": {
+            "description": "Inclusive start date.",
+            "format": "date",
+            "type": "string"
+          },
+          "effective_to": {
+            "description": "Exclusive end date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exempt": {
+            "description": "Exempt flag.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Rate id (e.g. `tva20`).",
+            "type": "string"
+          },
+          "label": {
+            "description": "Label.",
+            "type": "string"
+          },
+          "rate_bp": {
+            "description": "Rate in basis points.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "effective_from",
+          "label",
+          "rate_bp",
+          "exempt"
+        ],
+        "type": "object"
+      },
+      "TopProduct": {
+        "description": "Top product row.",
+        "properties": {
+          "margin": {
+            "description": "Estimated margin (net - purchase cost of quantity).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Product name.",
+            "type": "string"
+          },
+          "quantity_milli": {
+            "description": "Quantity in thousandths.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "revenue_gross": {
+            "description": "Gross revenue.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "revenue_net": {
+            "description": "Net revenue.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "quantity_milli",
+          "revenue_gross",
+          "revenue_net",
+          "margin"
+        ],
+        "type": "object"
+      },
+      "TvaLine": {
+        "description": "TVA line per rate.",
+        "properties": {
+          "gross": {
+            "description": "Gross amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "line_count": {
+            "description": "Number of sale lines.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "net": {
+            "description": "Net amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Tax amount.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax_bp": {
+            "description": "Effective rate in basis points.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tax_rate_id": {
+            "description": "Tax rate id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tax_bp",
+          "tax_rate_id",
+          "net",
+          "tax",
+          "gross",
+          "line_count"
+        ],
+        "type": "object"
+      },
+      "TvaReport": {
+        "description": "TVA report.",
+        "properties": {
+          "from": {
+            "description": "Start of period.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "lines": {
+            "description": "Lines per rate.",
+            "items": {
+              "$ref": "#/components/schemas/TvaLine"
+            },
+            "type": "array"
+          },
+          "to": {
+            "description": "End of period (exclusive).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "total_gross": {
+            "description": "Total gross.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_net": {
+            "description": "Total net.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_tax": {
+            "description": "Total tax.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "lines",
+          "total_net",
+          "total_tax",
+          "total_gross"
+        ],
+        "type": "object"
+      },
+      "UnpaidInvoice": {
+        "description": "List unpaid issued invoices with customer names and bucket info (ageing).",
+        "properties": {
+          "customer_id": {
+            "description": "Customer id.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_name": {
+            "description": "Customer name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days_overdue": {
+            "description": "Days overdue (negative = not yet due).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "document_id": {
+            "description": "Document id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "Due date.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "description": "Number.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid": {
+            "description": "Paid.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "remaining": {
+            "description": "Remaining.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_gross": {
+            "description": "Total.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "total_gross",
+          "paid",
+          "remaining",
+          "days_overdue"
+        ],
+        "type": "object"
+      },
+      "User": {
+        "description": "User profile (never includes the password hash).",
+        "properties": {
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "description": "Email address.",
+            "type": "string"
+          },
+          "id": {
+            "description": "User id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "ValuationReport": {
+        "description": "Stock valuation report.",
+        "properties": {
+          "items": {
+            "description": "Stock levels with CMUP.",
+            "items": {
+              "$ref": "#/components/schemas/StockLevel"
+            },
+            "type": "array"
+          },
+          "low_stock_count": {
+            "description": "Number of low-stock products.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "negative_count": {
+            "description": "Number of negative-stock products.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product_count": {
+            "description": "Number of products.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_value": {
+            "description": "Total quantity value in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_value",
+          "product_count",
+          "low_stock_count",
+          "negative_count"
+        ],
+        "type": "object"
+      },
+      "ZReport": {
+        "description": "Z report for a cash session.",
+        "properties": {
+          "by_method": {
+            "description": "Totals by payment method.",
+            "items": {
+              "$ref": "#/components/schemas/MethodTotal"
+            },
+            "type": "array"
+          },
+          "cash_in": {
+            "description": "Total cash in.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cash_movements": {
+            "description": "Cash in/out movements.",
+            "items": {
+              "$ref": "#/components/schemas/CashMovement"
+            },
+            "type": "array"
+          },
+          "cash_out": {
+            "description": "Total cash out.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cash_sales": {
+            "description": "Cash from sales.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "difference": {
+            "description": "Difference (counted - expected) when closed.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expected_cash": {
+            "description": "Expected cash in drawer.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales_count": {
+            "description": "Number of sales in the session.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales_net": {
+            "description": "Total net (HT).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales_tax": {
+            "description": "Total TVA.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales_total": {
+            "description": "Total sales (TTC).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CashSession",
+            "description": "Session row."
+          }
+        },
+        "required": [
+          "session",
+          "sales_count",
+          "sales_total",
+          "sales_net",
+          "sales_tax",
+          "by_method",
+          "cash_movements",
+          "cash_in",
+          "cash_out",
+          "cash_sales",
+          "expected_cash"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer_auth": {
+        "bearerFormat": "opaque",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Stock, sales and invoicing API for Moroccan shops.",
+    "license": {
+      "identifier": "UNLICENSED",
+      "name": "UNLICENSED"
+    },
+    "title": "managie.ma API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness probe.",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness probe (checks PostgreSQL).",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/v1/account": {
+      "delete": {
+        "operationId": "delete_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete the current account.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "audit_log",
+        "parameters": [
+          {
+            "description": "Max rows (1-500)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List audit log entries (newest first).",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/auth/demo": {
+      "post": {
+        "operationId": "demo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open the isolated demo tenant (reset daily at Casablanca midnight).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Login with email and password.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Logout (revokes the current session).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Current user and businesses.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/pin": {
+      "delete": {
+        "operationId": "clear_pin",
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Remove the cashier PIN.",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "operationId": "set_pin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Set or replace the cashier PIN for the current user in this business.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/pin/verify": {
+      "post": {
+        "operationId": "verify_pin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Verify the cashier PIN with progressive lockout (5 failures -> 15 minutes).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rotate a refresh token (reuse revokes the session family).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a new owner and their first business.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/businesses": {
+      "get": {
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BusinessAccess"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List businesses for the current user.",
+        "tags": [
+          "businesses"
+        ]
+      },
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Business"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a new business owned by the current user.",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/v1/businesses/current": {
+      "get": {
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Business"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get the selected business.",
+        "tags": [
+          "businesses"
+        ]
+      },
+      "patch": {
+        "operationId": "update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Business"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Update the selected business (identity, TVA, numbering, stock policy, modules).",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/v1/cash/movements": {
+      "post": {
+        "operationId": "add_cash_movement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashMovementInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashMovement"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Add a cash in/out movement.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/cash/session": {
+      "get": {
+        "operationId": "current_session",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CashSession"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Current open cash session.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/cash/sessions": {
+      "get": {
+        "operationId": "list_sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CashSession"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List cash sessions.",
+        "tags": [
+          "cash"
+        ]
+      },
+      "post": {
+        "operationId": "open_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSessionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Open a cash session.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/cash/sessions/close": {
+      "post": {
+        "operationId": "close_current_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSessionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Close the current open cash session.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/cash/sessions/{id}/close": {
+      "post": {
+        "operationId": "close_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSessionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Close the open cash session (or a given one) and return the Z report.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/cash/sessions/{id}/zreport": {
+      "get": {
+        "operationId": "z_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Z report for a session.",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/v1/categories": {
+      "get": {
+        "operationId": "list_categories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List categories.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "create_category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a category.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/categories/{id}": {
+      "delete": {
+        "operationId": "delete_category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete a category.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "update_category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Update a category.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/customers": {
+      "get": {
+        "operationId": "list_customers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Customer"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List customers with balances.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "upsert_customer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create or update a customer (upsert when id is provided).",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/customers/{id}": {
+      "delete": {
+        "operationId": "delete_customer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete a customer (only when they have no documents).",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "get": {
+        "operationId": "get_customer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get one customer.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/documents": {
+      "get": {
+        "operationId": "list_documents",
+        "parameters": [
+          {
+            "description": "facture, avoir, devis, ...",
+            "in": "query",
+            "name": "doc_type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "draft or issued",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Customer filter",
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max rows",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Document"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List documents.",
+        "tags": [
+          "documents"
+        ]
+      },
+      "post": {
+        "operationId": "create_document",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a document (draft by default; `issue: true` issues immediately with gapless numbering).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{id}": {
+      "delete": {
+        "operationId": "delete_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete a draft document.",
+        "tags": [
+          "documents"
+        ]
+      },
+      "get": {
+        "operationId": "get_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get a document with lines and payment status.",
+        "tags": [
+          "documents"
+        ]
+      },
+      "patch": {
+        "operationId": "update_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Update a draft document (issued documents are immutable).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{id}/credit-note": {
+      "post": {
+        "operationId": "credit_note",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditNoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create an issued credit note (avoir) from an issued invoice.",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{id}/export.json": {
+      "get": {
+        "operationId": "document_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Structured JSON export of a document (for e-invoicing readiness and archiving).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{id}/issue": {
+      "post": {
+        "operationId": "issue_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Issue a draft document (assigns a gapless number in the same transaction).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{id}/pdf": {
+      "get": {
+        "operationId": "document_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Render a document as PDF (Latin text; Arabic shaping pending).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/members": {
+      "get": {
+        "operationId": "members",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberView"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List members of the selected business.",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/v1/payments": {
+      "get": {
+        "operationId": "list_payments",
+        "parameters": [
+          {
+            "description": "Filter by customer",
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max rows",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Payment"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List payments.",
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "operationId": "create_payment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Record a customer payment (FIFO allocation to issued invoices).",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "operationId": "list_products",
+        "parameters": [
+          {
+            "description": "Search name, SKU, barcode",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category filter",
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include disabled products",
+            "in": "query",
+            "name": "include_inactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Product"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List products.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "create_product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a product.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/products/barcode/{code}": {
+      "get": {
+        "operationId": "get_product_by_barcode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Look up a product by barcode.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/products/export.csv": {
+      "get": {
+        "operationId": "export_products",
+        "responses": {
+          "200": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Export products as CSV (formula-injection safe).",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/products/import": {
+      "post": {
+        "operationId": "import_products",
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Import products from CSV. Header row required. Values: prices in DH, quantities in units.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/products/{id}": {
+      "delete": {
+        "operationId": "delete_product",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Deactivate a product.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "get": {
+        "operationId": "get_product",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get one product.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "update_product",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Update a product.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/reports/ageing": {
+      "get": {
+        "operationId": "ageing",
+        "parameters": [
+          {
+            "description": "YYYY-MM-DD (default today Casablanca)",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeingReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Ageing of customer invoices.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/export.csv": {
+      "get": {
+        "operationId": "export_csv",
+        "parameters": [
+          {
+            "description": "sales, tva, ageing, stock",
+            "in": "query",
+            "name": "type",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 start",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "CSV export for accountants (`type` = sales, tva, ageing, stock). Formula-injection safe.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/export.json": {
+      "get": {
+        "operationId": "export_json",
+        "parameters": [
+          {
+            "description": "RFC 3339 start",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Combined structured export (JSON): summary, TVA, ageing, valuation.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/summary": {
+      "get": {
+        "operationId": "summary",
+        "parameters": [
+          {
+            "description": "RFC 3339 start (default: start of today Casablanca)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Period summary (sales, daily series, payment methods, top products, margin).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/tva": {
+      "get": {
+        "operationId": "tva",
+        "parameters": [
+          {
+            "description": "RFC 3339 start",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TvaReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "TVA by rate.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/valuation": {
+      "get": {
+        "operationId": "valuation",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuationReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Stock valuation (CMUP).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/sales": {
+      "get": {
+        "operationId": "list_sales",
+        "parameters": [
+          {
+            "description": "RFC 3339 start",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max rows",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SaleDetail"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List sales.",
+        "tags": [
+          "sales"
+        ]
+      },
+      "post": {
+        "operationId": "create_sale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a sale at the POS (split payments, credit, automatic invoice).",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/sales/{id}": {
+      "get": {
+        "operationId": "get_sale",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get one sale with lines, payments and invoice link.",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/sales/{id}/ticket": {
+      "get": {
+        "operationId": "get_ticket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleTicket"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Ticket payload for printing / sharing a sale.",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/stock": {
+      "get": {
+        "operationId": "list_stock",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockLevel"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Current stock levels (ledger-derived, CMUP).",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/v1/stock/alerts": {
+      "get": {
+        "operationId": "stock_alerts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockLevel"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Low-stock alerts.",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/v1/stock/counts": {
+      "post": {
+        "operationId": "create_count",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockMovementRow"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Record an inventory count: posts one `count` movement per product with a delta.",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/v1/stock/movements": {
+      "get": {
+        "operationId": "list_movements",
+        "parameters": [
+          {
+            "description": "Filter by product",
+            "in": "query",
+            "name": "product_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max rows",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockMovementRow"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List stock movements (newest first).",
+        "tags": [
+          "stock"
+        ]
+      },
+      "post": {
+        "operationId": "create_movement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMovementRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Record a stock movement (adjustment, purchase receipt, etc.).",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/v1/stock/valuation": {
+      "get": {
+        "operationId": "valuation",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuationReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Stock valuation report (CMUP).",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/v1/suppliers": {
+      "get": {
+        "operationId": "list_suppliers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Supplier"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List suppliers.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "create_supplier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supplier"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create a supplier.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/suppliers/{id}": {
+      "delete": {
+        "operationId": "delete_supplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete a supplier.",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "update_supplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supplier"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Update a supplier.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/sync/pull": {
+      "get": {
+        "operationId": "pull",
+        "parameters": [
+          {
+            "description": "Last seen cursor (default 0)",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Max changes (default 200)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPullResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Pull tenant changes after a cursor (ordered per tenant).",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/push": {
+      "post": {
+        "operationId": "push",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPushInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPushResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Push queued client commands (idempotent, versioned). Each command runs in its own transaction.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/tax-rates": {
+      "get": {
+        "operationId": "list_tax_rates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaxRateRow"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List tax rates.",
+        "tags": [
+          "businesses"
+        ]
+      },
+      "post": {
+        "operationId": "upsert_tax_rate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRateRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create or update a tax rate version (validated with the domain rules).",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/v1/tax-rates/{id}": {
+      "delete": {
+        "operationId": "delete_tax_rate",
+        "parameters": [
+          {
+            "description": "Rate id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "YYYY-MM-DD",
+            "in": "query",
+            "name": "effective_from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Delete a tax rate version.",
+        "tags": [
+          "businesses"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Health, metrics, metadata",
+      "name": "meta"
+    }
+  ]
+}
