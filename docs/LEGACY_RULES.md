@@ -1,30 +1,99 @@
-# Legacy rules extracted from managie.ma (archive)
+# Business rules mined from legacy and the previous TS rewrite
 
-Legacy source is deleted from `main` and preserved at annotated tag `legacy-archive` (`2b9296f`) and in `/home/medrinnn/Projects/managiema-backup-20261216.bundle`. The rules below come from `docs/rewrite/AUDIT.md`, `docs/rewrite/FEATURE_PARITY.md` and the archived `legacy/` files.
+Sources: `docs/rewrite/AUDIT.md`, `docs/rewrite/FEATURE_PARITY.md`, legacy tag `legacy-archive`, previous `packages/domain`, `packages/fixtures`, `docs/adr/009-012`. Every rule below must survive in the Rust `domain` crate, API, or be consciously dropped with a reason.
+
+## Money and rounding
+
+- Currency MAD. UI and fixtures use integer **centimes**; never floats. Rust: `Centimes(i64)` newtype, `QuantityMilli(i64)` (1000 = one unit, 3500 = 3.5 kg).
+- Parsing user input: `"12 363,50"`, `"12363.5"` → 1236350 centimes; max 12 integer digits; 0–2 decimals; negative allowed; non-matching input is an error (`invalid_amount`, `out_of_range`).
+- Rounding: nearest integer, half away from zero (`divideRoundHalfUp`). Used for line amounts (unitPrice × qtyMilli / 1000), TTC→HT extraction, tax amount (HT × bps / 10000), CMUP average, stock value (qty × avg / 1000).
+- Formatting (one formatter all apps):
+  - fr: `12 363,00 DH`
+  - en: `MAD 12,363.00`
+  - ar: `12 363,00 د.م.` with Western digits (space thousands, comma decimals)
+  - Negative: leading `-`.
+
+## TVA (tax)
+
+- Rates are **data**: `{id, label, rate_basis_points (0..=10000), effective_from (YYYY-MM-DD inclusive), effective_to (optional, exclusive), exempt}`. Default dataset: tva20 2000, tva14 1400, tva10 1000, tva7 700, exempt 0 (all from 2000-01-01).
+- Resolve by id + document date: `effective_from <= date < effective_to`.
+- Modes: `ttc` (retail, price includes tax), `ht` (B2B, tax added), `exempt` (no tax, printed mention).
+- Line math:
+  - `lineAmount = round(unitPrice * qtyMilli / 1000)` (gross when TTC, net when HT).
+  - exempt or rate 0 → net = gross = lineAmount, tax = 0, effective rate 0.
+  - TTC: `net = round(gross * 10000 / (10000 + bps))`; `tax = gross − net`; `gross = lineAmount`.
+  - HT: `tax = round(net * bps / 10000)`; `gross = net + tax`.
+- Document totals: per-rate buckets for net and tax; total_net, total_tax, total_gross = sums of line values. Grouping key = effective rate bps.
+
+## Stock ledger (append-only)
+
+- Stock = sum of signed movements; product stock columns are never trusted. Kinds: opening, purchase, sale (−), return_in, return_out, adjustment, count, transfer_in, transfer_out.
+- Dedupe by movement id, then by idempotency key (first occurrence wins). Sort by (at, id).
+- Incoming kinds (opening, purchase, return_in, transfer_in) with qty > 0 update CMUP:
+  - If incoming qty <= 0 → qty changes, avg unchanged.
+  - If current qty <= 0 → avg becomes incoming unit cost.
+  - Else `avg = round((curQty*curAvg + inQty*inCost) / (curQty + inQty))`.
+  - If incoming movement has no unit cost → use current avg.
+- Outgoing movements change qty only. Negative stock allowed by default (setting); if disallowed, a movement that would make stock < 0 is rejected.
+- Stock value = `round(qty * avg / 1000)`. Total value = sum.
+- Low stock when stock < min stock; reorder quantity stored per product.
+
+## Documents and numbering
+
+- Types: devis, commande, bl, facture, avoir, ticket. Prefixes: DV, BC, BL, FA, AV, TK (configurable per business).
+- Number format `PREFIX-YYYY-NNNN` (4+ digits, up to 8 digits). Prefix regex `^[A-Z][A-Z0-9]{0,9}$`; year 2000–9999.
+- Gapless sequence per business + type + year, reset each Casablanca year. In the Rust API the counter is a locked row updated in the same transaction as the document insert (never Postgres sequences).
+- Issued documents (facture/avoir) are immutable once issued — enforced in DB (trigger) and API; corrections are new avoir documents.
+- Invoice template validation: seller name required; seller ICE (15 digits, spaces/dashes stripped) required format when subject to TVA and present; at least one line; no zero-quantity line; no negative unit price.
+- Payment status: paid <= 0 → unpaid; paid >= total → paid; else partial. Remaining = max(total − paid, 0).
+
+## Payments and credit (ardoise)
+
+- Methods: cash, card, cheque, transfer, bill_of_exchange, mobile_wallet, credit.
+- Credit sale requires a customer and creates a facture.
+- Payment allocation FIFO by (due_date, issued_at, id); allocation cannot exceed remaining; overflow returned as unallocated.
+- Customer balance = sum of invoice remainders. Credit available = max(limit − balance, 0).
+- Overdue: remaining > 0 and due_date < as-of date (Africa/Casablanca).
+
+## Cash register
+
+- Cash session: opening float, cash sales, cash in/out, expected cash at closing, counted cash, difference; closing produces a Z report (totals by payment method, cash movements, sales count).
+
+## Legal identity and documents
+
+- Business identity fields: name, legal_form, capital, address, city, ice (15 digits), if_number, rc, rc_tribunal, patente, cnss, rib, phone, email, subject_to_tva.
+- Buyer: name, ice, if, rc, address, phone, email.
+- Document shows HT, TVA by rate, TTC, amount in words (FR + AR), payment terms, due date, mandatory mentions (flagged for accountant).
+- Amount in words: French (dirham/centimes, `et un`, `quatre-vingts`, `mille` invariable) and Arabic (Modern Standard Arabic, dual/plural rules). Exact algorithm preserved from TS `words.ts` and ported to Rust with identical output vectors.
+
+## Identifiers and CSV
+
+- ICE: strip spaces and dashes; must be exactly 15 digits.
+- Moroccan phone → E.164 `+212[5-7]XXXXXXXX`; display `06 12 34 56 78`.
+- CSV export: neutralize cells whose trimmed value starts with `= + - @ \t \r` by prefixing `'`; quote cells containing `, " CR LF`; rows joined with CRLF.
+
+## Time
+
+- Business timezone `Africa/Casablanca`; store UTC; display dates `dd/MM/yyyy`; date keys `YYYY-MM-DD` in Casablanca. Ramadan offset changes must follow IANA tz data.
+
+## Roles and permissions
+
+- owner: all; manager: everything except business.manage/users.manage/settings.manage; cashier: pos.sell, sales.create, cash.open, payments.receive, invoices.issue; accountant: reports.read, reports.export, audit.read.
 
 ## Product facts kept
 
-- Product: stock, sales and invoices, customers and suppliers, and reports for Moroccan shops.
-- Monthly prices: Essentiel 0 DH, Pro 299 DH, Business 799 DH. Annual prices were never defined in the repo, so the annual toggle was removed.
-- Contact email: `contact@managie.ma`. Site: `https://managie.ma`.
-- Demo catalogue: 12 products, 6 low-stock items, 4 customers, 4 suppliers, 4 sales and 4 invoices. These are sample data and must stay labelled as demo.
-- Legacy mock identities (for example "Youssef B." / "Casablanca") and the six accent colours were demo/UI artifacts and are not production facts.
+- Prices: Essentiel 0 DH, Pro 299 DH, Business 799 DH monthly (annual never defined in repo).
+- Contact email `contact@managie.ma`; site `https://managie.ma`.
+- Demo catalogue: 12 products, 6 low-stock, 4 customers, 4 suppliers, 4 sales, 4 invoices — sample data only, demo tenant labelled.
 
-## Business rules to preserve
+## Business types and presets
 
-- Currency: Moroccan dirham (MAD), displayed with `fr-MA`/`ar-MA-u-nu-latn`/`en` formatting. New code stores integer centimes; legacy used JS numbers, which is the main reason for the domain rewrite.
-- TVA: default rates 20%, 14%, 10%, 7%, 0% with configurable rates/mode (HT or TTC). Non-subject businesses issue documents without TVA.
-- Documents: prefixes are letters/digits, numbers are `PREFIX-YYYY-0001`; sequence is gapless inside a year and resets each year. Credit sales create an invoice automatically.
-- Stock: movements are signed; sales and adjustments reduce stock; purchases/openings increase it. Negative stock is allowed only when the business setting enables it. CMUP (weighted average cost) values stock.
-- Sales: payment methods are cash, card, transfer and credit. Credit requires a customer. Customer payments allocate oldest invoices first (FIFO).
-- Cash: an open session tracks opening float, cash sales, cash in/out and expected cash for closing.
-- Credit: customer balance is the sum of unpaid invoice remainders; overdue uses the due date in Africa/Casablanca.
-- Data model mapped to the legacy tables: products, movements, sales, invoices, clients, suppliers, top_sales, app_settings. Notes API from the Worker was preserved only as a legacy contract; it is not used by the new shop app.
+- Business presets: épicerie, supérette, boutique, quincaillerie, grossiste, distributeur. A preset enables modules (catalogue, stock, pos, sales, purchases, clients, reports, cash, settings, team, billing) and flags like credit, wholesale documents (BL), lots/expiry. Defaults: retail presets enable credit + POS; wholesale enables BL/devis and credit; all can toggle optional modules.
 
-## Rules deliberately broken or replaced
+## Deliberately dropped/replaced
 
-- Legacy Supabase `anon` RLS policies allowed every tenant to read/write all rows and the storage bucket was public. They must not be restored.
-- Global `app_settings` row `id='default'` is removed; settings are local-first and must become owner-scoped when a backend is added.
-- Google Fonts CDN is replaced by self-hosted fonts (`next/font` on marketing; system/Expo fonts in app).
-- Sample/demo dashboard values are only shown in the isolated demo tenant (`?demo=1` at `/home`). The marketing site labels mockups as sample data.
-- Placeholder legal facts (ICE, RC, IF, CNSS, address, social links, WhatsApp, annual price) are hidden or shown as honest draft text until the owner supplies real values.
+- Legacy Supabase anon RLS policies (open read/write, public bucket) — replaced by forced Postgres RLS + app checks.
+- Global `app_settings` row `id='default'` — replaced by per-business settings.
+- Google Fonts CDN — self-hosted.
+- JS number money — replaced by integer centimes (TS) / i64 newtype (Rust).
+- Local-only AsyncStorage workspace — replaced by Rust API as source of truth + offline outbox sync.
