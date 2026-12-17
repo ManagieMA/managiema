@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { CheckCircle2, Languages } from 'lucide-react'
 import { Button, Field, InlineAlert, Input, Select } from '@managie/ui-web'
 import type { Locale } from '@managie/i18n'
+import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { errorMessage } from '@/lib/format'
@@ -31,21 +32,26 @@ function businessTypeLabel(t: ReturnType<typeof useI18n>['t'], type: string): st
   }
 }
 
+function BrandLogo() {
+  const { resolved } = useTheme()
+  return (
+    <img
+      className="brand-logo"
+      src={resolved === 'dark' ? '/brand/managie-horizontal-color-dark.svg' : '/brand/managie-horizontal-color-light.svg'}
+      alt="managie.ma"
+      width="164"
+      height="28"
+    />
+  )
+}
+
 function AuthAside() {
   const { t } = useI18n()
   const points = [t('auth.brandPoint1'), t('auth.brandPoint2'), t('auth.brandPoint3')]
   return (
     <aside className="auth-aside">
       <div className="brand-lockup">
-        <span className="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 80 72" fill="none" aria-hidden="true">
-            <g transform="translate(-20 -24)">
-              <path d="M60 52A14 14 0 0 1 88 52V82" fill="none" stroke="#FFB020" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M32 82V52A14 14 0 0 1 60 52V82" fill="none" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-            </g>
-          </svg>
-        </span>
-        <span className="brand-name">managie.ma</span>
+        <img className="brand-logo" src="/brand/managie-horizontal-color-dark.svg" alt="managie.ma" width="198" height="34" />
       </div>
       <div>
         <h2>{t('auth.brandHeadline')}</h2>
@@ -132,6 +138,9 @@ export function LoginPage() {
       <AuthAside />
       <div className="auth-main">
         <AuthTopBar />
+        <div className="auth-mobile-brand">
+          <BrandLogo />
+        </div>
         <div className="auth-card">
           <div className="auth-tabs" role="tablist">
             <button type="button" role="tab" aria-selected="true">
@@ -226,6 +235,9 @@ export function RegisterPage() {
       <AuthAside />
       <div className="auth-main">
         <AuthTopBar />
+        <div className="auth-mobile-brand">
+          <BrandLogo />
+        </div>
         <div className="auth-card">
           <div className="auth-tabs" role="tablist">
             <Link to="/login" className="btn btn-ghost btn-sm" role="tab" aria-selected="false" style={{ textDecoration: 'none' }}>

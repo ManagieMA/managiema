@@ -171,24 +171,13 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <aside className={`sidebar${menuOpen ? ' open' : ''}`} aria-label={t('shell.menu')}>
         <Link to="/home" className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">
-            {resolved === 'dark' ? (
-              <svg viewBox="0 0 80 72" fill="none" aria-hidden="true">
-                <g transform="translate(-20 -24)">
-                  <path d="M60 52A14 14 0 0 1 88 52V82" fill="none" stroke="#FFB020" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M32 82V52A14 14 0 0 1 60 52V82" fill="none" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-                </g>
-              </svg>
-            ) : (
-              <svg viewBox="0 0 80 72" fill="none" aria-hidden="true">
-                <g transform="translate(-20 -24)">
-                  <path d="M60 52A14 14 0 0 1 88 52V82" fill="none" stroke="#FFB020" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M32 82V52A14 14 0 0 1 60 52V82" fill="none" stroke="#0E1330" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-                </g>
-              </svg>
-            )}
-          </span>
-          <span className="brand-name">managie.ma</span>
+          <img
+            className="brand-logo"
+            src={resolved === 'dark' ? '/brand/managie-horizontal-color-dark.svg' : '/brand/managie-horizontal-color-light.svg'}
+            alt="managie.ma"
+            width="164"
+            height="28"
+          />
         </Link>
         <nav className="stack" aria-label={t('shell.menu')}>
           {NAV_GROUPS.map((group) => (

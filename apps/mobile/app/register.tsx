@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Redirect, useRouter } from 'expo-router'
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, Card, InlineAlert, SelectField, TextField, Txt } from '@/components/ui'
 import { Splash } from '@/components/Splash'
@@ -14,7 +14,7 @@ const TYPES = ['epicerie', 'superette', 'boutique', 'quincaillerie', 'grossiste'
 export default function RegisterScreen() {
   const { t } = useI18n()
   const { status, register } = useSession()
-  const { colors, spacing } = useAppTheme()
+  const { colors, spacing, resolved } = useAppTheme()
   const router = useRouter()
   const [name, setName] = useState('')
   const [businessName, setBusinessName] = useState('')
@@ -73,13 +73,13 @@ export default function RegisterScreen() {
             alignSelf: 'center',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt size={21} weight="700" color={colors.onPrimary}>
-                m.
-              </Txt>
-            </View>
-            <Txt variant="heading">managie.ma</Txt>
+          <View style={{ alignItems: 'center' }}>
+            <Image
+              source={resolved === 'dark' ? require('../assets/managie-horizontal-dark.png') : require('../assets/managie-horizontal-light.png')}
+              style={{ width: 190, height: 33 }}
+              resizeMode="contain"
+              accessibilityLabel="managie.ma"
+            />
           </View>
           <Card style={{ padding: spacing[5], gap: spacing[4] }}>
             <View style={{ gap: 6 }}>

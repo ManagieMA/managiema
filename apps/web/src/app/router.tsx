@@ -1,6 +1,5 @@
 import { Navigate, Outlet, createHashHistory, createRootRoute, createRoute, createRouter, useRouterState } from '@tanstack/react-router'
 import { isTauri } from '@/lib/desktop'
-import { Package } from 'lucide-react'
 import { useSession } from '@/lib/session'
 import { useI18n } from '@/lib/i18n'
 import { Shell } from './Shell'
@@ -24,9 +23,7 @@ function Splash() {
   const { t } = useI18n()
   return (
     <div className="loading-block" style={{ minHeight: '100dvh' }}>
-      <span className="brand-mark" aria-hidden="true">
-        <Package className="icon" />
-      </span>
+      <img className="brand-logo brand-logo-splash" src="/brand/managie-icon-color.svg" alt="" width="64" height="64" aria-hidden="true" />
       <span>{t('common.loading')}</span>
     </div>
   )

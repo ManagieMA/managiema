@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Redirect, useRouter } from 'expo-router'
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
-import { SvgXml } from 'react-native-svg'
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, Card, Chips, InlineAlert, TextField, Txt } from '@/components/ui'
 import { Splash } from '@/components/Splash'
@@ -13,7 +12,7 @@ import { useAppTheme } from '@/state/theme'
 export default function LoginScreen() {
   const { t, locale, setLocale, localeLabel } = useI18n()
   const { status, login, demoLogin } = useSession()
-  const { colors, spacing } = useAppTheme()
+  const { colors, spacing, resolved } = useAppTheme()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -73,21 +72,15 @@ export default function LoginScreen() {
           }}
         >
           <View style={{ alignItems: 'center', gap: spacing[3] }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                <SvgXml
-                  xml='<svg viewBox="0 0 80 72" xmlns="http://www.w3.org/2000/svg"><g transform="translate(-20 -24)"><path d="M60 52A14 14 0 0 1 88 52V82" fill="none" stroke="#FFB020" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 82V52A14 14 0 0 1 60 52V82" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
-                  width={26}
-                  height={24}
-                />
-              </View>
-              <View style={{ gap: 1 }}>
-                <Txt variant="heading">managie.ma</Txt>
-                <Txt variant="tiny" numberOfLines={2} style={{ maxWidth: 300 }}>
-                  {t('app.tagline')}
-                </Txt>
-              </View>
-            </View>
+            <Image
+              source={resolved === 'dark' ? require('../assets/managie-horizontal-dark.png') : require('../assets/managie-horizontal-light.png')}
+              style={{ width: 208, height: 36 }}
+              resizeMode="contain"
+              accessibilityLabel="managie.ma"
+            />
+            <Txt variant="tiny" numberOfLines={2} style={{ maxWidth: 300, textAlign: 'center' }}>
+              {t('app.tagline')}
+            </Txt>
             <Chips
               options={supportedLocales.map((value) => ({ value, label: value.toUpperCase() }))}
               value={locale}

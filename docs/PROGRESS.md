@@ -22,6 +22,7 @@ The rebuild is in progress on `main`. The Rust API, PostgreSQL schema, auth, bil
 - Web SPA verified in the browser across 14 routes with Light/Dark/System modes, FR/AR/EN locales, RTL and zero console errors.
 - `apps/mobile`: Expo Router app wired to `@managie/*` packages; typecheck passes and `expo export --platform web` builds. Verified in-browser on the exported mobile shell (460 px phone frame): all routes, login/register/demo, Light/Dark/System and FR/AR/EN RTL, native bottom-sheet dialogs/selects with swipe-down dismiss, fixed app bars, safe areas, keyboard-aware scrolling, tab-bar icon pills, and native stack transitions. Only Light/Dark/System appearance modes exist.
 - `apps/desktop/src-tauri`: icons generated, updater/CSP config fixed, `cargo check` passes and the debug binary launches on Wayland (`/tmp/desk-wayland2.png` captured via `spectacle`).
+- Branding: web shell/auth/loading and mobile login/register/splash render the official `managie.ma` logo files copied from `packages/brand/assets` (horizontal light/dark SVG/PNG, app icon) instead of hand-drawn SVG marks, text tiles or CSS brand badges; verified in light and dark themes.
 
 ## Earlier in this rebuild (2026-12-16/17)
 
