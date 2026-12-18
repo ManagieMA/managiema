@@ -1,7 +1,7 @@
 # managie.ma
 
 managie.ma is shop management software for Moroccan shops (épiceries, supérettes, boutiques, quincailleries, grossistes).
-It covers stock, point of sale (POS), sales documents (devis, BL, facture, avoir), customer credit, cash sessions, reports and TVA.
+It covers stock, point of sale (POS), sales documents (devis, BL, facture, avoir), customer credit, cash sessions, reports, TVA and the managie.ma subscription billing.
 The app speaks French, Arabic (RTL) and English. Money is stored as integer centimes (1 DH = 100 centimes) and shown in MAD.
 
 This is the monorepo: one Rust backend API and four apps that use it.
@@ -12,10 +12,11 @@ This is the monorepo: one Rust backend API and four apps that use it.
 apps/
   web/        React single-page app (Vite + TanStack Router/Query, Tailwind)
   desktop/    Tauri 2 shell that wraps the web build; Rust side prints ESC/POS and keeps an offline outbox
-  mobile/     Expo app. Not built yet: only package.json exists.
+  mobile/     Expo app, native only (iOS / Android); no web target
   marketing/  Next.js 16 public site (FR / AR / EN) with contact form and /app redirect
 crates/
   api/            axum HTTP API (binary managie-api), OpenAPI 3.1, migrations command
+  billing/        billing rules: TTC/TVA totals, paid period, entitlements, webhook HMAC, payment providers
   domain/         pure business rules: money, TVA, ledger/CMUP, credit, numbering, identifiers, words, CSV, Casablanca time
   db/             sqlx models, queries, migrations (crates/db/migrations)
   auth/           password hashing (argon2id), opaque session/refresh tokens
@@ -26,21 +27,23 @@ crates/
   observability/  logging and metrics helpers
   test-support/   helpers for tests
 packages/
-  api-client/  generated OpenAPI document (openapi.json) + TypeScript types (src/schema.d.ts) + fetch wrapper
-  config/      env and site config (config/site.json -> site.generated.ts)
-  domain-ts/   TypeScript copy of money/TVA rules, checked against Rust-generated conformance vectors
-  sync/        client outbox/sync helpers
-  i18n/        FR/AR/EN messages and formatters
-  brand/       logo/icon assets and design tokens
+  api-client/     generated OpenAPI document (openapi.json) + TypeScript types (src/schema.d.ts) + fetch wrapper
+  config/         env and site config (config/site.json -> site.generated.ts)
+  domain-ts/      TypeScript copy of money/TVA rules, checked against Rust-generated conformance vectors
+  sync/           client outbox/sync helpers
+  i18n/           FR/AR/EN messages and formatters
+  brand/          logo/icon assets and design tokens
   design-tokens/  design tokens
-  fixtures/    shared demo dataset
-  ui-web/      React UI components
-  ui-native/   React Native UI components
+  fixtures/       shared demo dataset
+  ui-web/         React UI components
+  ui-native/      React Native UI components
 config/
   env.manifest.json  single list of all environment keys (name, format, required, secret, public)
   site.json          public name, email, social links, legal identity, plan prices
-tools/        Bun scripts: dev, doctor, setup, gen, check, build, verify, reset, stop
-docs/         progress, architecture, runbook, env reference, master prompt, launch plan
+infra/         API Dockerfile, Cloud Run deploy script, Cloudflare headers, load probe
+store/         store listing texts (FR/AR/EN) and Play Data safety notes
+tools/         Bun scripts: dev, doctor, setup, gen, check, build, verify, reset, stop, API smoke, web audit, billing test
+docs/          shipping guide, launch checklist, runbook, scaling, costs, architecture, security, domain rules, ship reports
 ```
 
 Workspaces: Bun workspaces for JavaScript/TypeScript, a Cargo workspace for Rust.
@@ -49,7 +52,7 @@ The web app and desktop app share the same web build. There is no separate deskt
 ## Requirements
 
 - Bun 1.4.5 (root `package.json` pins it).
-- Rust toolchain with edition 2024 support (`cargo`, `rustc`; tested with 1.100).
+- Rust toolchain with edition 2024 support (`cargo`, `rustc`).
 - Linux: `setsid` (util-linux) for clean dev shutdown. Tauri build needs `webkit2gtk-4.1`, `base-devel`, `openssl`, `librsvg`, `libayatana-appindicator3` or `libappindicator-gtk3`.
 - No Docker and no system PostgreSQL are needed for local development. `bun run dev` starts an embedded PostgreSQL in `.data/postgres` on port 54329.
 - Optional: Android SDK + emulator for mobile, Xcode + macOS for iOS.
@@ -71,10 +74,10 @@ bun run dev          # start Postgres, run migrations, start API + web + marketi
 | API | http://127.0.0.1:8080 | `/healthz`, `/readyz`, `/v1/meta`, `/v1/openapi.json` |
 | Marketing site | http://127.0.0.1:3000 | `/app` redirects to the web app |
 | PostgreSQL | 127.0.0.1:54329 | embedded, data in `.data/postgres` |
-| Expo (mobile) | not started | skipped until `apps/mobile` has dependencies |
+| Expo (mobile) | not started by default | run `cd apps/mobile && bun run start` |
 
-On the web login page, click the demo button to call `POST /v1/auth/demo` and load the demo shop.
-You can also register a new account; registration goes to `/onboarding` to create a business.
+On the web login page, click the demo button to call `POST /v1/auth/demo` and load the demo shop (only when `DEMO_MODE=true`).
+You can also register a new account; registration goes to `/onboarding` to create a business. A new business starts a 14-day trial.
 
 Dev flags:
 
@@ -100,8 +103,10 @@ Press Ctrl+C to stop everything. If a process is left behind, run `bun run stop`
 | `bun run build` | `cargo build --workspace`, web production build (`apps/web/dist`), marketing production build (`apps/marketing/.next`). Scans client output for the text `PLACEHOLDER` and for secret values from `.env`. |
 | `bun run reset` | Drops the local database schema and reruns migrations. Only works on localhost databases. |
 | `bun run stop` | Stops API, Vite, Next, Expo, Tauri dev and the embedded PostgreSQL. |
-
-There is no end-to-end browser test runner yet (no `e2e` script, no Playwright tests).
+| `bun run test:api` | API smoke test (`tools/api-smoke.ts`, 54 checks). Needs the API on port 8080. |
+| `bun run test:e2e:web` | Playwright web audit (`tools/e2e-web.ts`): 33 pages, console errors, overflow, flows, screenshots. Needs API and web running. |
+| `bun run test:billing` | Billing matrix (`tools/billing-test.ts`, 70 checks) against a local API with `BILLING_PROVIDER=mock`. |
+| `bun run test:desktop` | Rust tests of the desktop shell (`apps/desktop/src-tauri`, 26 tests). |
 
 ## Environment and configuration
 
@@ -109,6 +114,7 @@ There is no end-to-end browser test runner yet (no `e2e` script, no Playwright t
 - `bun run gen` writes `.env` (mode 600, local secrets generated once, never committed), `.env.example`, and `docs/ENV_REFERENCE.md`.
 - Only `PUBLIC_*` keys (plus `NEXT_PUBLIC_APP_URL`, `EXPO_PUBLIC_API_URL`) may reach client bundles. `bun run build` fails if a secret value from `.env` appears in client output.
 - `config/site.json` holds public identity, social links (empty means hidden), legal identity, and plan prices. Edit it with `bun run setup` or by hand, then run `bun run gen`.
+- Billing keys start with `BILLING_` and `SELLER_`; see `docs/ENV_REFERENCE.md` and `docs/SHIPPING_GUIDE.md`.
 - Default local ports: API 8080, web 5173, marketing 3000, PostgreSQL 54329. Change `API_BIND`, `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `PUBLIC_MARKETING_URL` in `.env`; embedded PostgreSQL port can be changed with `MANAGIE_PG_PORT`.
 
 ## Build and run each app
@@ -138,15 +144,17 @@ cd apps/desktop && bun run tauri build      # or: bun run tauri dev
 ```
 
 Tauri loads `apps/web/dist` and proxies dev to `http://127.0.0.1:5173`. Rust commands in `apps/desktop/src-tauri`: `runtime_config`, `print_escpos`, `open_cash_drawer`, `outbox_add`, `outbox_list`, `outbox_remove`.
-Status: the desktop app has not been built or launched in this environment. The Tauri icon files referenced in `tauri.conf.json` (`icons/32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`) are not present yet; generate them with `bun --cwd apps/desktop run tauri icon <path-to-png>` before building a bundle.
+Status: the Tauri unit tests pass (26/26, including ESC/POS output and outbox tests). The desktop window and installers were not launched in this environment; check them on a machine with a display.
 
-Mobile (Expo):
+Mobile (Expo, native only):
 
 ```sh
-cd apps/mobile && bun run start     # after adding Expo dependencies
+cd apps/mobile && bun run start          # dev server
+cd apps/mobile && bun run typecheck      # TypeScript check
+cd apps/mobile && bunx expo export --platform android --output-dir dist
 ```
 
-Status: not implemented. `apps/mobile` only has a `package.json`; there are no screens, no Expo dependencies and no `app.json`. `bun run dev` skips it.
+Status: typecheck and Android Hermes export pass. No device or emulator run was done here (no Android SDK/emulator, no macOS/Apple account). Use `eas.json` (`preview`, `production`) for store builds.
 
 API (Rust):
 
@@ -161,30 +169,34 @@ Migrations run automatically when `bun run dev` starts the API.
 ## Tests
 
 ```sh
-cargo test --workspace        # Rust unit tests and domain property tests
-bun run verify                # everything: check + Rust tests + JS tests + build
+cargo test --workspace        # 56 Rust tests: domain, config, auth, documents, billing
+bun run verify                # check + Rust tests + JS tests + build
+bun run test:billing          # billing matrix, 70 checks
+bun run test:api              # API smoke, 54 checks
+bun run test:e2e:web          # web audit, 33 pages
+bun run test:desktop          # desktop shell tests, 26 checks
 ```
 
 Vitest suites exist in `packages/domain-ts`, `packages/brand` and `packages/i18n` (via `bunx vitest run` in each package).
-Rust tests live in `crates/domain` (unit + `tests/props.rs`), `crates/config`, `crates/auth`, `crates/documents` and `apps/desktop/src-tauri` (ESC/POS encoders; excluded from the root Cargo workspace).
 
 ## Verified and not verified
 
-Observed working on 2026-12-17 (Linux, this machine):
+Latest verified results are in `docs/ship/VERIFICATION_REPORT.md` and `docs/ship/evidence/` (2026-12-18).
 
-- `bun install`, `bun run gen`, `bun run doctor`, `bun run check`, `bun run verify` (check, all Rust tests, package Vitest suites, build and output scan).
-- `bun run dev --only api,web`: embedded PostgreSQL, migrations, API health, web server.
-- API smoke via curl: `/healthz`, `/readyz`, `/v1/meta`, demo login, and authenticated GET endpoints for products, stock, sales, documents, reports, audit (26 endpoints returned 200).
-- Marketing production build (`next build`).
+Verified locally (Linux, this machine):
 
-Not verified or not done:
+- `bun run check` 15/15, `bun run build` clean (no `PLACEHOLDER`, no secret leak), `cargo test --workspace` 56 passed.
+- `bun run test:billing` 70/70, `bun run test:api` 54/54, `bun run test:e2e:web` 33 pages with 0 errors.
+- Mobile typecheck and Android Hermes export.
+- Local API + embedded PostgreSQL + web running together.
 
-- Web UI was not opened in a browser or driven by browser automation. Layout, forms and flows need a manual check.
-- Marketing site was not opened in a browser; `/app` redirect and `/api/contact` were not re-tested after the rebuild.
-- Desktop app has not been compiled or launched; no icons, no installer, no printer test.
-- Mobile app does not exist yet.
-- Staging/production deploy, Docker, CI workflows and infra files are not in the repo yet.
-- Real printers, payment gateways, WhatsApp API, SMS, email sending and iOS/Android builds cannot be tested here.
+Not verified or not done here:
+
+- GitHub Actions runs were not watched (no `gh`, no GitHub token).
+- No Docker, no real Cloud Run / Cloudflare / database deploy, no restore drill on the managed database.
+- No real payment gateway sandbox (Payzone/CMI), no real bank transfer or card.
+- No Android/iOS device or emulator run, no store upload, no desktop installer launch.
+- No Lighthouse, ZAP, gitleaks or container scan.
 
 ## Rules for contributors
 
@@ -196,18 +208,28 @@ Not verified or not done:
 - No `PLACEHOLDER`, lorem ipsum or sample data in production output. `bun run build` fails on `PLACEHOLDER` in client bundles.
 - Issued invoices are immutable; corrections use a credit note (avoir). Document numbers are gapless per business/type/year from a locked counter row, not Postgres sequences.
 - Server is authoritative. Validate all input at boundaries. Keep strict TypeScript (no `any`) and `#![forbid(unsafe_code)]` in Rust crates.
+- Never delete customer data for non-payment. After grace, the app is read-only; export stays open.
+- Mobile and desktop do not sell subscriptions in-app and do not link to a payment page.
 - Need a new environment key? Add it to `config/env.manifest.json`, then run `bun run gen` and `bun run doctor`.
 - Changed an API route? Run `bun run gen` to refresh OpenAPI and the TypeScript client, then `bun run check`.
-- After a change, run `bun run check` (fast) or `bun run verify` (full). Update `docs/PROGRESS.md` when status changes.
+- Update `docs/ship/PROGRESS.md` when status changes.
 - Brand logo assets are not modified. Blue is the only action color. Arabic is RTL.
-- Full mission brief and forbidden list: `docs/MASTER_PROMPT.md`.
+- More rules: `CONTRIBUTING.md`.
 
 ## Documentation
 
-- `docs/PROGRESS.md` — current status, done and pending work.
-- `docs/MASTER_PROMPT.md` — full rebuild brief, scope, rules, forbidden actions.
-- `docs/ENV_REFERENCE.md` — every environment key (generated).
-- `docs/ARCHITECTURE.md` — architecture notes.
-- `docs/STATE_OF_THE_REPO.md` — what existed before the rebuild and what changed.
-- `docs/RUNBOOK.md`, `docs/LAUNCH_PLAN.md`, `docs/PRODUCTION_READINESS.md`, `docs/SECURITY_REPORT.md`, `docs/DATA_INVENTORY.md`.
-- Some older docs (`docs/ARCHITECTURE.md`, `docs/FINAL_REPORT.md`, `docs/SECURITY_REPORT.md`, `CONTRIBUTING.md`) still describe the previous pnpm/Expo universal app and the removed Hono Worker. Trust this README, `docs/PROGRESS.md` and the code where they disagree.
+- `docs/SHIPPING_GUIDE.md` — from zero to a live, paid product in Morocco (14 sections, owner steps marked `👉 YOU DO THIS`).
+- `docs/LAUNCH_CHECKLIST.md` — tick list for launch.
+- `docs/RUNBOOK.md` — daily, weekly, monthly and incident procedures.
+- `docs/SCALING.md` — scale ladder and load notes.
+- `docs/COSTS.md` — cost model with dated sources.
+- `docs/ARCHITECTURE.md` — how the apps, API and database fit together.
+- `docs/DOMAIN_RULES.md` — money, TVA, stock, numbering, payments rules.
+- `docs/DATA_INVENTORY.md` — what data is stored, where and for how long.
+- `docs/SECURITY_REPORT.md` — security status and residual risks.
+- `docs/UX_PRINCIPLES.md` — UI rules.
+- `docs/ENV_REFERENCE.md` — every environment key (generated; do not edit).
+- `docs/ship/` — mission record, progress, decisions, verification report, final report, git end state and evidence.
+- `infra/README.md` — deployment files.
+- `store/` — Play / App Store texts and Data safety notes.
+- `SECURITY.md` — how to report a vulnerability.

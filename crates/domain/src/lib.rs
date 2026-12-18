@@ -2,7 +2,7 @@
 //!
 //! This crate has no I/O and forbids unsafe code. Every rule here was mined
 //! from the legacy app and the previous TypeScript domain package; see
-//! `docs/LEGACY_RULES.md`.
+//! `docs/DOMAIN_RULES.md`.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

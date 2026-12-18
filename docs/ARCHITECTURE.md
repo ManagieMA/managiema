@@ -2,60 +2,68 @@
 
 ## Shape
 
-Strict-TypeScript pnpm monorepo:
+A Bun + Cargo monorepo: one Rust API, one PostgreSQL schema, four apps that use the API.
 
 ```text
-apps/app        Expo Router (SDK 58) universal app; local-first shop workspace
-apps/marketing  Next.js 16 App Router FR/AR/EN marketing site
-apps/api        Hono Cloudflare Worker scaffold (notes contract, D1 binding)
-packages/domain Pure business rules and calculations
-packages/fixtures Canonical demo dataset in centimes
-packages/i18n   FR/AR/EN dictionaries and Intl formatters
-packages/ui     NativeWind shared components
-packages/brand  Unmodified logo assets, tokens, Tailwind preset, CSS variables
-packages/api-client / config / testing  Legacy schemas, env parsing, helpers
+apps/web        React 19 SPA (Vite, TanStack Router/Query, Tailwind); served as static files
+apps/desktop    Tauri 2 shell around apps/web/dist; ESC/POS printing, cash drawer, offline outbox (SQLite)
+apps/mobile     Expo app, native only (iOS / Android), Hermes; camera barcode scan, favourites, haptics
+apps/marketing  Next.js 16 public site, FR / AR / EN, nonce CSP in proxy.ts
+crates/
+  api             axum 0.8 HTTP API (binary managie-api), OpenAPI 3.1, auth, billing and entitlement guard
+  domain          pure rules: integer centimes, TVA, stock ledger/CMUP, FIFO credit, gapless numbering, identifiers, words, CSV, Casablanca time
+  billing         TTC/TVA totals, paid period, entitlements, webhook HMAC, PaymentProvider trait and adapters
+  db              sqlx queries and SQL migrations (0001 init, 0002 ship fixes, 0003 billing)
+  auth            argon2id, opaque sessions and rotating refresh tokens
+  documents       document/PDF support, jobs, notifications, config, observability, test-support
+packages/
+  api-client      generated OpenAPI JSON + TypeScript schema + fetch wrapper
+  domain-ts       TypeScript copy of money/TVA rules, checked against Rust conformance vectors
+  config, i18n, sync, brand, design-tokens, fixtures, ui-web, ui-native
 ```
 
-## App data flow (current)
+## Data flow
 
-- `apps/app/src/state/workspace.ts` is a Zustand store persisted to AsyncStorage under `managie.business.v2` (real workspace) and `managie.demo.v2` (demo workspace).
-- `?demo=1` at `/home` opens an isolated demo tenant that resets each Africa/Casablanca day. The demo is never mixed with real workspace keys.
-- Products, movements, sales, invoices, customers, cash sessions and held tickets live in one versioned workspace document. Stock is derived from the append-only movement ledger using `applyLedger` (CMUP); product stock fields are not trusted.
-- Sales create signed movement rows, update cash sessions, and auto-create invoices for credit sales or when requested. Invoice numbers use `PREFIX-YYYY-NNNN` with a per-year reset and gapless local sequence; rows have no UI edit path.
-- Customer payments allocate oldest invoices first (`allocatePayment`).
-- Every mutation also appends a queued command to a local `outbox`. **The outbox is a record only; no sync worker exists yet.**
-- UI screens are file-routed under `apps/app/app/`; shared primitives come from `packages/ui`.
+- The server is authoritative. The web and mobile apps call `/v1/*` with an opaque bearer token; refresh tokens rotate.
+- Each business is a tenant. Tenant tables are protected by Postgres row-level security, and the API runs queries inside a tenant transaction with the business id.
+- Stock is derived from the append-only movement ledger (CMUP). Product stock columns are not trusted.
+- Sales create movements, cash-session rows and documents. Document numbers come from a locked counter row per business/type/year (no Postgres sequences).
+- Credit payments allocate oldest invoices first. Credit notes reduce debt, ageing and TVA.
+- Billing is platform-level (not tenant RLS): plans, subscriptions, invoices, payments, refunds, webhook events and audit. Admin routes require `PLATFORM_ADMIN_EMAILS`.
+- The API applies migrations on start (`sqlx::migrate!`), before it binds the port.
 
-## Marketing data flow
+## Billing and entitlements
 
-- `apps/marketing/content.ts` derives sample data and formatting from `@managie/fixtures`, `@managie/domain` and `@managie/i18n`, so numbers cannot drift from the app domain.
-- Locale routes are `/[locale]/...` (`fr` default, `ar` RTL, `en`).
-- `apps/marketing/proxy.ts` (Next 16 proxy convention, formerly middleware) generates a per-request nonce, sets strict CSP and security headers, and adds the nonce to request headers.
-- The locale layout awaits `headers()` so every page is dynamically rendered and Next injects the request nonce into its script tags. `JsonLd` also receives the nonce.
-- `/app` redirects to the app demo URL (`NEXT_PUBLIC_APP_URL`, default `http://localhost:8081`) with `?demo=1`.
-- `/api/contact` validates with zod, enforces same-origin by comparing the `Origin` host to the request `Host`, rate-limits in memory and returns a `mailto:` payload. No mail provider is configured.
+- Plans come from the owner prices in `config/site.json` seeded in `0003_billing.sql`: Essentiel 0, Pro 299,00 DH, Business 799,00 DH per month, TTC.
+- New business: 14-day trial (one per business). Paid period > active > grace (7 days) > read-only. A paid period supersedes the trial.
+- Read-only: mutating `/v1/*` calls return `402 subscription_read_only`; reads, exports, billing, admin, auth, account and business calls stay open. Data is never deleted.
+- `PaymentProvider` trait: `manual` (bank transfer / cash agency, launch default), `mock` (tests only, refused in production), `payzone` and `cmi` via `HostedGatewayProvider` (documented contract, not yet tested against a live sandbox).
+- Webhooks: `X-Managie-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "{t}.{body}")>`, ±300 s window, constant-time compare, unique (provider, event_id), amount/reference checks, paid payments never downgraded.
+- Issued billing invoices are immutable by database trigger. Corrections use credit notes/refunds.
 
-## API
+## Marketing
 
-- `apps/api` is a hardened Hono Worker for the legacy notes/session/health contract, with D1 binding, body limits, origin checks and in-memory rate limits.
-- It is **not** a shop business API: no multi-tenant business tables, no real auth provider and the D1 database id is still a placeholder in `wrangler.toml`.
+- `apps/marketing/proxy.ts` sets a per-request nonce, strict CSP and security headers.
+- `/app` redirects to `NEXT_PUBLIC_APP_URL` (fallback `PUBLIC_WEB_URL`) with `?demo=1`.
+- `/api/contact` validates with zod, checks same-origin and rate-limits in memory; it returns a `mailto:` payload. No mail provider is connected.
+
+## Desktop and mobile
+
+- Desktop loads `apps/web/dist`. Rust commands: `runtime_config`, `print_escpos`, `open_cash_drawer`, `outbox_add`, `outbox_list`, `outbox_remove`.
+- Mobile is native only (`platforms: ['ios','android']`). It shows plan status (grace / read-only) but no prices, buy buttons or payment links.
 
 ## Security boundaries
 
-- No secrets in repo; only env names in examples and docs. Lightweight local secret scan + planned CI secret tooling.
+- No secrets in the repo; only env names in docs. `bun run build` scans client bundles for secret values and `PLACEHOLDER`.
+- Tenant isolation by RLS; admin routes by email allowlist; all manual billing actions are audited.
 - Marketing: nonce CSP, HSTS, nosniff, DENY frame, strict referrer, permissions policy, COOP/CORP, no-store on contact API.
-- Native: cleartext traffic disabled, Android `allowBackup: false`, release minify/shrink enabled, iOS static frameworks. Tokens/encryption do not apply yet because there is no auth.
-- App local data is unencrypted AsyncStorage; anyone with device access (or web localStorage) can read it. No sensitive credentials are stored there.
+- Web hosting headers are in `infra/cloudflare/web/_headers`.
+- Residual risks and open items: `docs/SECURITY_REPORT.md`.
 
-## Known architectural gaps
+## Deployment shape
 
-1. Backend, authentication, multi-device sync and Postgres/RLS are not implemented.
-2. Outbox never replays; offline-first only means local persistence on one device.
-3. No PDF engine, camera barcode scanner, printer, payment gateway or message provider.
-4. No observability/error reporting; no crash pipeline.
-5. Permissions matrix exists in `@managie/domain` but is not enforced because there are no users/roles.
-
-## ADRs
-
-- Historical: `docs/rewrite/adr/001-008` (monorepo, Expo/NativeWind, API, Supabase, marketing, i18n, auth, brand/security).
-- Current: `docs/adr/009-local-first-workspace.md`, `010-shared-domain-fixtures.md`, `011-next-proxy-nonce-csp.md`, `012-local-gapless-numbering.md`.
+- API: container from `infra/Dockerfile.api` on Google Cloud Run (EU), stateless, scales by instances.
+- Database: managed Postgres in EU with PITR and a pooler.
+- Web and marketing: Cloudflare Pages. Files: Cloudflare R2.
+- CI/CD: `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` (staging on merge to `main`, production on a `v*` tag behind manual approval).
+- Details and steps: `docs/SHIPPING_GUIDE.md`, `docs/SCALING.md`, `infra/README.md`.

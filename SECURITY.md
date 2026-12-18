@@ -10,19 +10,21 @@ This repository is private. Report suspected vulnerabilities privately to the ow
 
 ## Security expectations
 
-- No secrets in git; configuration is via env names and provider secrets only.
-- Owner-scoped authorization and least privilege for any cloud data.
+- No secrets in git; configuration is via env names and provider secrets only. `.env` stays untracked.
+- Tenant data is isolated by Postgres row-level security; billing and admin tables are platform-level and admin routes require an email in `PLATFORM_ADMIN_EMAILS`.
 - Validate every external input; never trust client-computed totals.
-- Keep security headers on marketing/API; preserve the nonce CSP in `apps/marketing/proxy.ts`.
+- Keep security headers on marketing/API; preserve the nonce CSP in `apps/marketing/proxy.ts` and the headers in `infra/cloudflare/`.
 - Pin production dependencies and review updates before merge.
-- Run the security tooling in CI before production launches.
+- Webhook calls must carry a valid `X-Managie-Signature` (HMAC-SHA256, ±300 s window). Never disable this check in production.
+- Run the security checks in CI before production launches.
 
 ## Current security status
 
-See `docs/SECURITY_REPORT.md` for the full ASVS/MASVS status and residual risks. Key points:
+See `docs/SECURITY_REPORT.md` for the full status and residual risks. Key points:
 
-- The app is local-first with **no authentication or cloud backend yet**; local data is unencrypted device storage. Do not put production customer data in it without device controls.
-- `apps/api` is a notes scaffold with static bearer/local-preview identity, not the production shop API.
-- Marketing nonce CSP and security headers were runtime-verified; `style-src` still allows inline styles.
+- The Rust API uses opaque bearer sessions, argon2id password hashing and Postgres RLS per business.
+- Billing webhooks are signed and replay-guarded; admin actions are audited.
+- `BILLING_PROVIDER=mock` is refused when `APP_ENV=production`.
 - Legal/privacy pages are drafts pending owner and lawyer approval.
-- GitHub secret scanning/push protection and branch protection must be enabled by the owner (commands in `docs/RUNBOOK.md`).
+- GitHub secret scanning/push protection and branch protection must be enabled by the owner (commands in `docs/SHIPPING_GUIDE.md`, section 12).
+- Real gateway sandbox, dependency scans (gitleaks, trivy, audit) and a restore drill are not verified yet. They are in `docs/LAUNCH_CHECKLIST.md`.

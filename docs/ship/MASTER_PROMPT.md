@@ -72,9 +72,8 @@ sprint prompt and its results are kept in git history and in
 `docs/SHIPPING_GUIDE.md` (14 sections), `docs/LAUNCH_CHECKLIST.md`,
 `docs/COSTS.md`, `docs/RUNBOOK.md`, `docs/SCALING.md`, `infra/`,
 `.github/workflows/deploy.yml`, `store/`, `docs/ship/VERIFICATION_REPORT.md`,
-`docs/ship/FINAL_REPORT.md`, `docs/ship/DECISIONS.md`,
-`docs/ship/IMPROVEMENT_BACKLOG.md`, `docs/ship/CRITIC_REVIEW.md`,
-`docs/ship/UX_SCORECARD.md`.
+`docs/ship/FINAL_REPORT.md`, `docs/ship/DECISIONS.md`.
+(Interim process notes from the sprint were removed in the 2026-12-18 docs cleanup.)
 
 ## Verification and git end-game
 - Clean-clone boot, web/desktop screenshots, mobile emulator/Maestro or honest

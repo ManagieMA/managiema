@@ -1,6 +1,8 @@
-# Business rules mined from legacy and the previous TS rewrite
+# Domain rules
 
-Sources: `docs/rewrite/AUDIT.md`, `docs/rewrite/FEATURE_PARITY.md`, legacy tag `legacy-archive`, previous `packages/domain`, `packages/fixtures`, `docs/adr/009-012`. Every rule below must survive in the Rust `domain` crate, API, or be consciously dropped with a reason.
+These are the business rules of managie.ma: money, TVA, stock ledger, documents, numbering, payments, credit, cash register, legal identity, identifiers and permissions.
+They live in the Rust `crates/domain` crate (with a TypeScript copy in `packages/domain-ts`, checked by conformance vectors) and in the API and database.
+If you change a rule here, change the code and its tests in the same commit.
 
 ## Money and rounding
 
@@ -90,10 +92,17 @@ Sources: `docs/rewrite/AUDIT.md`, `docs/rewrite/FEATURE_PARITY.md`, legacy tag `
 
 - Business presets: épicerie, supérette, boutique, quincaillerie, grossiste, distributeur. A preset enables modules (catalogue, stock, pos, sales, purchases, clients, reports, cash, settings, team, billing) and flags like credit, wholesale documents (BL), lots/expiry. Defaults: retail presets enable credit + POS; wholesale enables BL/devis and credit; all can toggle optional modules.
 
-## Deliberately dropped/replaced
+## Billing (managie.ma subscriptions)
 
-- Legacy Supabase anon RLS policies (open read/write, public bucket) — replaced by forced Postgres RLS + app checks.
-- Global `app_settings` row `id='default'` — replaced by per-business settings.
-- Google Fonts CDN — self-hosted.
-- JS number money — replaced by integer centimes (TS) / i64 newtype (Rust).
-- Local-only AsyncStorage workspace — replaced by Rust API as source of truth + offline outbox sync.
+- Prices: Essentiel 0 DH, Pro 299,00 DH, Business 799,00 DH per month, TTC. Seeded in `crates/db/migrations/0003_billing.sql` from the owner prices.
+- Billing invoice totals: `totals_from_ttc` splits TTC into HT and TVA in integer centimes (TVA rate default 2000 bp = 20 %; owner's accountant must confirm).
+- Invoice numbers: `MG-YYYY-NNNNNN`, gapless per year, immutable by Postgres trigger. Corrections use credit notes or refunds.
+- Subscription: trial 14 days (one per business), then paid period, then grace 7 days, then read-only. A paid period supersedes the trial.
+- Read-only blocks mutating `/v1/*` with `402 subscription_read_only`; reads, exports, billing, admin, auth, account and businesses stay open. Data is never deleted.
+- Webhooks: HMAC-SHA256 signature `t=<unix>,v1=<hex>` over `"{t}.{body}"`, ±300 s tolerance, unique (provider, event_id), amount and reference checks. A paid payment is never downgraded.
+
+## Brand and contact facts
+
+- Contact email `contact@managie.ma`; site `https://managie.ma`.
+- Demo catalogue: 12 products, 6 low-stock, 4 customers, 4 suppliers, 4 sales, 4 invoices — sample data only, demo tenant labelled and reset daily.
+- Brand logos are used unmodified. Blue is the only action colour.

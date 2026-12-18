@@ -57,6 +57,17 @@ Last update: 2026-12-18 (evening, Africa/Casablanca).
 - Only branch: `main`; working tree clean after the final commit.
 - CI runs on GitHub Actions could not be watched here (no `gh`, no token).
 
+## Docs cleanup — 2026-12-18
+- Deleted stale docs from the old TS/Supabase era and interim sprint notes: old
+  `docs/{FINAL_REPORT,LAUNCH_PLAN,MASTER_PROMPT,PRODUCTION_READINESS,PROGRESS,STATE_OF_THE_REPO}.md`,
+  `docs/ship/{BASELINE,CLIENT_HANDOVER,CRITIC_REVIEW,HANDOFFS,IMPROVEMENT_BACKLOG,IMPROVEMENT_LOG,LAUNCH_CHECKLIST,UX_SCORECARD}.md`,
+  `docs/ship/findings-*.md`.
+- Renamed `docs/LEGACY_RULES.md` to `docs/DOMAIN_RULES.md` and updated its
+  header to describe current rules (billing included).
+- Rewrote `README.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `docs/{ARCHITECTURE,DATA_INVENTORY,UX_PRINCIPLES}.md` to match the current
+  Rust API, billing, mobile and desktop state.
+
 ## Next
 - Owner steps (guide section 13). Watch the first GitHub Actions run.
 - Owner actions remain (see guide section 13): legal entity, bank, gateway quote,

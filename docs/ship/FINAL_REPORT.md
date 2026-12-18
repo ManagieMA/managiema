@@ -66,7 +66,8 @@
 
 ### Swarm status
 The parallel sub-agent worktree swarm was not used in this run; the lead agent
-did the work directly. Earlier sprint findings remain in `docs/ship/findings-*`.
+did the work directly. Fixed bugs are listed in
+`docs/ship/evidence/BUGS_FOUND_AND_FIXED.md`.
 
 ## 2. Verified vs not verified
 

@@ -86,11 +86,9 @@ ageing, permissions and tenant isolation.
 
 ## Day-in-the-life scenario
 The API smoke (54 checks) and the billing test (70 checks) cover the backend
-flows separately; a single automated cross-app scenario (mobile offline sale →
+flows separately. A single automated cross-app scenario (mobile offline sale →
 web facture → desktop print → accountant export totals identical) was NOT run
-because mobile/desktop devices are unavailable here. A single automated cross-app scenario (mobile offline
-sale → web facture → desktop print → accountant export totals identical) was
-NOT run because mobile/desktop devices are unavailable here.
+because mobile/desktop devices are unavailable here.
 
 ## Security
 | Item | Result |

@@ -440,7 +440,7 @@ Evidence: `docs/ship/evidence/billing-test.log`. Covered:
 - **On-call:** you, with a WhatsApp alert on your phone. Uptime monitor sends email/SMS.
 - **Renewals:** domain (yearly), Apple (yearly), store accounts, TLS certificates (automatic on Cloudflare/Cloud Run), gateway contract.
 - **Support SLA:** reply within 24 hours on weekdays, faster on launch week.
-- **Roadmap:** keep ideas in `docs/ship/IMPROVEMENT_BACKLOG.md`; pick by impact.
+- **Roadmap:** keep a short idea list in `docs/ship/PROGRESS.md`; pick by impact.
 - **Security on GitHub:** enable secret scanning, push protection and branch protection on `main` (Settings → Code security; or `gh api` commands — if `gh` is not installed: `sudo pacman -S github-cli` after your approval, then `gh auth login`, then `gh api -X PUT repos/<org>/<repo>/branches/main/protection ...`).
 
 ---
