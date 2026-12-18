@@ -124,7 +124,9 @@
     "expiresOn": "Expire le {date}",
     "units": "unités",
     "openRegister": "Ouvrir la caisse",
-    "registerNotOpen": "Caisse fermée"
+    "registerNotOpen": "Caisse fermée",
+    "productsInStock": "produits en stock",
+    "restockHint": "à commander"
   },
   "pos": {
     "title": "Caisse",
@@ -195,7 +197,14 @@
     "outOfStock": "Stock bas",
     "printEscPos": "Imprimer ESC/POS",
     "noPrinter": "Aucune imprimante configurée.",
-    "saleQueuedOffline": "Vente mise en attente hors ligne — synchronisation automatique."
+    "saleQueuedOffline": "Vente mise en attente hors ligne — synchronisation automatique.",
+    "fillExpected": "Reprendre l'attendu",
+    "mixed": "Mixte",
+    "scan": "Scanner",
+    "scanHint": "Placez le code-barres dans le cadre.",
+    "scanNotFound": "Code-barres introuvable.",
+    "scanPermission": "Autorisez la caméra pour scanner.",
+    "favorites": "Favoris"
   },
   "stock": {
     "title": "Inventaire",
@@ -354,7 +363,9 @@
     "dueDate": "Échéance",
     "downloadStatement": "Télécharger le relevé",
     "statementRange": "Période du relevé",
-    "emptyLedger": "Aucun mouvement"
+    "emptyLedger": "Aucun mouvement",
+    "remindWhatsApp": "Relancer sur WhatsApp",
+    "whatsappReminder": "Bonjour {name}, votre solde est de {amount}. Merci de régler dès que possible. Bonne journée."
   },
   "invoices": {
     "title": "Factures",
@@ -678,6 +689,7 @@
     "bl": "Bon de livraison",
     "facture": "Facture",
     "avoir": "Facture d'avoir",
+    "ticket": "Ticket",
     "issue": "Émettre",
     "creditNote": "Créer un avoir",
     "pdf": "Ouvrir le PDF",

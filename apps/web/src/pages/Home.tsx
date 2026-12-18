@@ -14,7 +14,7 @@ import {
 import { unwrap } from '@managie/api-client'
 import { Badge, Card, EmptyState, InlineAlert, PageHeader, SectionHeader, Skeleton } from '@managie/ui-web'
 import { api } from '@/lib/api'
-import { docStatusTone, errorMessage, methodLabel, paymentStatusTone, startOfTodayIso } from '@/lib/format'
+import { docStatusTone, errorMessage, methodLabel, paymentStatusTone, startOfDayIso, startOfTodayIso } from '@/lib/format'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 
@@ -47,14 +47,29 @@ export function HomePage() {
     queryKey: ['cash', 'session'],
     queryFn: async () => unwrap(await api.GET('/v1/cash/session')),
   })
+  const openSession = sessionQuery.data
+  const zReportQuery = useQuery({
+    queryKey: ['cash', 'zreport', openSession?.id],
+    enabled: Boolean(openSession?.id),
+    queryFn: async () => unwrap(await api.GET('/v1/cash/sessions/{id}/zreport', { params: { path: { id: openSession!.id } } })),
+  })
+  const yesterdayFrom = startOfDayIso(1)
+  const yesterdayQuery = useQuery({
+    queryKey: ['reports', 'summary', yesterdayFrom, from],
+    queryFn: async () => unwrap(await api.GET('/v1/reports/summary', { params: { query: { from: yesterdayFrom, to: from } } })),
+  })
 
   const summary = summaryQuery.data
   const ageing = ageingQuery.data
   const valuation = valuationQuery.data
   const alerts = alertsQuery.data
   const sales = salesQuery.data ?? []
-  const openSession = sessionQuery.data
   const error = summaryQuery.error ?? ageingQuery.error ?? valuationQuery.error ?? alertsQuery.error
+  const todayTotal = summary?.total_gross ?? 0
+  const yesterdayTotal = yesterdayQuery.data?.total_gross ?? 0
+  const delta = yesterdayTotal > 0 ? Math.round(((todayTotal - yesterdayTotal) / yesterdayTotal) * 100) : null
+  const deltaLabel = delta === null ? null : `${delta > 0 ? '+' : ''}${delta} % ${t('home.vsYesterday')}`
+  const drawerCash = openSession ? (zReportQuery.data?.expected_cash ?? 0) : 0
 
   return (
     <div className="page">
@@ -90,7 +105,10 @@ export function HomePage() {
           ) : (
             <span className="kpi-value">{money(summary?.total_gross ?? 0)}</span>
           )}
-          <span className="kpi-sub">{summary?.sales_count ?? 0} {t('home.salesCount')}</span>
+          <span className="kpi-sub">
+            {summary?.sales_count ?? 0} {t('home.salesCount')}
+            {deltaLabel ? <span className="small" style={{ marginInlineStart: 8 }}>{deltaLabel}</span> : null}
+          </span>
         </div>
         <div className="kpi">
           <div className="kpi-top">
@@ -99,10 +117,10 @@ export function HomePage() {
               <Wallet className="icon" aria-hidden="true" />
             </span>
           </div>
-          {sessionQuery.isLoading ? (
+          {sessionQuery.isLoading || (openSession && zReportQuery.isLoading) ? (
             <Skeleton className="h-8" />
           ) : (
-            <span className="kpi-value">{openSession ? money(openSession.opening_float) : money(0)}</span>
+            <span className="kpi-value">{money(drawerCash)}</span>
           )}
           <span className="kpi-sub">
             {openSession ? (
@@ -132,7 +150,7 @@ export function HomePage() {
             </span>
           </div>
           {valuationQuery.isLoading ? <Skeleton className="h-8" /> : <span className="kpi-value">{money(valuation?.total_value ?? 0)}</span>}
-          <span className="kpi-sub">{valuation?.product_count ?? 0} {t('home.unitsInStock')}</span>
+          <span className="kpi-sub">{valuation?.product_count ?? 0} {t('home.productsInStock')}</span>
         </div>
         <div className="kpi">
           <div className="kpi-top">
@@ -233,7 +251,7 @@ export function HomePage() {
                         {alert.name}
                       </strong>
                       <span className="small muted">
-                        {qty(alert.quantity_milli, alert.unit)} · {t('stock.negativeWarning').split('.')[0]}
+                        {qty(alert.quantity_milli, alert.unit)} · {t('home.restockHint')}
                       </span>
                     </div>
                     <Badge tone={alert.negative ? 'danger' : 'warning'} icon={<AlertTriangle className="icon" aria-hidden="true" />}>

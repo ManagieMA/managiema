@@ -531,6 +531,45 @@ pub async fn update_business(
         .await
 }
 
+/// Get a business logo (MIME type + bytes). Call inside a tenant transaction (RLS).
+pub async fn get_business_logo(
+    conn: &mut PgConnection,
+    business_id: Uuid,
+) -> Result<Option<(String, Vec<u8>)>, sqlx::Error> {
+    sqlx::query_as::<_, (String, Vec<u8>)>("SELECT mime, data FROM business_logos WHERE business_id = $1")
+        .bind(business_id)
+        .fetch_optional(conn)
+        .await
+}
+
+/// Insert or replace a business logo. Call inside a tenant transaction (RLS).
+pub async fn set_business_logo(
+    conn: &mut PgConnection,
+    business_id: Uuid,
+    mime: &str,
+    data: &[u8],
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO business_logos (business_id, mime, data, updated_at) VALUES ($1, $2, $3, now())
+         ON CONFLICT (business_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = now()",
+    )
+    .bind(business_id)
+    .bind(mime)
+    .bind(data)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Delete a business logo (idempotent). Call inside a tenant transaction (RLS).
+pub async fn delete_business_logo(conn: &mut PgConnection, business_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM business_logos WHERE business_id = $1")
+        .bind(business_id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 /// Set or clear a cashier PIN hash.
 pub async fn set_pin(
     pool: &PgPool,

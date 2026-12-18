@@ -364,18 +364,26 @@ pub async fn delete_supplier(
 }
 
 const CUSTOMER_SELECT: &str = r#"
-SELECT c.business_id, c.id, c.name, c.ice, c.if_number, c.rc, c.address, c.city, c.phone, c.email,
-       c.credit_limit, c.created_at, c.updated_at,
+SELECT c.business_id, c.id, c.name, c.name_ar, c.ice, c.if_number, c.rc, c.address, c.city, c.phone, c.email,
+       c.credit_limit, c.payment_terms_days, c.notes, c.is_active, c.created_at, c.updated_at,
        COALESCE((
-         SELECT SUM(GREATEST(d.total_gross - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-             WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0), 0))
+         SELECT SUM(GREATEST(d.total_gross
+             - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                 WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+             - COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                 WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                   AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0), 0))
          FROM documents d
          WHERE d.business_id = c.business_id AND d.customer_id = c.id
            AND d.doc_type = 'facture' AND d.status = 'issued'
        ), 0)::bigint AS balance,
        COALESCE((
-         SELECT SUM(GREATEST(d.total_gross - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-             WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0), 0))
+         SELECT SUM(GREATEST(d.total_gross
+             - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                 WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+             - COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                 WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                   AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0), 0))
          FROM documents d
          WHERE d.business_id = c.business_id AND d.customer_id = c.id
            AND d.doc_type = 'facture' AND d.status = 'issued' AND d.due_date < $2
@@ -467,8 +475,8 @@ pub async fn upsert_customer(
         .await?;
     }
     let customer = sqlx::query_as::<_, Customer>(
-        "SELECT business_id, id, name, ice, if_number, rc, address, city, phone, email, credit_limit,
-                created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
+        "SELECT business_id, id, name, name_ar, ice, if_number, rc, address, city, phone, email, credit_limit,
+                payment_terms_days, notes, is_active, created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
     )
     .bind(business_id)
     .bind(id)

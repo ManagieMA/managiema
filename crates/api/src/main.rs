@@ -124,6 +124,10 @@ fn build_router(state: AppState) -> Router {
         .route("/v1/account", delete(auth::delete_account))
         .route("/v1/businesses", get(businesses::list).post(businesses::create))
         .route("/v1/businesses/current", get(businesses::current).patch(businesses::update))
+        .route(
+            "/v1/businesses/current/logo",
+            get(businesses::get_logo).put(businesses::put_logo).delete(businesses::delete_logo),
+        )
         .route("/v1/members", get(businesses::members))
         .route("/v1/tax-rates", get(businesses::list_tax_rates).post(businesses::upsert_tax_rate))
         .route("/v1/tax-rates/{id}", delete(businesses::delete_tax_rate))

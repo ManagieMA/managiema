@@ -1,0 +1,210 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-test-build:
+    name: Check, tests and build (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux desktop libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev patchelf
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Static checks
+        run: bun run check
+      - name: Rust tests
+        run: cargo test --workspace
+      - name: Desktop shell tests
+        working-directory: apps/desktop/src-tauri
+        run: cargo test
+      - name: Build web, marketing and Rust
+        run: bun run build
+
+  api-integration:
+    name: API integration smoke
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: managie
+          POSTGRES_PASSWORD: managie
+          POSTGRES_DB: managie
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U managie"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://managie:managie@127.0.0.1:54329/managie
+      PUBLIC_API_URL: http://127.0.0.1:8080
+      DEMO_MODE: "true"
+      JWT_SECRET: ci-only-secret-value-not-used-in-production-0123456789
+      APP_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: bun install --frozen-lockfile
+      - name: Migrate
+        run: cargo run -q -p managie-api -- migrate
+      - name: Start API
+        run: |
+          cargo build -q -p managie-api
+          ./target/debug/managie-api > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/healthz && exit 0; sleep 2; done
+          cat /tmp/api.log
+          exit 1
+      - name: API smoke tests
+        run: bun tools/api-smoke.ts
+
+  web-e2e:
+    name: Web end-to-end audit and screenshots
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: managie
+          POSTGRES_PASSWORD: managie
+          POSTGRES_DB: managie
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U managie"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://managie:managie@127.0.0.1:54329/managie
+      PUBLIC_API_URL: http://127.0.0.1:8080
+      PUBLIC_WEB_URL: http://127.0.0.1:5173
+      DEMO_MODE: "true"
+      JWT_SECRET: ci-only-secret-value-not-used-in-production-0123456789
+      APP_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: bun install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: bunx playwright install chromium
+      - name: Migrate
+        run: cargo run -q -p managie-api -- migrate
+      - name: Start API and web
+        run: |
+          cargo build -q -p managie-api
+          ./target/debug/managie-api > /tmp/api.log 2>&1 &
+          (cd apps/web && bun run dev > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 2; done
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173/ && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/healthz
+          curl -sf http://127.0.0.1:5173/ > /dev/null
+      - name: Run web audit
+        run: bun tools/e2e-web.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-audit
+          path: docs/ship/evidence/
+
+  desktop:
+    name: Desktop build and tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev patchelf
+      - run: bun install --frozen-lockfile
+      - name: Tauri shell tests
+        working-directory: apps/desktop/src-tauri
+        run: cargo test
+      - name: Build web frontend
+        working-directory: apps/web
+        run: bun run build
+      - name: Tauri build
+        working-directory: apps/desktop
+        run: bunx tauri build --no-bundle
+
+  mobile-android:
+    name: Mobile typecheck and Android bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Typecheck mobile
+        working-directory: apps/mobile
+        run: bun run typecheck
+      - name: Export Android bundle (Hermes)
+        working-directory: apps/mobile
+        run: bunx expo export --platform android --output-dir dist
+
+  mobile-ios:
+    name: Mobile iOS simulator build (unsigned)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Prebuild iOS project
+        working-directory: apps/mobile
+        run: bunx expo prebuild --platform ios --no-install --clean
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+      - name: Build simulator app (no code signing)
+        working-directory: apps/mobile/ios
+        run: |
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json | python3 -c "import json,sys; d=json.load(sys.stdin)['workspace']; print(d['schemes'][0])")
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      # TestFlight/App Store upload needs Apple credentials and is intentionally not automated here.
+      # Add EXPO_TOKEN and run `eas build --platform ios --profile production` (apps/mobile/eas.json)
+      # plus `eas submit --platform ios` once the Apple Developer account is available.

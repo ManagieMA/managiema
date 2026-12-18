@@ -312,8 +312,10 @@ pub async fn create_sale_locked(
     let subtotal = totals.total_net.value();
     let tax = totals.total_tax.value();
 
-    // Validate tenders.
-    let mut tender_rows: Vec<(String, i64)> = Vec::new();
+    // Validate tenders. Credit is derived server-side from the unpaid remainder so a
+    // client-sent credit line can never invent debt. Stored tender rows are normalized
+    // to the money actually kept (net of change) for exact cash/report totals.
+    let mut non_credit_tenders: Vec<(String, i64)> = Vec::new();
     let mut tendered = 0_i64;
     for payment in &input.payments {
         let method = match PaymentMethod::parse(&payment.method) {
@@ -323,17 +325,40 @@ pub async fn create_sale_locked(
         if payment.amount < 0 {
             return Ok(Err("payment amount must be non-negative".to_string()));
         }
-        if payment.amount == 0 {
+        if payment.amount == 0 || method == PaymentMethod::Credit {
             continue;
         }
-        if method != PaymentMethod::Credit {
-            tendered = tendered.saturating_add(payment.amount);
-        }
-        tender_rows.push((method_str(method).to_string(), payment.amount));
+        tendered = tendered.saturating_add(payment.amount);
+        non_credit_tenders.push((method_str(method).to_string(), payment.amount));
     }
     let applied = tendered.min(total);
     let change_due = (tendered - applied).max(0);
-    let has_credit = applied < total || input.payments.iter().any(|p| p.method == "credit");
+    let credit_due = (total - applied).max(0);
+    let has_credit = credit_due > 0;
+    // Change is handed back in cash first, then from other tenders if needed.
+    let mut change_left = change_due;
+    if change_left > 0 {
+        for (method, amount) in non_credit_tenders.iter_mut().filter(|(m, _)| m == "cash") {
+            let cut = (*amount).min(change_left);
+            *amount -= cut;
+            change_left -= cut;
+        }
+        for (_, amount) in non_credit_tenders.iter_mut() {
+            if change_left == 0 {
+                break;
+            }
+            let cut = (*amount).min(change_left);
+            *amount -= cut;
+            change_left -= cut;
+        }
+    }
+    let mut tender_rows: Vec<(String, i64)> = non_credit_tenders
+        .into_iter()
+        .filter(|(_, amount)| *amount > 0)
+        .collect();
+    if credit_due > 0 {
+        tender_rows.push(("credit".to_string(), credit_due));
+    }
     if has_credit && input.customer_id.is_none() {
         return Ok(Err("a customer is required for credit sales".to_string()));
     }
@@ -343,8 +368,8 @@ pub async fn create_sale_locked(
     }
     let customer = match input.customer_id {
         Some(cid) => match sqlx::query_as::<_, Customer>(
-            "SELECT business_id, id, name, ice, if_number, rc, address, city, phone, email, credit_limit,
-                    created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
+            "SELECT business_id, id, name, name_ar, ice, if_number, rc, address, city, phone, email, credit_limit,
+                    payment_terms_days, notes, is_active, created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
         )
         .bind(business.id)
         .bind(cid)
@@ -384,7 +409,7 @@ pub async fn create_sale_locked(
         non_credit_methods
             .first()
             .map(|s| (*s).to_string())
-            .unwrap_or_else(|| "credit".to_string())
+            .unwrap_or_else(|| "cash".to_string())
     };
 
     sqlx::query(
@@ -603,7 +628,7 @@ pub async fn record_payment_locked(
         .await?;
         if let Some(payment_id) = existing {
             let payment = sqlx::query_as::<_, Payment>(
-                "SELECT business_id, id, customer_id, amount, method, at, reference, note, created_by FROM payments WHERE business_id = $1 AND id = $2",
+                "SELECT business_id, id, customer_id, amount, method, at, reference, note, cash_session_id, created_by FROM payments WHERE business_id = $1 AND id = $2",
             )
             .bind(business_id)
             .bind(payment_id)
@@ -685,7 +710,7 @@ pub async fn record_payment_locked(
         });
     }
     let payment = sqlx::query_as::<_, Payment>(
-        "SELECT business_id, id, customer_id, amount, method, at, reference, note, created_by FROM payments WHERE business_id = $1 AND id = $2",
+        "SELECT business_id, id, customer_id, amount, method, at, reference, note, cash_session_id, created_by FROM payments WHERE business_id = $1 AND id = $2",
     )
     .bind(business_id)
     .bind(payment_id)
@@ -717,8 +742,12 @@ pub async fn customer_balance(
     customer_id: Uuid,
 ) -> Result<i64, sqlx::Error> {
     let row = sqlx::query(
-        "SELECT COALESCE(SUM(GREATEST(d.total_gross - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-             WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0), 0)), 0)::bigint AS balance
+        "SELECT COALESCE(SUM(GREATEST(d.total_gross
+             - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                 WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+             - COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                 WHERE cn.business_id = d.business_id AND cn.parent_id = d.id AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0)
+             , 0)), 0)::bigint AS balance
          FROM documents d
          WHERE d.business_id = $1 AND d.customer_id = $2 AND d.doc_type = 'facture' AND d.status = 'issued'",
     )
@@ -737,7 +766,7 @@ pub async fn list_payments(
     limit: i64,
 ) -> Result<Vec<Payment>, sqlx::Error> {
     sqlx::query_as::<_, Payment>(
-        "SELECT business_id, id, customer_id, amount, method, at, reference, note, created_by
+        "SELECT business_id, id, customer_id, amount, method, at, reference, note, cash_session_id, created_by
          FROM payments WHERE business_id = $1 AND ($2::uuid IS NULL OR customer_id = $2)
          ORDER BY at DESC, id DESC LIMIT $3",
     )

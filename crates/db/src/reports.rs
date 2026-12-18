@@ -245,12 +245,20 @@ pub async fn tva_report(
     to: DateTime<Utc>,
 ) -> Result<TvaReport, sqlx::Error> {
     let lines = sqlx::query_as::<_, TvaLine>(
-        "SELECT l.tax_bp, l.tax_rate_id, COALESCE(SUM(l.net),0)::bigint AS net,
-                COALESCE(SUM(l.tax),0)::bigint AS tax, COALESCE(SUM(l.gross),0)::bigint AS gross,
+        "SELECT tax_bp, tax_rate_id, COALESCE(SUM(net),0)::bigint AS net,
+                COALESCE(SUM(tax),0)::bigint AS tax, COALESCE(SUM(gross),0)::bigint AS gross,
                 COUNT(*)::bigint AS line_count
-         FROM sale_lines l JOIN sales s ON s.business_id = l.business_id AND s.id = l.sale_id
-         WHERE l.business_id = $1 AND s.at >= $2 AND s.at < $3
-         GROUP BY l.tax_bp, l.tax_rate_id ORDER BY l.tax_bp DESC",
+         FROM (
+           SELECT l.tax_bp, l.tax_rate_id, l.net, l.tax, l.gross
+           FROM sale_lines l JOIN sales s ON s.business_id = l.business_id AND s.id = l.sale_id
+           WHERE l.business_id = $1 AND s.at >= $2 AND s.at < $3
+           UNION ALL
+           SELECT l.tax_bp, l.tax_rate_id, -l.net, -l.tax, -l.gross
+           FROM document_lines l JOIN documents d ON d.business_id = l.business_id AND d.id = l.document_id
+           WHERE l.business_id = $1 AND d.doc_type = 'avoir' AND d.status = 'issued'
+             AND d.issued_at >= $2 AND d.issued_at < $3
+         ) x
+         GROUP BY tax_bp, tax_rate_id ORDER BY tax_bp DESC",
     )
     .bind(business_id)
     .bind(from)

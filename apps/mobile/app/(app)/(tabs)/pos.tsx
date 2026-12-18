@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { CameraView, useCameraPermissions } from 'expo-camera'
+import * as Haptics from 'expo-haptics'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Minus, Plus, Receipt, Share2, Trash2, Wallet } from 'lucide-react-native'
-import { Pressable, Share, Switch, View } from 'react-native'
+import { Minus, Plus, Receipt, ScanBarcode, Share2, Star, Trash2, Wallet } from 'lucide-react-native'
+import { Modal, Pressable, Share, StyleSheet, Switch, View } from 'react-native'
 import { centimes, computeDocument, type TaxMode } from '@managie/domain'
 import { isApiError, unwrap, type Schemas } from '@managie/api-client'
 import {
@@ -139,6 +141,12 @@ export default function PosScreen() {
     queryKey: ['cash', 'session'],
     queryFn: async () => unwrap(await api.GET('/v1/cash/session')),
   })
+  const zReportQuery = useQuery({
+    queryKey: ['cash', 'zreport', sessionQuery.data?.id],
+    enabled: Boolean(sessionQuery.data?.id),
+    queryFn: async () =>
+      unwrap(await api.GET('/v1/cash/sessions/{id}/zreport', { params: { path: { id: sessionQuery.data!.id } } })),
+  })
 
   const products = useMemo<Product[]>(() => productsQuery.data ?? [], [productsQuery.data])
   const customers = useMemo<Customer[]>(() => customersQuery.data ?? [], [customersQuery.data])
@@ -157,6 +165,11 @@ export default function PosScreen() {
   const [receipt, setReceipt] = useState<ReceiptState | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [scanError, setScanError] = useState<string | null>(null)
+  const [permission, requestPermission] = useCameraPermissions()
+  const [favorites, setFavorites] = useState<string[]>([])
+  const scanLockRef = useRef(false)
 
   const [openDialog, setOpenDialog] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
@@ -171,6 +184,43 @@ export default function PosScreen() {
   const [closeNotes, setCloseNotes] = useState('')
   const [zReport, setZReport] = useState<ZReport | null>(null)
   const [cashBusy, setCashBusy] = useState(false)
+  const expectedCash = zReportQuery.data?.expected_cash ?? 0
+  const countedParsed = parseMoneyInput(countedCash)
+  const liveDifference = countedCash.trim() !== '' && !Number.isNaN(countedParsed) ? countedParsed - expectedCash : null
+
+  useEffect(() => {
+    if (!businessId) {
+      setFavorites([])
+      return
+    }
+    void AsyncStorage.getItem(`managie.mobile.favorites.${businessId}`)
+      .then((raw) => {
+        if (!raw) return setFavorites([])
+        try {
+          const parsed: unknown = JSON.parse(raw)
+          setFavorites(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [])
+        } catch {
+          setFavorites([])
+        }
+      })
+      .catch(() => undefined)
+  }, [businessId])
+
+  const toggleFavorite = useCallback(
+    (productId: string) => {
+      setFavorites((current) => {
+        const next = current.includes(productId) ? current.filter((id) => id !== productId) : [...current, productId]
+        if (businessId) void AsyncStorage.setItem(`managie.mobile.favorites.${businessId}`, JSON.stringify(next)).catch(() => undefined)
+        return next
+      })
+    },
+    [businessId],
+  )
+
+  const favoriteProducts = useMemo(
+    () => favorites.map((id) => products.find((product) => product.id === id && product.active)).filter((product): product is Product => Boolean(product)),
+    [favorites, products],
+  )
 
   useEffect(() => {
     let active = true
@@ -428,6 +478,7 @@ export default function PosScreen() {
     try {
       const detail = unwrap(await api.POST('/v1/sales', { body: payload }))
       setReceipt({ kind: 'sale', detail })
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       resetSale()
       await queryClient.invalidateQueries()
     } catch (err) {
@@ -435,6 +486,7 @@ export default function PosScreen() {
         try {
           await queueSale(payload, businessId)
           setReceipt({ kind: 'offline', total: submitTotals.total, lines, customerId: customerId || null })
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
           resetSale()
           void flushOutboxNow()
         } catch {
@@ -538,6 +590,40 @@ export default function PosScreen() {
   const productsLoading = productsQuery.isLoading || customersQuery.isLoading || ratesQuery.isLoading
   const methodOptions = METHODS.map((method) => ({ value: method, label: methodLabel(t, method) }))
 
+  const openScanner = async () => {
+    setScanError(null)
+    if (!permission?.granted) {
+      const result = await requestPermission()
+      if (!result.granted) {
+        setError(t('pos.scanPermission'))
+        return
+      }
+    }
+    scanLockRef.current = false
+    setScanOpen(true)
+  }
+
+  const handleBarcode = (data: string) => {
+    if (scanLockRef.current || !data) return
+    scanLockRef.current = true
+    const code = data.trim().toLowerCase()
+    const product = products.find(
+      (item) => item.active && (item.barcodes.some((barcode) => barcode.toLowerCase() === code) || item.sku.toLowerCase() === code),
+    )
+    if (!product) {
+      setScanError(t('pos.scanNotFound'))
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      setTimeout(() => {
+        scanLockRef.current = false
+      }, 1200)
+      return
+    }
+    addProduct(product)
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setScanError(null)
+    setScanOpen(false)
+  }
+
   return (
     <Page
       title={t('pos.title')}
@@ -589,6 +675,7 @@ export default function PosScreen() {
               onPress={() => {
                 setCountedCash('')
                 setCloseError(null)
+                void queryClient.invalidateQueries({ queryKey: ['cash'] })
                 setCloseDialog(true)
               }}
             />
@@ -607,7 +694,50 @@ export default function PosScreen() {
       </Card>
 
       <Card>
-        <SectionTitle title={t('pos.addProduct')} />
+        <SectionTitle
+          title={t('pos.addProduct')}
+          action={
+            <Button label={t('pos.scan')} variant="secondary" size="sm" icon={<ScanBarcode size={15} color={colors.text} />} onPress={() => void openScanner()} />
+          }
+        />
+        {favoriteProducts.length > 0 ? (
+          <View style={{ gap: 6 }}>
+            <Txt variant="label">{t('pos.favorites')}</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {favoriteProducts.map((product) => (
+                <Pressable
+                  key={product.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${product.name} ${money(product.sell_price)}`}
+                  onPress={() => {
+                    addProduct(product)
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                  }}
+                  android_ripple={{ color: colors.border }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceAlt,
+                  }}
+                >
+                  <Star size={13} color={colors.warning} fill={colors.warning} />
+                  <Txt size={13} weight="700" numberOfLines={1}>
+                    {product.name}
+                  </Txt>
+                  <Txt size={12} mono>
+                    {money(product.sell_price)}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
         <TextField
           value={search}
           onChangeText={setSearch}
@@ -650,6 +780,13 @@ export default function PosScreen() {
                     <Txt variant="tiny" numberOfLines={1}>
                       {product.sku || qty(0, product.unit)}
                     </Txt>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <IconButton
+                      label={t('pos.favorites')}
+                      icon={<Star size={17} color={favorites.includes(product.id) ? colors.warning : colors.textMuted} fill={favorites.includes(product.id) ? colors.warning : 'transparent'} />}
+                      onPress={() => toggleFavorite(product.id)}
+                    />
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <Txt size={14} weight="700" mono>
@@ -918,6 +1055,8 @@ export default function PosScreen() {
         }
       >
         {closeError ? <InlineAlert tone="danger">{closeError}</InlineAlert> : null}
+        <KeyValueRow label={t('cash.expected')} value={money(expectedCash)} strong />
+        {liveDifference !== null ? <KeyValueRow label={t('cash.difference')} value={money(liveDifference)} strong /> : null}
         <TextField
           label={`${t('pos.countedCash')} (DH)`}
           value={countedCash}
@@ -925,6 +1064,7 @@ export default function PosScreen() {
           keyboardType="decimal-pad"
           autoFocus
         />
+        <Button label={t('pos.fillExpected')} variant="secondary" size="sm" onPress={() => setCountedCash(moneyToInput(expectedCash))} />
         <TextField label={t('documents.notes')} value={closeNotes} onChangeText={setCloseNotes} multiline />
       </Dialog>
 
@@ -949,6 +1089,28 @@ export default function PosScreen() {
           </View>
         ) : null}
       </Dialog>
+
+      <Modal visible={scanOpen} animationType="slide" onRequestClose={() => setScanOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: '#000' }}>
+          {scanOpen ? (
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr'] }}
+              onBarcodeScanned={(event) => handleBarcode(event.data)}
+            />
+          ) : null}
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: spacing[4], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Button label={t('common.close')} variant="secondary" size="sm" onPress={() => setScanOpen(false)} />
+            <Button label={t('pos.scan')} variant="secondary" size="sm" onPress={() => { scanLockRef.current = false; setScanError(null) }} />
+          </View>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: spacing[6], alignItems: 'center', gap: 8, paddingHorizontal: spacing[4] }}>
+            <Txt size={13} weight="600" color="#FFFFFF" center>
+              {scanError ?? t('pos.scanHint')}
+            </Txt>
+          </View>
+        </View>
+      </Modal>
 
       <Dialog
         visible={receipt !== null}

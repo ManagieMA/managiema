@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Platform, useColorScheme } from 'react-native'
+import { useColorScheme } from 'react-native'
 import { tokens, type ThemeColors } from '@managie/design-tokens'
 import { useTheme as useNativeTheme } from '@managie/ui-native'
 
@@ -51,15 +51,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolved: ResolvedTheme = mode === 'system' ? system : mode
   const { colors } = useNativeTheme(resolved)
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.documentElement.dataset.theme = resolved
-      document.documentElement.style.colorScheme = resolved
-      const meta = document.querySelector('meta[name="theme-color"]')
-      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0D12' : '#3A3FE4')
-    }
-  }, [resolved])
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next)

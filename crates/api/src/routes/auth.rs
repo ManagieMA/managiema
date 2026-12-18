@@ -308,6 +308,9 @@ pub async fn me(State(state): State<AppState>, session: AuthSession) -> Result<J
 /// Open the isolated demo tenant (reset daily at Casablanca midnight).
 #[utoipa::path(post, path = "/v1/auth/demo", tag = "auth", responses((status = 200, body = AuthResponse)))]
 pub async fn demo(State(state): State<AppState>) -> Result<Json<AuthResponse>, ApiError> {
+    if !state.settings.demo_mode {
+        return Err(ApiError::not_found("demo mode is disabled"));
+    }
     let now = Utc::now();
     let (_business, _user) = managie_db::demo::ensure_demo(state.db.pool(), now).await?;
     let response = auth_response(&state, managie_db::demo::DEMO_USER_ID, None, Some("demo")).await?;

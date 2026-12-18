@@ -4,8 +4,10 @@ use crate::error::{ApiError, Problem};
 use crate::extract::{AuthSession, Tenant};
 use crate::state::AppState;
 use axum::Json;
+use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use chrono::NaiveDate;
 use managie_db::auth::{self, NewBusiness};
 use managie_db::catalog::{self, TaxRateInput};
@@ -189,6 +191,91 @@ pub async fn update(
     )
     .await?;
     Ok(Json(business))
+}
+
+const MAX_LOGO_BYTES: usize = 1_048_576;
+
+/// Uploaded business logo payload (base64 PNG or JPEG, max 1 MiB decoded).
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct LogoInput {
+    /// Base64-encoded image bytes (PNG or JPEG).
+    pub data_base64: String,
+}
+
+fn decode_logo_input(input: &LogoInput) -> Result<(String, Vec<u8>), ApiError> {
+    use base64::Engine as _;
+    let cleaned: String = input.data_base64.chars().filter(|c| !c.is_whitespace()).collect();
+    if cleaned.is_empty() {
+        return Err(ApiError::validation("logo data is required"));
+    }
+    if cleaned.len() > (MAX_LOGO_BYTES * 4) / 3 + 8 {
+        return Err(ApiError::validation("logo must be 1 MB or smaller"));
+    }
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(cleaned.as_bytes())
+        .map_err(|_| ApiError::validation("logo must be valid base64"))?;
+    if data.len() > MAX_LOGO_BYTES {
+        return Err(ApiError::validation("logo must be 1 MB or smaller"));
+    }
+    let mime = if data.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        "image/png"
+    } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "image/jpeg"
+    } else {
+        return Err(ApiError::validation("logo must be a PNG or JPEG image"));
+    };
+    Ok((mime.to_string(), data))
+}
+
+/// Get the current business logo (204 when none is uploaded).
+#[utoipa::path(get, path = "/v1/businesses/current/logo", tag = "businesses",
+    responses((status = 200, description = "Logo image bytes", body = String), (status = 204, description = "No logo uploaded")),
+    security(("bearer_auth" = [])))]
+pub async fn get_logo(State(state): State<AppState>, tenant: Tenant) -> Result<Response, ApiError> {
+    let mut tx = state.db.begin_tenant(tenant.business_id).await?;
+    let logo = auth::get_business_logo(&mut tx, tenant.business_id).await?;
+    tx.commit().await?;
+    match logo {
+        Some((mime, data)) => {
+            let mut response = Response::new(Body::from(data));
+            response.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_str(&mime).unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream")),
+            );
+            Ok(response)
+        }
+        None => Ok(StatusCode::NO_CONTENT.into_response()),
+    }
+}
+
+/// Upload or replace the current business logo (PNG or JPEG, max 1 MB).
+#[utoipa::path(put, path = "/v1/businesses/current/logo", tag = "businesses", request_body = LogoInput,
+    responses((status = 204), (status = 400, body = Problem)), security(("bearer_auth" = [])))]
+pub async fn put_logo(
+    State(state): State<AppState>,
+    tenant: Tenant,
+    Json(input): Json<LogoInput>,
+) -> Result<StatusCode, ApiError> {
+    tenant.require(Permission::SettingsManage)?;
+    let (mime, data) = decode_logo_input(&input)?;
+    let mut tx = state.db.begin_tenant(tenant.business_id).await?;
+    auth::set_business_logo(&mut tx, tenant.business_id, &mime, &data).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Remove the current business logo (idempotent).
+#[utoipa::path(delete, path = "/v1/businesses/current/logo", tag = "businesses",
+    responses((status = 204)), security(("bearer_auth" = [])))]
+pub async fn delete_logo(
+    State(state): State<AppState>,
+    tenant: Tenant,
+) -> Result<StatusCode, ApiError> {
+    tenant.require(Permission::SettingsManage)?;
+    let mut tx = state.db.begin_tenant(tenant.business_id).await?;
+    auth::delete_business_logo(&mut tx, tenant.business_id).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// List members of the selected business.

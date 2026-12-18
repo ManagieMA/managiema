@@ -26,7 +26,7 @@ import {
   Txt,
 } from '@/components/ui'
 import { api } from '@/lib/api'
-import { errorMessage, methodLabel, startOfTodayIso } from '@/lib/format'
+import { errorMessage, methodLabel, startOfDayIso, startOfTodayIso } from '@/lib/format'
 import { useI18n } from '@/state/i18n'
 import { useSession } from '@/state/session'
 import { useAppTheme } from '@/state/theme'
@@ -63,14 +63,29 @@ export default function HomeScreen() {
     queryKey: ['cash', 'session'],
     queryFn: async () => unwrap(await api.GET('/v1/cash/session')),
   })
+  const openSession = sessionQuery.data ?? null
+  const zReportQuery = useQuery({
+    queryKey: ['cash', 'zreport', openSession?.id],
+    enabled: Boolean(openSession?.id),
+    queryFn: async () => unwrap(await api.GET('/v1/cash/sessions/{id}/zreport', { params: { path: { id: openSession!.id } } })),
+  })
+  const yesterdayFrom = startOfDayIso(1)
+  const yesterdayQuery = useQuery({
+    queryKey: ['reports', 'summary', yesterdayFrom, from],
+    queryFn: async () => unwrap(await api.GET('/v1/reports/summary', { params: { query: { from: yesterdayFrom, to: from } } })),
+  })
 
   const summary = summaryQuery.data
   const ageing = ageingQuery.data
   const valuation = valuationQuery.data
   const alerts = alertsQuery.data ?? []
   const sales = salesQuery.data ?? []
-  const openSession = sessionQuery.data ?? null
   const error = summaryQuery.error ?? ageingQuery.error ?? valuationQuery.error ?? alertsQuery.error
+  const todayTotal = summary?.total_gross ?? 0
+  const yesterdayTotal = yesterdayQuery.data?.total_gross ?? 0
+  const delta = yesterdayTotal > 0 ? Math.round(((todayTotal - yesterdayTotal) / yesterdayTotal) * 100) : null
+  const deltaLabel = delta === null ? null : `${delta > 0 ? '+' : ''}${delta} % ${t('home.vsYesterday')}`
+  const drawerCash = openSession ? (zReportQuery.data?.expected_cash ?? 0) : 0
   const loading = summaryQuery.isLoading || ageingQuery.isLoading || valuationQuery.isLoading || alertsQuery.isLoading
   const refreshing = summaryQuery.isFetching || ageingQuery.isFetching || valuationQuery.isFetching || alertsQuery.isFetching || salesQuery.isFetching || sessionQuery.isFetching
   const maxTop = Math.max(...(summary?.top_products ?? []).map((item) => item.revenue_gross), 1)
@@ -115,10 +130,15 @@ export default function HomeScreen() {
       {loading ? <LoadingState label={t('common.loading')} /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }}>
-        {kpi(t('home.todaySales'), money(summary?.total_gross ?? 0), `${summary?.sales_count ?? 0} ${t('home.salesCount')}`, <TrendingUp size={16} color={colors.primary} />)}
-        {kpi(t('home.cashPosition'), money(openSession?.opening_float ?? 0), openSession ? t('pos.registerOpen') : t('pos.registerClosed'), <Wallet size={16} color={colors.primary} />)}
+        {kpi(
+          t('home.todaySales'),
+          money(todayTotal),
+          `${summary?.sales_count ?? 0} ${t('home.salesCount')}${deltaLabel ? ` · ${deltaLabel}` : ''}`,
+          <TrendingUp size={16} color={colors.primary} />,
+        )}
+        {kpi(t('home.cashPosition'), money(drawerCash), openSession ? t('pos.registerOpen') : t('pos.registerClosed'), <Wallet size={16} color={colors.primary} />)}
         {kpi(t('home.creditOwed'), money(ageing?.total ?? 0), t('reports.ageing'), <CreditCard size={16} color={colors.primary} />)}
-        {kpi(t('home.stockValue'), money(valuation?.total_value ?? 0), `${valuation?.product_count ?? 0} ${t('home.unitsInStock')}`, <Warehouse size={16} color={colors.primary} />)}
+        {kpi(t('home.stockValue'), money(valuation?.total_value ?? 0), `${valuation?.product_count ?? 0} ${t('home.productsInStock')}`, <Warehouse size={16} color={colors.primary} />)}
         {kpi(t('home.lowStockAlerts'), String(alerts.length), t('home.viewAllAlerts', { count: alerts.length }), <AlertTriangle size={16} color={colors.primary} />)}
       </View>
 

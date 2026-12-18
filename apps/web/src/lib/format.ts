@@ -101,6 +101,8 @@ export function methodLabel(t: I18n['t'], method: string): string {
       return t('pos.mobileWallet')
     case 'credit':
       return t('pos.credit')
+    case 'mixed':
+      return t('pos.mixed')
     default:
       return method
   }
@@ -171,30 +173,20 @@ export function todayIsoDate(): string {
   return parts
 }
 
-/** First instant of the current Casablanca day, as RFC 3339 (used for "today" reports). */
+/**
+ * Casablanca calendar date for today as YYYY-MM-DD.
+ * Report endpoints read date-only bounds as 00:00 Casablanca time, so the day boundary
+ * is computed on the server (stable value, no client timezone or millisecond drift).
+ */
 export function startOfTodayIso(): string {
-  // Casablanca is UTC+1 (UTC+0 during Ramadan); using 00:00 local via Intl parts avoids hard-coding the offset.
-  const now = new Date()
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Casablanca',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).formatToParts(now)
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  const localAsUtc = Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day')), Number(get('hour')), Number(get('minute')), Number(get('second')))
-  const offsetMs = localAsUtc - now.getTime()
-  const start = Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day'))) - offsetMs
-  return new Date(start).toISOString()
+  return todayIsoDate()
 }
 
+/** Casablanca calendar date `daysAgo` days before today, as YYYY-MM-DD. */
 export function startOfDayIso(daysAgo: number): string {
-  const base = new Date(startOfTodayIso()).getTime()
-  return new Date(base - daysAgo * 86_400_000).toISOString()
+  const base = new Date(`${todayIsoDate()}T00:00:00Z`)
+  base.setUTCDate(base.getUTCDate() - daysAgo)
+  return base.toISOString().slice(0, 10)
 }
 
 export function whatsappLink(phone: string | null | undefined, text: string): string {

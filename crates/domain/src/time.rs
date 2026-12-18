@@ -81,19 +81,24 @@ pub fn now_utc() -> DateTime<Utc> {
     Utc::now()
 }
 
+/// Start of a Casablanca calendar day (00:00:00 local), returned as UTC.
+#[must_use]
+pub fn start_of_casablanca_date(date: chrono::NaiveDate) -> Option<DateTime<Utc>> {
+    let local_naive = date.and_hms_opt(0, 0, 0)?;
+    Casablanca
+        .from_local_datetime(&local_naive)
+        .earliest()
+        .map(|dt| dt.with_timezone(&Utc))
+}
+
 /// Start of the Casablanca day (00:00:00 local) for an instant, returned as UTC.
 /// Used for daily report ranges and demo-tenant resets.
 #[must_use]
 pub fn start_of_casablanca_day(instant: DateTime<Utc>) -> DateTime<Utc> {
     let p = casablanca_parts(instant);
-    let naive = chrono::NaiveDate::from_ymd_opt(p.year, p.month, p.day)
-        .and_then(|d| d.and_hms_opt(0, 0, 0));
-    match naive {
-        Some(local_naive) => Casablanca
-            .from_local_datetime(&local_naive)
-            .earliest()
-            .map(|dt| dt.with_timezone(&Utc))
-            .unwrap_or(instant),
+    let naive = chrono::NaiveDate::from_ymd_opt(p.year, p.month, p.day);
+    match naive.and_then(start_of_casablanca_date) {
+        Some(start) => start,
         None => instant,
     }
 }
@@ -123,6 +128,14 @@ mod tests {
         let start = start_of_casablanca_day(t);
         assert_eq!(casablanca_date_key(start), "2026-12-17");
         assert_eq!(format_casablanca_datetime(start), "17/12/2026 00:00");
+    }
+
+    #[test]
+    fn date_only_boundary_uses_casablanca_midnight() {
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 18).expect("valid date");
+        let start = start_of_casablanca_date(date).expect("start of day");
+        // December: UTC+1, so local midnight is 23:00 UTC the previous day.
+        assert_eq!(start.to_rfc3339(), "2026-12-17T23:00:00+00:00");
     }
 
     #[test]

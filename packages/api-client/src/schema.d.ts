@@ -245,6 +245,25 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/v1/businesses/current/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current business logo (204 when none is uploaded). */
+        get: operations["get_logo"];
+        /** Upload or replace the current business logo (PNG or JPEG, max 1 MB). */
+        put: operations["put_logo"];
+        post?: never;
+        /** Remove the current business logo (idempotent). */
+        delete: operations["delete_logo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cash/movements": {
         parameters: {
             query?: never;
@@ -1146,6 +1165,8 @@ export interface components {
              * @description Creation time.
              */
             created_at: string;
+            /** @description Credit enforcement policy (`off`, `warn`, `block`). */
+            credit_policy: string;
             /** @description Default tax mode (`ttc`, `ht`, `exempt`). */
             default_tax_mode: string;
             /**
@@ -1456,13 +1477,24 @@ export interface components {
             id: string;
             /** @description Identifiant fiscal. */
             if_number?: string | null;
+            /** @description Active flag. */
+            is_active: boolean;
             /** @description Name. */
             name: string;
+            /** @description Arabic name. */
+            name_ar?: string | null;
+            /** @description Notes. */
+            notes?: string | null;
             /**
              * Format: int64
              * @description Overdue amount in centimes (computed).
              */
             overdue: number;
+            /**
+             * Format: int32
+             * @description Default payment terms in days.
+             */
+            payment_terms_days: number;
             /** @description Phone. */
             phone?: string | null;
             /** @description Registre de commerce. */
@@ -1796,6 +1828,11 @@ export interface components {
             /** @description Password. */
             password: string;
         };
+        /** @description Uploaded business logo payload (base64 PNG or JPEG, max 1 MiB decoded). */
+        LogoInput: {
+            /** @description Base64-encoded image bytes (PNG or JPEG). */
+            data_base64: string;
+        };
         /** @description Me response. */
         MeResponse: {
             /** @description Accessible businesses. */
@@ -1910,6 +1947,11 @@ export interface components {
              * @description Business id.
              */
             business_id: string;
+            /**
+             * Format: uuid
+             * @description Cash session open when the payment was recorded (if any).
+             */
+            cash_session_id?: string | null;
             /**
              * Format: uuid
              * @description Creator.
@@ -2565,6 +2607,8 @@ export interface components {
         };
         /** @description Supplier. */
         Supplier: {
+            /** @description Street address. */
+            address?: string | null;
             /**
              * Format: uuid
              * @description Business id.
@@ -2572,6 +2616,8 @@ export interface components {
             business_id: string;
             /** @description City. */
             city?: string | null;
+            /** @description CNSS. */
+            cnss?: string | null;
             /**
              * Format: date-time
              * @description Creation time.
@@ -2586,10 +2632,29 @@ export interface components {
              * @description Supplier id.
              */
             id: string;
+            /** @description Identifiant fiscal. */
+            if_number?: string | null;
+            /** @description Active flag. */
+            is_active: boolean;
             /** @description Name. */
             name: string;
+            /** @description Arabic name. */
+            name_ar?: string | null;
+            /** @description Notes. */
+            notes?: string | null;
+            /** @description Patente. */
+            patente?: string | null;
+            /**
+             * Format: int32
+             * @description Default payment terms in days.
+             */
+            payment_terms_days: number;
             /** @description Phone. */
             phone?: string | null;
+            /** @description Registre de commerce. */
+            rc?: string | null;
+            /** @description Bank RIB. */
+            rib?: string | null;
         };
         /** @description Supplier input. */
         SupplierInput: {
@@ -3417,6 +3482,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Problem"];
                 };
+            };
+        };
+    };
+    get_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logo image bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description No logo uploaded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4409,9 +4547,9 @@ export interface operations {
             query: {
                 /** @description sales, tva, ageing, stock */
                 type: string;
-                /** @description RFC 3339 start */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start) */
                 from?: string;
-                /** @description RFC 3339 end */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive) */
                 to?: string;
             };
             header?: never;
@@ -4439,9 +4577,9 @@ export interface operations {
     export_json: {
         parameters: {
             query?: {
-                /** @description RFC 3339 start */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start) */
                 from?: string;
-                /** @description RFC 3339 end */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive) */
                 to?: string;
             };
             header?: never;
@@ -4461,9 +4599,9 @@ export interface operations {
     summary: {
         parameters: {
             query?: {
-                /** @description RFC 3339 start (default: start of today Casablanca) */
+                /** @description RFC 3339 instant or YYYY-MM-DD (default: start of today Casablanca) */
                 from?: string;
-                /** @description RFC 3339 end */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive) */
                 to?: string;
             };
             header?: never;
@@ -4485,9 +4623,9 @@ export interface operations {
     tva: {
         parameters: {
             query?: {
-                /** @description RFC 3339 start */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start) */
                 from?: string;
-                /** @description RFC 3339 end */
+                /** @description RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive) */
                 to?: string;
             };
             header?: never;

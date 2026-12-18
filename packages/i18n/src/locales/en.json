@@ -124,7 +124,9 @@
     "expiresOn": "Expires on {date}",
     "units": "units",
     "openRegister": "Open register",
-    "registerNotOpen": "Register closed"
+    "registerNotOpen": "Register closed",
+    "productsInStock": "products in stock",
+    "restockHint": "to reorder"
   },
   "pos": {
     "title": "Register",
@@ -195,7 +197,14 @@
     "outOfStock": "Low stock",
     "printEscPos": "Print ESC/POS",
     "noPrinter": "No printer configured.",
-    "saleQueuedOffline": "Sale queued offline — it will sync automatically."
+    "saleQueuedOffline": "Sale queued offline — it will sync automatically.",
+    "fillExpected": "Use expected",
+    "mixed": "Mixed",
+    "scan": "Scan",
+    "scanHint": "Place the barcode inside the frame.",
+    "scanNotFound": "Barcode not found.",
+    "scanPermission": "Allow camera access to scan.",
+    "favorites": "Favourites"
   },
   "stock": {
     "title": "Inventory",
@@ -354,7 +363,9 @@
     "dueDate": "Due date",
     "downloadStatement": "Download statement",
     "statementRange": "Statement period",
-    "emptyLedger": "No entries"
+    "emptyLedger": "No entries",
+    "remindWhatsApp": "Remind on WhatsApp",
+    "whatsappReminder": "Hello {name}, your balance is {amount}. Please settle it when you can. Thank you."
   },
   "invoices": {
     "title": "Invoices",
@@ -678,6 +689,7 @@
     "bl": "Delivery note",
     "facture": "Invoice",
     "avoir": "Credit note",
+    "ticket": "Ticket",
     "issue": "Issue",
     "creditNote": "Create credit note",
     "pdf": "Open PDF",

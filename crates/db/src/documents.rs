@@ -104,8 +104,11 @@ const DOCUMENT_SELECT: &str = r#"
 SELECT d.business_id, d.id, d.doc_type, d.number, d.status, d.customer_id, d.sale_id, d.parent_id,
        d.issued_at, d.due_date, d.payment_terms, d.notes, d.currency, d.tax_mode, d.seller, d.buyer,
        d.total_net, d.total_tax, d.total_gross, d.created_by, d.created_at, d.updated_at,
-       COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-                 WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)::bigint AS paid
+       (COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                 WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+        + COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                 WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                   AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0))::bigint AS paid
 FROM documents d
 "#;
 
@@ -433,8 +436,8 @@ pub async fn create_document(
     let customer = match input.customer_id {
         Some(cid) => {
             let row = sqlx::query_as::<_, Customer>(
-                "SELECT business_id, id, name, ice, if_number, rc, address, city, phone, email, credit_limit,
-                        created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
+                "SELECT business_id, id, name, name_ar, ice, if_number, rc, address, city, phone, email, credit_limit,
+                        payment_terms_days, notes, is_active, created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
             )
             .bind(business.id)
             .bind(cid)
@@ -540,8 +543,8 @@ pub async fn update_draft(
     }
     let customer = match input.customer_id {
         Some(cid) => sqlx::query_as::<_, Customer>(
-            "SELECT business_id, id, name, ice, if_number, rc, address, city, phone, email, credit_limit,
-                    created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
+            "SELECT business_id, id, name, name_ar, ice, if_number, rc, address, city, phone, email, credit_limit,
+                    payment_terms_days, notes, is_active, created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
         )
         .bind(business.id)
         .bind(cid)
@@ -757,6 +760,17 @@ pub async fn create_credit_note(
     if invoice.document.doc_type != "facture" || invoice.document.status != "issued" {
         return Ok(Err("credit notes can only be created from issued invoices".to_string()));
     }
+    let already_credited: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(total_gross), 0)::bigint FROM documents
+         WHERE business_id = $1 AND parent_id = $2 AND doc_type = 'avoir' AND status = 'issued'",
+    )
+    .bind(business_id)
+    .bind(invoice_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if already_credited > 0 || invoice.document.total_gross <= 0 {
+        return Ok(Err("this invoice already has a credit note".to_string()));
+    }
     let lines: Vec<PreparedLine> = invoice
         .lines
         .iter()
@@ -824,8 +838,8 @@ pub async fn create_invoice_from_sale(
     due_days: i64,
 ) -> Result<Result<DocumentDetail, String>, sqlx::Error> {
     let Some(customer) = sqlx::query_as::<_, Customer>(
-        "SELECT business_id, id, name, ice, if_number, rc, address, city, phone, email, credit_limit,
-                created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
+        "SELECT business_id, id, name, name_ar, ice, if_number, rc, address, city, phone, email, credit_limit,
+                payment_terms_days, notes, is_active, created_at, updated_at FROM customers WHERE business_id = $1 AND id = $2",
     )
     .bind(business.id)
     .bind(customer_id)
@@ -980,15 +994,24 @@ pub async fn unpaid_invoices(
     let query = r#"
         SELECT d.id AS document_id, d.number, d.customer_id, c.name AS customer_name, d.due_date,
                d.total_gross,
-               COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-                         WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)::bigint AS paid,
+               (COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                         WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+                + COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                         WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                           AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0))::bigint AS paid,
                (d.total_gross - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
-                         WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0))::bigint AS remaining,
+                         WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+                - COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                         WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                           AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0))::bigint AS remaining,
                ($2::date - d.due_date)::int AS days_overdue
         FROM documents d LEFT JOIN customers c ON c.business_id = d.business_id AND c.id = d.customer_id
         WHERE d.business_id = $1 AND d.doc_type = 'facture' AND d.status = 'issued'
           AND d.total_gross > COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
                          WHERE pa.business_id = d.business_id AND pa.document_id = d.id), 0)
+                        + COALESCE((SELECT SUM(cn.total_gross) FROM documents cn
+                         WHERE cn.business_id = d.business_id AND cn.parent_id = d.id
+                           AND cn.doc_type = 'avoir' AND cn.status = 'issued'), 0)
         ORDER BY d.due_date, c.name
     "#;
     sqlx::query_as::<_, UnpaidInvoice>(query)

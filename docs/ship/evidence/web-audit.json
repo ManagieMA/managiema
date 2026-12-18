@@ -1,0 +1,336 @@
+{
+  "at": "2026-12-18T19:08:36.555Z",
+  "web": "http://127.0.0.1:5173",
+  "pagesChecked": 31,
+  "consoleErrors": 0,
+  "overflowIssues": [],
+  "issues": [],
+  "results": [
+    {
+      "name": "login",
+      "url": "/login",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "url": "home",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "pos",
+      "url": "pos",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "products",
+      "url": "products",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "categories",
+      "url": "categories",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "suppliers",
+      "url": "suppliers",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "customers",
+      "url": "customers",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "stock",
+      "url": "stock",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "movements",
+      "url": "movements",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "alerts",
+      "url": "alerts",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "sales",
+      "url": "sales",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "documents",
+      "url": "documents",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "reports",
+      "url": "reports",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "settings",
+      "url": "settings",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "audit",
+      "url": "audit",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "home-390",
+      "url": "home",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "pos-390",
+      "url": "pos",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "customers-390",
+      "url": "customers",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "alerts-390",
+      "url": "alerts",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "documents-390",
+      "url": "documents",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "settings-390",
+      "url": "settings",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "url": "home",
+      "width": 1280,
+      "locale": "ar",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "pos",
+      "url": "pos",
+      "width": 1280,
+      "locale": "ar",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "customers",
+      "url": "customers",
+      "width": 1280,
+      "locale": "ar",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "url": "home",
+      "width": 1280,
+      "locale": "en",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "pos",
+      "url": "pos",
+      "width": 1280,
+      "locale": "en",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "url": "home",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "dark",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "pos",
+      "url": "pos",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "dark",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "customers",
+      "url": "customers",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "dark",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "reports",
+      "url": "reports",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "dark",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "not-found",
+      "url": "this-route-does-not-exist",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    }
+  ],
+  "flows": {
+    "kpis": {
+      "labels": [
+        "Ventes du jour",
+        "Position de caisse",
+        "Crédit à encaisser",
+        "Valeur du stock",
+        "Alertes de stock"
+      ],
+      "values": [
+        "756,50 DH",
+        "0,00 DH",
+        "418,50 DH",
+        "9 296,00 DH",
+        "6"
+      ],
+      "summaryRequestsIn2s": 2,
+      "noRequestLoop": true,
+      "skeletonsLeft": 0
+    },
+    "posSale": {
+      "productName": "Café Dubois 250g",
+      "openedRegister": true,
+      "payLabel": "Encaisser · 46,00 DH",
+      "addToCartMs": 139,
+      "totalToReceiptMs": 474,
+      "tapsForExactCash": 2,
+      "receiptHasTotal": true,
+      "receiptSnippet": "Vente enregistrée\n\nV-1006\n\nCafé Dubois 250g\n1 × 46,00 DH\n\t46,00 DH\nTotal\n46,00 DH\nPayé\n46,00 DH\nImprimer\nPartager sur WhatsApp\nTerminé"
+    },
+    "reminder": {
+      "found": true,
+      "tapsToReminder": 2,
+      "url": "https://wa.me/212612456321?text=Bonjour Supérette Nour, votre solde est de 336,50 DH. Merci de régler dès que possible. Bonne journée.",
+      "isWhatsApp": true,
+      "polite": true
+    },
+    "closeRegister": {
+      "available": true,
+      "showsExpectedBeforeCounting": true,
+      "showsExpectedInZ": true,
+      "expectedFilled": "246.00",
+      "showsZeroDifference": true,
+      "zSnippet": "Rapport Z\n1 ventes\n46,00 DH\nBase HT\n38,33 DH\nTVA\n7,67 DH\nMOYEN\tARTICLES\tMONTANT\nEspèces\t1\t46,00 DH\nFond de caisse\n200,00 DH\nEntrée d’espèces\n0,00 DH\nSortie d’espèces\n0,00 DH\nAttendu\n246,00 DH\nCompté\n246,00 DH\nÉcart\n0,00 "
+    },
+    "flowErrors": []
+  }
+}

@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { centimes } from '@managie/domain'
-import { Platform } from 'react-native'
 import {
   defaultLocale,
   direction,
@@ -75,13 +74,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const dir = direction(locale)
   const isRtl = dir === 'rtl'
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.documentElement.lang = locale
-      document.documentElement.dir = dir
-    }
-  }, [dir, locale])
 
   const value = useMemo<I18nApi>(() => {
     const intl = localeInfo[locale].intl

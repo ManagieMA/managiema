@@ -43,8 +43,7 @@ import { useI18n } from '@/state/i18n'
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
 
-/** Width used to frame the mobile app when exported/previewed on the web. */
-export const SHELL_MAX_WIDTH = 460
+const SHELL_MAX_WIDTH = 460
 const SHEET_BREAKPOINT = 720
 const SHEET_RADIUS = 26
 
@@ -73,7 +72,7 @@ const monoFont = Platform.select({
 
 function useSheetLayout() {
   const { width, height } = useWindowDimensions()
-  const effectiveWidth = Platform.OS === 'web' ? Math.min(width, SHELL_MAX_WIDTH) : width
+  const effectiveWidth = width
   return {
     width,
     height,
@@ -126,7 +125,7 @@ function useSheetDrag(enabled: boolean, visible: boolean, onClose: () => void) {
             translateY.setValue(0)
             closeRef.current()
           } else {
-            Animated.spring(translateY, { toValue: 0, bounciness: 0, speed: 18, useNativeDriver: Platform.OS !== 'web' }).start()
+            Animated.spring(translateY, { toValue: 0, bounciness: 0, speed: 18, useNativeDriver: true }).start()
           }
         },
         onPanResponderTerminate: () => {
@@ -979,7 +978,7 @@ export function Page({
             contentInsetAdjustmentBehavior="never"
             showsVerticalScrollIndicator={false}
             bounces
-            {...(refreshControl && Platform.OS !== 'web' ? { refreshControl } : {})}
+            {...(refreshControl ? { refreshControl } : {})}
           >
             {children}
           </ScrollView>

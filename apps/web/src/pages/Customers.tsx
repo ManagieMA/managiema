@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CreditCard, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { CreditCard, MessageCircle, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, PageHeader, Select, Skeleton, useToast } from '@managie/ui-web'
 import { api } from '@/lib/api'
@@ -53,7 +53,7 @@ export function CustomersPage() {
     return customers
       .filter((item) => !needle || item.name.toLowerCase().includes(needle) || (item.phone ?? '').includes(needle) || (item.city ?? '').toLowerCase().includes(needle))
       .slice()
-      .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name))
+      .sort((a, b) => b.overdue - a.overdue || b.balance - a.balance || a.name.localeCompare(b.name))
   }, [customers, search])
 
   const openCreate = () => {
@@ -235,21 +235,27 @@ export function CustomersPage() {
                     <td className="numeric">{customer.credit_limit > 0 ? money(customer.credit_limit) : '—'}</td>
                     <td>
                       {customer.overdue > 0 ? (
-                        <Badge tone="danger">{t('status.late')}</Badge>
+                        <Badge tone="danger">{t('customers.overdue')}</Badge>
                       ) : customer.balance > 0 ? (
-                        <Badge tone="warning">{t('customers.overdue')}</Badge>
+                        <Badge tone="warning">{t('status.pending')}</Badge>
                       ) : (
                         <Badge tone="success">{t('status.paid')}</Badge>
                       )}
                     </td>
                     <td>
                       <div className="table-actions">
-                        {customer.phone ? (
+                        {customer.phone && customer.balance > 0 ? (
                           <IconButton
-                            label={t('sales.receipt')}
-                            onClick={() => window.open(whatsappLink(customer.phone, `${t('home.creditOwed')}: ${money(customer.balance)}`), '_blank', 'noopener,noreferrer')}
+                            label={t('customers.remindWhatsApp')}
+                            onClick={() =>
+                              window.open(
+                                whatsappLink(customer.phone, t('customers.whatsappReminder', { name: customer.name, amount: money(customer.balance) })),
+                                '_blank',
+                                'noopener,noreferrer',
+                              )
+                            }
                           >
-                            <CreditCard className="icon" aria-hidden="true" />
+                            <MessageCircle className="icon" aria-hidden="true" />
                           </IconButton>
                         ) : null}
                         <IconButton label={t('customers.collectPayment')} onClick={() => openPayment(customer)}>

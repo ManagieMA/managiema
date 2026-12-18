@@ -126,6 +126,7 @@ export function SettingsPage() {
     void fetchApiBlob('/v1/businesses/current/logo')
       .then((blob) => {
         if (cancelled) return
+        if (!blob.size) return
         clearPreview()
         const url = URL.createObjectURL(blob)
         logoObjectUrlRef.current = url

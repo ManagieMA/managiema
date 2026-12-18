@@ -124,7 +124,9 @@
     "expiresOn": "ينتهي في {date}",
     "units": "وحدات",
     "openRegister": "فتح الصندوق",
-    "registerNotOpen": "الصندوق مغلق"
+    "registerNotOpen": "الصندوق مغلق",
+    "productsInStock": "منتجات في المخزون",
+    "restockHint": "للطلب"
   },
   "pos": {
     "title": "الصندوق",
@@ -195,7 +197,14 @@
     "outOfStock": "مخزون منخفض",
     "printEscPos": "طباعة ESC/POS",
     "noPrinter": "لم يتم ضبط أي طابعة.",
-    "saleQueuedOffline": "تم حفظ البيع دون اتصال — ستتم المزامنة تلقائياً."
+    "saleQueuedOffline": "تم حفظ البيع دون اتصال — ستتم المزامنة تلقائياً.",
+    "fillExpected": "استخدام المتوقع",
+    "mixed": "مختلط",
+    "scan": "مسح",
+    "scanHint": "ضع الرمز الشريطي داخل الإطار.",
+    "scanNotFound": "الرمز الشريطي غير موجود.",
+    "scanPermission": "اسمح بالكاميرا للمسح.",
+    "favorites": "المفضلة"
   },
   "stock": {
     "title": "الجرد",
@@ -354,7 +363,9 @@
     "dueDate": "تاريخ الاستحقاق",
     "downloadStatement": "تحميل كشف الحساب",
     "statementRange": "فترة كشف الحساب",
-    "emptyLedger": "لا توجد حركات"
+    "emptyLedger": "لا توجد حركات",
+    "remindWhatsApp": "تذكير عبر واتساب",
+    "whatsappReminder": "مرحباً {name}، رصيدك الحالي هو {amount}. نرجو التسوية في أقرب وقت ممكن. شكراً لكم."
   },
   "invoices": {
     "title": "الفواتير",
@@ -678,6 +689,7 @@
     "bl": "وصل تسليم",
     "facture": "فاتورة",
     "avoir": "فاتورة إشعار دائن",
+    "ticket": "وصل",
     "issue": "إصدار",
     "creditNote": "إنشاء إشعار دائن",
     "pdf": "فتح PDF",

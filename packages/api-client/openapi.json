@@ -270,6 +270,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "credit_policy": {
+            "description": "Credit enforcement policy (`off`, `warn`, `block`).",
+            "type": "string"
+          },
           "default_tax_mode": {
             "description": "Default tax mode (`ttc`, `ht`, `exempt`).",
             "type": "string"
@@ -388,6 +392,7 @@
           "allow_negative_stock",
           "default_tax_mode",
           "invoice_prefix",
+          "credit_policy",
           "is_demo",
           "cell_id",
           "created_at",
@@ -933,13 +938,36 @@
               "null"
             ]
           },
+          "is_active": {
+            "description": "Active flag.",
+            "type": "boolean"
+          },
           "name": {
             "description": "Name.",
             "type": "string"
           },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "overdue": {
             "description": "Overdue amount in centimes (computed).",
             "format": "int64",
+            "type": "integer"
+          },
+          "payment_terms_days": {
+            "description": "Default payment terms in days.",
+            "format": "int32",
             "type": "integer"
           },
           "phone": {
@@ -967,6 +995,8 @@
           "id",
           "name",
           "credit_limit",
+          "payment_terms_days",
+          "is_active",
           "balance",
           "overdue",
           "created_at",
@@ -1584,6 +1614,19 @@
         ],
         "type": "object"
       },
+      "LogoInput": {
+        "description": "Uploaded business logo payload (base64 PNG or JPEG, max 1 MiB decoded).",
+        "properties": {
+          "data_base64": {
+            "description": "Base64-encoded image bytes (PNG or JPEG).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_base64"
+        ],
+        "type": "object"
+      },
       "MeResponse": {
         "description": "Me response.",
         "properties": {
@@ -1786,6 +1829,14 @@
             "description": "Business id.",
             "format": "uuid",
             "type": "string"
+          },
+          "cash_session_id": {
+            "description": "Cash session open when the payment was recorded (if any).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_by": {
             "description": "Creator.",
@@ -2961,6 +3012,13 @@
       "Supplier": {
         "description": "Supplier.",
         "properties": {
+          "address": {
+            "description": "Street address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "business_id": {
             "description": "Business id.",
             "format": "uuid",
@@ -2968,6 +3026,13 @@
           },
           "city": {
             "description": "City.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cnss": {
+            "description": "CNSS.",
             "type": [
               "string",
               "null"
@@ -2997,12 +3062,63 @@
             "format": "uuid",
             "type": "string"
           },
+          "if_number": {
+            "description": "Identifiant fiscal.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_active": {
+            "description": "Active flag.",
+            "type": "boolean"
+          },
           "name": {
             "description": "Name.",
             "type": "string"
           },
+          "name_ar": {
+            "description": "Arabic name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patente": {
+            "description": "Patente.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment_terms_days": {
+            "description": "Default payment terms in days.",
+            "format": "int32",
+            "type": "integer"
+          },
           "phone": {
             "description": "Phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rc": {
+            "description": "Registre de commerce.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rib": {
+            "description": "Bank RIB.",
             "type": [
               "string",
               "null"
@@ -3013,6 +3129,8 @@
           "business_id",
           "id",
           "name",
+          "payment_terms_days",
+          "is_active",
           "created_at"
         ],
         "type": "object"
@@ -4288,6 +4406,84 @@
           }
         ],
         "summary": "Update the selected business (identity, TVA, numbering, stock policy, modules).",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/v1/businesses/current/logo": {
+      "delete": {
+        "operationId": "delete_logo",
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Remove the current business logo (idempotent).",
+        "tags": [
+          "businesses"
+        ]
+      },
+      "get": {
+        "operationId": "get_logo",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Logo image bytes"
+          },
+          "204": {
+            "description": "No logo uploaded"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Get the current business logo (204 when none is uploaded).",
+        "tags": [
+          "businesses"
+        ]
+      },
+      "put": {
+        "operationId": "put_logo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Upload or replace the current business logo (PNG or JPEG, max 1 MB).",
         "tags": [
           "businesses"
         ]
@@ -5809,7 +6005,7 @@
             }
           },
           {
-            "description": "RFC 3339 start",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)",
             "in": "query",
             "name": "from",
             "required": false,
@@ -5818,7 +6014,7 @@
             }
           },
           {
-            "description": "RFC 3339 end",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)",
             "in": "query",
             "name": "to",
             "required": false,
@@ -5855,7 +6051,7 @@
         "operationId": "export_json",
         "parameters": [
           {
-            "description": "RFC 3339 start",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)",
             "in": "query",
             "name": "from",
             "required": false,
@@ -5864,7 +6060,7 @@
             }
           },
           {
-            "description": "RFC 3339 end",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)",
             "in": "query",
             "name": "to",
             "required": false,
@@ -5892,7 +6088,7 @@
         "operationId": "summary",
         "parameters": [
           {
-            "description": "RFC 3339 start (default: start of today Casablanca)",
+            "description": "RFC 3339 instant or YYYY-MM-DD (default: start of today Casablanca)",
             "in": "query",
             "name": "from",
             "required": false,
@@ -5901,7 +6097,7 @@
             }
           },
           {
-            "description": "RFC 3339 end",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)",
             "in": "query",
             "name": "to",
             "required": false,
@@ -5937,7 +6133,7 @@
         "operationId": "tva",
         "parameters": [
           {
-            "description": "RFC 3339 start",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)",
             "in": "query",
             "name": "from",
             "required": false,
@@ -5946,7 +6142,7 @@
             }
           },
           {
-            "description": "RFC 3339 end",
+            "description": "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)",
             "in": "query",
             "name": "to",
             "required": false,

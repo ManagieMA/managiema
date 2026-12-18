@@ -124,6 +124,8 @@ pub struct Settings {
     pub mail: MailConfig,
     /// Optional Sentry DSN for the API.
     pub sentry_dsn: Option<String>,
+    /// Expose the demo tenant endpoint (`POST /v1/auth/demo`).
+    pub demo_mode: bool,
 }
 
 impl fmt::Debug for Settings {
@@ -247,6 +249,19 @@ impl Settings {
                 from: get("MAIL_FROM"),
             },
             sentry_dsn: get("SENTRY_DSN_API"),
+            demo_mode: match get("DEMO_MODE") {
+                Some(raw) => match raw.as_str() {
+                    "true" => true,
+                    "false" => false,
+                    _ => {
+                        return Err(ConfigError::Invalid {
+                            key: "DEMO_MODE",
+                            reason: "expected true or false".to_string(),
+                        })
+                    }
+                },
+                None => !env.is_production(),
+            },
         })
     }
 

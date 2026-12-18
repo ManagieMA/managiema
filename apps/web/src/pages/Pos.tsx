@@ -163,6 +163,12 @@ export function PosPage() {
     queryKey: ['cash', 'session'],
     queryFn: async () => unwrap(await api.GET('/v1/cash/session')),
   })
+  const zReportQuery = useQuery({
+    queryKey: ['cash', 'zreport', sessionQuery.data?.id],
+    enabled: Boolean(sessionQuery.data?.id),
+    queryFn: async () =>
+      unwrap(await api.GET('/v1/cash/sessions/{id}/zreport', { params: { path: { id: sessionQuery.data!.id } } })),
+  })
 
   const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data])
   const customers = useMemo(() => customersQuery.data ?? [], [customersQuery.data])
@@ -197,6 +203,9 @@ export function PosPage() {
   const [zReport, setZReport] = useState<ZReport | null>(null)
   const [cashBusy, setCashBusy] = useState(false)
   const scanRef = useRef<HTMLInputElement>(null)
+  const expectedCash = zReportQuery.data?.expected_cash ?? 0
+  const countedParsed = parseMoneyInput(countedCash)
+  const liveDifference = countedCash.trim() !== '' && !Number.isNaN(countedParsed) ? countedParsed - expectedCash : null
 
   const taxMode: TaxMode = business && !business.subject_to_tva ? 'exempt' : business?.default_tax_mode === 'ht' ? 'ht' : 'ttc'
 
@@ -743,6 +752,7 @@ export function PosPage() {
                   setCountedCash('')
                   setCloseNotes('')
                   setCloseError(null)
+                  void queryClient.invalidateQueries({ queryKey: ['cash'] })
                   setCloseDialog(true)
                 }}
               >
@@ -983,9 +993,11 @@ export function PosPage() {
             </Field>
           </div>
 
-          <Button size="lg" fullWidth loading={submitting} onClick={() => void submitSale()} disabled={cart.length === 0} icon={<Receipt className="icon" aria-hidden="true" />}>
-            {t('pos.completeSale')} · {money(totals.total)}
-          </Button>
+          <div className="pos-pay-sticky">
+            <Button size="lg" fullWidth loading={submitting} onClick={() => void submitSale()} disabled={cart.length === 0} icon={<Receipt className="icon" aria-hidden="true" />}>
+              {t('pos.completeSale')} · {money(totals.total)}
+            </Button>
+          </div>
 
           {held.length > 0 ? (
             <div className="stack" style={{ gap: 6 }}>
@@ -1084,8 +1096,25 @@ export function PosPage() {
           </>
         }
       >
+        <div className="totals-box">
+          <div className="summary-row">
+            <span>{t('cash.expected')}</span>
+            <strong className="mono">{money(expectedCash)}</strong>
+          </div>
+          {liveDifference !== null ? (
+            <div className="summary-row">
+              <strong>{t('cash.difference')}</strong>
+              <strong className="mono">{money(liveDifference)}</strong>
+            </div>
+          ) : null}
+        </div>
         <Field label={`${t('pos.countedCash')} (DH)`} htmlFor="close-counted">
-          <Input id="close-counted" inputMode="decimal" value={countedCash} onChange={(event) => setCountedCash(event.target.value)} autoFocus />
+          <div className="row" style={{ alignItems: 'center' }}>
+            <Input id="close-counted" inputMode="decimal" value={countedCash} onChange={(event) => setCountedCash(event.target.value)} autoFocus />
+            <Button variant="secondary" size="sm" type="button" onClick={() => setCountedCash(moneyToInput(expectedCash))}>
+              {t('pos.fillExpected')}
+            </Button>
+          </div>
         </Field>
         <Field label={t('documents.notes')} htmlFor="close-notes">
           <Textarea id="close-notes" value={closeNotes} onChange={(event) => setCloseNotes(event.target.value)} />

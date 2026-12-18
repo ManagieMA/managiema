@@ -15,14 +15,26 @@ use serde_json::json;
 use std::collections::HashMap;
 use utoipa::ToSchema;
 
+/// Parse a range bound: RFC 3339 instant, or `YYYY-MM-DD` meaning 00:00 Casablanca time on that date.
+fn parse_bound(raw: &str, field: &str) -> Result<DateTime<Utc>, ApiError> {
+    if let Ok(dt) = DateTime::parse_from_rfc3339(raw) {
+        return Ok(dt.with_timezone(&Utc));
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+        return managie_domain::time::start_of_casablanca_date(date)
+            .ok_or_else(|| ApiError::validation(format!("{field} is out of range")));
+    }
+    Err(ApiError::validation(format!("{field} must be RFC 3339 or YYYY-MM-DD")))
+}
+
 fn parse_range(q: &HashMap<String, String>, default_days: i64) -> Result<(DateTime<Utc>, DateTime<Utc>), ApiError> {
     let now = Utc::now();
     let to = match q.get("to").filter(|s| !s.is_empty()) {
-        Some(raw) => DateTime::parse_from_rfc3339(raw).map(|dt| dt.with_timezone(&Utc)).map_err(|_| ApiError::validation("to must be RFC 3339"))?,
+        Some(raw) => parse_bound(raw, "to")?,
         None => now + chrono::Duration::seconds(1),
     };
     let from = match q.get("from").filter(|s| !s.is_empty()) {
-        Some(raw) => DateTime::parse_from_rfc3339(raw).map(|dt| dt.with_timezone(&Utc)).map_err(|_| ApiError::validation("from must be RFC 3339"))?,
+        Some(raw) => parse_bound(raw, "from")?,
         None => start_of_casablanca_day(now) - chrono::Duration::days(default_days.saturating_sub(1)),
     };
     if from >= to {
@@ -46,7 +58,7 @@ fn today(q: &HashMap<String, String>) -> Result<NaiveDate, ApiError> {
 
 /// Period summary (sales, daily series, payment methods, top products, margin).
 #[utoipa::path(get, path = "/v1/reports/summary", tag = "reports",
-    params(("from" = Option<String>, Query, description = "RFC 3339 start (default: start of today Casablanca)"), ("to" = Option<String>, Query, description = "RFC 3339 end")),
+    params(("from" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (default: start of today Casablanca)"), ("to" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)")),
     responses((status = 200, body = SummaryReport)), security(("bearer_auth" = [])))]
 pub async fn summary(State(state): State<AppState>, tenant: Tenant, Query(q): Query<HashMap<String, String>>) -> Result<Json<SummaryReport>, ApiError> {
     tenant.require(Permission::ReportsRead)?;
@@ -59,7 +71,7 @@ pub async fn summary(State(state): State<AppState>, tenant: Tenant, Query(q): Qu
 
 /// TVA by rate.
 #[utoipa::path(get, path = "/v1/reports/tva", tag = "reports",
-    params(("from" = Option<String>, Query, description = "RFC 3339 start"), ("to" = Option<String>, Query, description = "RFC 3339 end")),
+    params(("from" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)"), ("to" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)")),
     responses((status = 200, body = TvaReport)), security(("bearer_auth" = [])))]
 pub async fn tva(State(state): State<AppState>, tenant: Tenant, Query(q): Query<HashMap<String, String>>) -> Result<Json<TvaReport>, ApiError> {
     tenant.require(Permission::ReportsRead)?;
@@ -96,7 +108,7 @@ pub async fn ageing(State(state): State<AppState>, tenant: Tenant, Query(q): Que
 
 /// Combined structured export (JSON): summary, TVA, ageing, valuation.
 #[utoipa::path(get, path = "/v1/reports/export.json", tag = "reports",
-    params(("from" = Option<String>, Query, description = "RFC 3339 start"), ("to" = Option<String>, Query, description = "RFC 3339 end")),
+    params(("from" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)"), ("to" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)")),
     responses((status = 200)), security(("bearer_auth" = [])))]
 pub async fn export_json(State(state): State<AppState>, tenant: Tenant, Query(q): Query<HashMap<String, String>>) -> Result<Json<serde_json::Value>, ApiError> {
     tenant.require(Permission::ReportsExport)?;
@@ -122,7 +134,7 @@ pub async fn export_json(State(state): State<AppState>, tenant: Tenant, Query(q)
 
 /// CSV export for accountants (`type` = sales, tva, ageing, stock). Formula-injection safe.
 #[utoipa::path(get, path = "/v1/reports/export.csv", tag = "reports",
-    params(("type" = String, Query, description = "sales, tva, ageing, stock"), ("from" = Option<String>, Query, description = "RFC 3339 start"), ("to" = Option<String>, Query, description = "RFC 3339 end")),
+    params(("type" = String, Query, description = "sales, tva, ageing, stock"), ("from" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start)"), ("to" = Option<String>, Query, description = "RFC 3339 instant or YYYY-MM-DD (Casablanca day start, exclusive)")),
     responses((status = 200), (status = 400, body = Problem)), security(("bearer_auth" = [])))]
 pub async fn export_csv(State(state): State<AppState>, tenant: Tenant, Query(q): Query<HashMap<String, String>>) -> Result<Response, ApiError> {
     tenant.require(Permission::ReportsExport)?;

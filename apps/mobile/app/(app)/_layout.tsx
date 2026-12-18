@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { Redirect, Stack } from 'expo-router'
 import { Store } from 'lucide-react-native'
 import { unwrap } from '@managie/api-client'
@@ -61,13 +61,12 @@ export default function AppLayout() {
   if (status === 'loading') return <Splash />
   if (status === 'signedOut') return <Redirect href="/login" />
   if (!business) return <FirstBusinessGate />
-  const native = Platform.OS !== 'web'
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },
-        animation: native ? 'slide_from_right' : 'none',
+        animation: 'slide_from_right',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
         animationDuration: 260,

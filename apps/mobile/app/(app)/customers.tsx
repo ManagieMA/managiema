@@ -80,7 +80,7 @@ export default function CustomersScreen() {
           (item.city ?? '').toLowerCase().includes(needle),
       )
       .slice()
-      .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name))
+      .sort((a, b) => b.overdue - a.overdue || b.balance - a.balance || a.name.localeCompare(b.name))
   }, [customers, search])
 
   const openCreate = () => {
@@ -276,9 +276,9 @@ export default function CustomersScreen() {
                   {money(customer.balance)}
                 </Txt>
                 {customer.overdue > 0 ? (
-                  <Badge label={t('status.late')} tone="danger" />
+                  <Badge label={t('customers.overdue')} tone="danger" />
                 ) : customer.balance > 0 ? (
-                  <Badge label={t('customers.overdue')} tone="warning" />
+                  <Badge label={t('status.pending')} tone="warning" />
                 ) : (
                   <Badge label={t('status.paid')} tone="success" />
                 )}
@@ -290,12 +290,14 @@ export default function CustomersScreen() {
               </Txt>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-              {customer.phone ? (
+              {customer.phone && customer.balance > 0 ? (
                 <IconButton
-                  label={t('sales.receipt')}
+                  label={t('customers.remindWhatsApp')}
                   icon={<MessageCircle size={17} color={colors.link} />}
                   onPress={() =>
-                    void Linking.openURL(whatsappLink(customer.phone, `${t('home.creditOwed')}: ${money(customer.balance)}`)).catch(() => undefined)
+                    void Linking.openURL(
+                      whatsappLink(customer.phone, t('customers.whatsappReminder', { name: customer.name, amount: money(customer.balance) })),
+                    ).catch(() => undefined)
                   }
                 />
               ) : null}
