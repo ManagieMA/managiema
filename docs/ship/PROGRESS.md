@@ -40,11 +40,25 @@ Last update: 2026-12-18 (evening, Africa/Casablanca).
   `docs/COSTS.md`, `docs/RUNBOOK.md`, `docs/SCALING.md`,
   `docs/ship/MASTER_PROMPT.md`, `VERIFICATION_REPORT.md`, `FINAL_REPORT.md`,
   `DECISIONS.md` update.
-- Gates: `bun run check` 15/15, `bun run build` (0 PLACEHOLDER, 0 secret leak),
-  `cargo test --workspace` all green, billing test 70/70, web audit 0 errors.
+- Gates (final re-run after the mobile banner): `bun run check` 15/15
+  (`evidence/final-check.log`), `bun run build` passed with 0 PLACEHOLDER and 0
+  secret leak (`evidence/final-build.log`), `cargo test --workspace` 56 passed /
+  0 failed (`evidence/cargo-test.log`), `bun run test:billing` 70/70
+  (`evidence/billing-test.log`), `bun tools/api-smoke.ts` 54/54
+  (`evidence/api-smoke.log`), `bun tools/e2e-web.ts` 33 pages / 0 errors
+  (`evidence/web-audit.log`), mobile typecheck + Android Hermes export passed
+  (`evidence/mobile-export.log`).
 
-## In progress / next
-- Git end-game: commit, push `main`, tag `v1.0.0-rc1`, verify single branch.
+## Git end-game — done
+- Commits on `main` (pushed, no force): `8d6230a` code + docs, `bcca067` git
+  state, plus a final docs/evidence commit.
+- Tag `v1.0.0-rc1` pushed on `8d6230a` (the code commit); docs/evidence commits
+  after the tag add no code changes.
+- Only branch: `main`; working tree clean after the final commit.
+- CI runs on GitHub Actions could not be watched here (no `gh`, no token).
+
+## Next
+- Owner steps (guide section 13). Watch the first GitHub Actions run.
 - Owner actions remain (see guide section 13): legal entity, bank, gateway quote,
   domain, accounts, real secrets, store accounts, restore drill on the provider.
 

@@ -75,7 +75,7 @@ did the work directly. Earlier sprint findings remain in `docs/ship/findings-*`.
 | Backend tests | `cargo test --workspace` green; billing 8 unit tests | — |
 | Billing matrix | 70/70 checks against local API with mock gateway (`billing-test.log`) | Real Payzone/CMI sandbox, real bank transfer settlement, real card/3DS/refund |
 | Web | Build, typecheck, 33-page audit 0 errors, billing screenshot viewed | Lighthouse mobile score, ZAP scan, 4G LCP measure |
-| Mobile | Typecheck; banner code reviewed; earlier Android Hermes export | Device/emulator run, Maestro flows, release build, EAS login, cold start, iOS |
+| Mobile | Typecheck and Android Hermes export passed after the banner change (`evidence/mobile-export.log`) | Device/emulator run, Maestro flows, release build, EAS login, cold start, iOS |
 | Desktop | Earlier sprint tests | Real binary launch/printing in this environment (no display) |
 | Infra | Local API boot applies migration `0003`; load probe 1,814 req/0 err | Docker image build, Cloud Run deploy, Cloudflare Pages deploy, CI run, restore drill on real provider |
 | Stores | Listing texts and compliance notes written from current guidelines | Actual uploads, review, TestFlight, Play testing tracks |
@@ -121,7 +121,14 @@ All steps are in `docs/SHIPPING_GUIDE.md`.
 10. **Monthly:** backup restore check, accountant CSV, TVA, dependency updates.
 
 ## 6. Git end-state
-Recorded in `docs/ship/GIT_END_STATE.md` and in the final chat message after
-commit and push: `main` only, `v1.0.0-rc1` tag on green `main`. CI runs could
-not be watched (no `gh`/token); the exact commands to enable secret scanning
-and branch protection are in the guide (section 12).
+- Branch: `main` only; working tree clean after the final docs/evidence commit.
+- Commits: `8d6230a` (billing, deploy, docs), `bcca067` (git state), plus a final
+  docs/evidence commit with the last gate logs.
+- Tag: `v1.0.0-rc1` pushed on `8d6230a` (all code; later commits are docs and
+  evidence only).
+- Push: `git push origin main` without force; tag pushed.
+- Final gates all green on 2026-12-18: `bun run check` 15/15, `bun run build`
+  clean, `cargo test --workspace` 56 passed / 0 failed, billing 70/70, API smoke
+  54/54, web audit 33 pages / 0 errors, mobile typecheck + Android export.
+- CI runs could not be watched (no `gh`/token). The exact commands to enable
+  secret scanning and branch protection are in the guide (section 12).

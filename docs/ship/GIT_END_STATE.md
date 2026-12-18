@@ -1,7 +1,7 @@
 # Git end state — 2026-12-18
 
 - Branch: `main` only (no other local or remote branches; worktrees: none).
-- Latest commit at push time: `8d6230a` — `feat: add Moroccan billing, deploy automation and shipping guide`
+- Code commit: `8d6230a` — `feat: add Moroccan billing, deploy automation and shipping guide`
   (followed by this docs-only commit).
 - Tag pushed: `v1.0.0-rc1` on green `main`.
 - Remote: `origin` = `git@github.com:ManagieMA/managiema.git`; `main` pushed without force.

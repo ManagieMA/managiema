@@ -8,7 +8,7 @@ as NOT VERIFIED with what the owner must do.
 | Check | Command | Result | Evidence |
 | --- | --- | --- | --- |
 | Workspace check (15 steps: cargo check, typechecks, OpenAPI freshness) | `bun run check` | PASS 15/15 | `evidence/final-check.log` |
-| Rust tests | `cargo test --workspace` | PASS (all suites, incl. 8 billing unit tests) | run 2026-12-18 (console), `final-check.log` |
+| Rust tests | `cargo test --workspace` | PASS 56 passed, 0 failed (incl. 8 billing unit tests) | `evidence/cargo-test.log` |
 | Billing test | `cargo test -p managie-billing` | PASS 8/8 | console 2026-12-18 |
 | Production build + PLACEHOLDER and secret scan | `bun run build` | PASS (19 files scanned, 0 leaks, 840 KiB web) | `evidence/final-build.log` |
 | OpenAPI generation | `bun run gen` | PASS (76 paths, schema.d.ts, ENV_REFERENCE) | `evidence/gen-billing.log` |
@@ -49,9 +49,9 @@ ZAP baseline scan, real 4G LCP measurement.
 ## Mobile
 | Check | How tested | Result |
 | --- | --- | --- |
-| Typecheck | `bun run typecheck` (apps/mobile) | PASS |
-| Android Hermes export | Earlier sprint: `bunx expo export --platform android` | PASS (earlier sprint, `evidence/mobile-export.log`); not re-run after banner change |
-| Plan status banner | Code review + typecheck | Added (grace warning, read-only danger); NOT run on a device/emulator because no Android SDK/emulator/device exists here |
+| Typecheck | `bun run typecheck` (apps/mobile) | PASS (2026-12-18, after banner change) |
+| Android Hermes export | `bunx expo export --platform android --output-dir dist` | PASS, exported (2026-12-18, after banner change; `evidence/mobile-export.log`) |
+| Plan status banner | Code review + typecheck + export | Added (grace warning, read-only danger); NOT run on a device/emulator because no Android SDK/emulator/device exists here |
 | Store builds, Maestro, release build, cold start | — | NOT VERIFIED: no EAS login, no emulator, no device, no macOS/Xcode |
 
 ## Desktop
@@ -78,11 +78,17 @@ subscription 8.7/12.4/16.6 ms. `evidence/load-test.json`.
 Limits: local single machine, embedded Postgres, synthetic businesses. k6
 realistic scenario still to run on staging.
 
+## API smoke
+`bun tools/api-smoke.ts` (API running locally): **54 checks passed, 0 failed**
+(2026-12-18, `evidence/api-smoke.log`). Covers register, legal identity,
+products, customers, cash session, sale with change, credit sale, credit note,
+ageing, permissions and tenant isolation.
+
 ## Day-in-the-life scenario
-The existing API smoke (`tools/api-smoke.ts`, 54 checks: register, products,
-cash session, sale with change, credit sale, credit note, ageing, permissions)
-was the basis in the prior sprint; the billing test adds subscription/payment/
-transfer/grace flows. A single automated cross-app scenario (mobile offline
+The API smoke (54 checks) and the billing test (70 checks) cover the backend
+flows separately; a single automated cross-app scenario (mobile offline sale →
+web facture → desktop print → accountant export totals identical) was NOT run
+because mobile/desktop devices are unavailable here. A single automated cross-app scenario (mobile offline
 sale → web facture → desktop print → accountant export totals identical) was
 NOT run because mobile/desktop devices are unavailable here.
 
