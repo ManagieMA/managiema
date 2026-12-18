@@ -35,10 +35,28 @@ Only `PUBLIC_*` keys may reach client bundles. Client bundles are scanned in CI 
 | `SMS_PROVIDER_KEY` | no | yes | optional | optional | optional | api | API key for phone OTP verification (provider-agnostic). | SMS provider (e.g. Twilio, local Moroccan provider). |
 | `PUSH_EXPO_TOKEN` | no | yes | optional | optional | optional | api, ci | Expo access token for push notifications (optional). | Expo dashboard. |
 | `WHATSAPP_API_TOKEN` | no | yes | optional | optional | optional | api | Token for a future WhatsApp Business API adapter (optional). | Meta WhatsApp Business platform (future). |
-| `BILLING_PROVIDER` | no | no | optional | optional | optional | api | Payment gateway choice: cmi, payzone, stripe or manual (owner decision). | Owner decision; not implemented yet. |
+| `BILLING_PROVIDER` | no | no | optional | optional | optional | api | Payment provider: manual (bank transfer / cash agency), mock (sandbox tests only, never production), payzone or cmi (hosted card gateway once credentials are ready). | Owner decision; start with manual, add a gateway later. |
 | `BILLING_SECRET_KEY` | no | yes | optional | optional | optional | api | Secret API key of the billing gateway. | Gateway dashboard. |
 | `BILLING_WEBHOOK_SECRET` | no | yes | optional | optional | optional | api | Webhook signing secret of the billing gateway. | Gateway dashboard. |
 | `ENCRYPTION_KEY` | no | yes | required | required | required | api | Base64 32-byte key reserved for field-level encryption. | Generated locally by tools/dev.ts and bun run setup; keep in your secret manager. |
 | `DEMO_MODE` | no | no | optional | optional | optional | api | Expose POST /v1/auth/demo (demo tenant). | Default true outside production; set false in production if the demo should be disabled. |
 | `NEXT_PUBLIC_APP_URL` | yes | no | optional | optional | optional | marketing | Web app URL the marketing /app route redirects to with ?demo=1. | Defaults to PUBLIC_WEB_URL. |
 | `EXPO_PUBLIC_API_URL` | yes | no | optional | optional | optional | mobile | API URL baked into the mobile bundle. | Defaults to PUBLIC_API_URL at build time. |
+| `BILLING_TVA_BP` | no | no | optional | optional | optional | api | TVA rate in basis points for managie billing invoices (2000 = 20 %). Confirm with your accountant. | Confirm with your expert-comptable. |
+| `BILLING_GRACE_DAYS` | no | no | optional | optional | optional | api | Days of full access after a subscription expires, before read-only mode. | Default 7. |
+| `BILLING_TRIAL_DAYS` | no | no | optional | optional | optional | api | Free trial length in days for a new business. | Default 14. |
+| `BILLING_CHECKOUT_URL` | no | no | optional | optional | optional | api | Hosted checkout page URL from your card gateway (payzone/cmi adapter). | Gateway merchant dashboard or documentation. |
+| `BILLING_BANK_NAME` | no | no | optional | optional | optional | api | Bank name shown on bank-transfer instructions. | Your business bank. |
+| `BILLING_BANK_BENEFICIARY` | no | no | optional | optional | optional | api | Account holder shown on bank-transfer instructions. | Your legal company name. |
+| `BILLING_BANK_RIB` | no | no | optional | optional | optional | api | RIB / IBAN shown on bank-transfer instructions (payments are matched on the payment reference). | Your business RIB. |
+| `PLATFORM_ADMIN_EMAILS` | no | no | optional | optional | optional | api | Comma-separated emails allowed to open the platform admin billing screens. | Your own login email(s). |
+| `SELLER_LEGAL_NAME` | no | no | optional | optional | optional | api | Legal name of your company printed on managie billing invoices. | Your RC / statutory name. |
+| `SELLER_ICE` | no | no | optional | optional | optional | api | ICE (15 digits) printed on billing invoices. | Your company ICE. |
+| `SELLER_IF` | no | no | optional | optional | optional | api | Tax identifier (IF) printed on billing invoices. | Your DGI tax identifier. |
+| `SELLER_RC` | no | no | optional | optional | optional | api | Commercial register (RC) printed on billing invoices. | Your RC number and city. |
+| `SELLER_PATENTE` | no | no | optional | optional | optional | api | Professional tax (patente) number printed on billing invoices. | Your taxe professionnelle number. |
+| `SELLER_CNSS` | no | no | optional | optional | optional | api | CNSS number printed on billing invoices (optional). | Your CNSS affiliation. |
+| `SELLER_ADDRESS` | no | no | optional | optional | optional | api | Company address printed on billing invoices. | Your registered address. |
+| `SELLER_PHONE` | no | no | optional | optional | optional | api | Company phone printed on billing invoices. | Your business phone. |
+| `SELLER_EMAIL` | no | no | optional | optional | optional | api | Company email printed on billing invoices. | contact@managie.ma |
+| `SELLER_RIB` | no | no | optional | optional | optional | api | Company bank RIB printed on billing invoices. | Your business RIB. |

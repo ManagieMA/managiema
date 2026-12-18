@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod auth;
+pub mod billing;
 pub mod cash;
 pub mod catalog;
 pub mod demo;

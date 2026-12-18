@@ -55,6 +55,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billing configuration status (provider, webhook secret presence, bank, seller identity). */
+        get: operations["admin_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV accountant export (amounts in DH with 2 decimals). */
+        get: operations["admin_export_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin billing overview: revenue, pending transfers, recent payments, reminders. */
+        get: operations["admin_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin payment list. */
+        get: operations["admin_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a pending payment (bank transfer or cash agency receipt). */
+        post: operations["admin_confirm_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/payments/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a full or partial refund on a paid payment. */
+        post: operations["admin_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a plan (price, names, period, active flag). */
+        put: operations["admin_update_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/subscriptions/{business_id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manually adjust a subscription (plan and/or paid-through date), audited. */
+        post: operations["admin_adjust_subscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/transfers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a bank statement CSV, match pending transfers on the reference and confirm exact amounts. */
+        post: operations["admin_import_transfers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit": {
         parameters: {
             query?: never;
@@ -203,6 +356,159 @@ export interface paths {
         put?: never;
         /** Register a new owner and their first business. */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a prepaid subscription payment (creates an invoice and a payment). */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List invoices for the current business. */
+        get: operations["invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/invoices/{id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Printable HTML invoice (open in a browser and print to PDF). */
+        get: operations["invoice_print"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/mock/pay/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mock hosted payment page (sandbox only; `BILLING_PROVIDER=mock`, never production). */
+        get: operations["mock_pay_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payments for the current business. */
+        get: operations["payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active plans. */
+        get: operations["plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List refunds for the current business. */
+        get: operations["refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current business subscription, entitlement and plans. */
+        get: operations["subscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/webhooks/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed payment webhook endpoint (no bearer auth; HMAC signature required). */
+        post: operations["webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1016,6 +1322,85 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Subscription adjustment input. */
+        AdjustSubscriptionInput: {
+            /** @description Set to true to clear the paid-through date (return to trial/read-only). */
+            clear_paid_through?: boolean;
+            /** @description Required note explaining the manual adjustment. */
+            note?: string | null;
+            /**
+             * Format: date
+             * @description New paid-through date (`YYYY-MM-DD`).
+             */
+            paid_through?: string | null;
+            /** @description New plan id. */
+            plan_id?: string | null;
+        };
+        /** @description Admin overview. */
+        AdminOverview: {
+            /** @description Pending manual payments waiting for confirmation. */
+            pending_payments: components["schemas"]["AdminPaymentRow"][];
+            /** @description Most recent payments. */
+            recent_payments: components["schemas"]["AdminPaymentRow"][];
+            /** @description Revenue by month (confirmed payments minus refunds). */
+            revenue_by_month: components["schemas"]["MonthlyRevenue"][];
+            /** @description Subscriptions with reminders or expiring soon. */
+            subscriptions: components["schemas"]["SubscriptionDue"][];
+            /**
+             * Format: int64
+             * @description Total confirmed revenue in centimes.
+             */
+            total_net: number;
+        };
+        /** @description Admin payment row joined with the business name. */
+        AdminPaymentRow: {
+            /**
+             * Format: int64
+             * @description Amount in centimes.
+             */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /** @description Business name. */
+            business_name: string;
+            /**
+             * Format: date-time
+             * @description Confirmation time.
+             */
+            confirmed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /** @description Currency. */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description Payment id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Invoice id.
+             */
+            invoice_id: string;
+            /** @description Invoice number. */
+            invoice_number: string;
+            /** @description Method. */
+            method: string;
+            /** @description Provider id. */
+            provider: string;
+            /** @description Provider reference. */
+            provider_ref?: string | null;
+            /** @description Payment reference. */
+            reference: string;
+            /** @description Payment status. */
+            status: string;
+        };
         /** @description Ageing bucket row. */
         AgeingCustomer: {
             /**
@@ -1143,6 +1528,30 @@ export interface components {
             refresh_token: string;
             /** @description User profile. */
             user: components["schemas"]["User"];
+        };
+        /** @description Bank transfer instructions. */
+        BankInstructions: {
+            /** @description Bank name. */
+            bank_name?: string | null;
+            /** @description Account holder. */
+            beneficiary?: string | null;
+            /** @description True when all three fields are configured. */
+            configured: boolean;
+            /** @description RIB / IBAN. */
+            rib?: string | null;
+        };
+        /** @description Health of the billing provider config for the owner (never returns secrets). */
+        BillingConfigView: {
+            /** @description True when bank transfer instructions are configured. */
+            bank_configured: boolean;
+            /** @description True when the card gateway can create checkouts. */
+            card_enabled: boolean;
+            /** @description Provider id. */
+            provider: string;
+            /** @description True when seller legal identity is configured. */
+            seller_configured: boolean;
+            /** @description True when the webhook secret is set. */
+            webhook_secret_configured: boolean;
         };
         /** @description Business (tenant) with legal identity and settings. */
         Business: {
@@ -1405,6 +1814,25 @@ export interface components {
             /** @description Arabic name. */
             name_ar?: string | null;
         };
+        /** @description Checkout input. */
+        CheckoutInput: {
+            /** @description Optional idempotency key to avoid double charges on retry. */
+            idempotency_key?: string | null;
+            /** @description Method: transfer (default), cash_agency or card. */
+            method?: string | null;
+            /** @description Plan id. */
+            plan_id: string;
+        };
+        /** @description Checkout response. */
+        CheckoutResponse: {
+            /** @description Instructions for manual payments. */
+            instructions?: string | null;
+            /** @description Issued invoice. */
+            invoice: components["schemas"]["InvoiceView"];
+            payment?: components["schemas"]["PaymentView"] | null;
+            /** @description Hosted gateway URL for card payments. */
+            redirect_url?: string | null;
+        };
         /** @description Close session input. */
         CloseSessionInput: {
             /**
@@ -1414,6 +1842,11 @@ export interface components {
             counted_cash: number;
             /** @description Notes. */
             notes?: string | null;
+        };
+        /** @description Confirm manual payment input. */
+        ConfirmPaymentInput: {
+            /** @description Optional bank or agency reference. */
+            provider_ref?: string | null;
         };
         /** @description Inventory count input. */
         CountInput: {
@@ -1806,6 +2239,15 @@ export interface components {
             /** @description Message. */
             message: string;
         };
+        /** @description One line result of a bank statement import. */
+        ImportLineResult: {
+            /** @description Detail when not confirmed. */
+            detail?: string | null;
+            /** @description Payment reference from the statement. */
+            reference: string;
+            /** @description Result: confirmed, mismatch, unknown, skipped. */
+            result: string;
+        };
         /** @description Import summary. */
         ImportSummary: {
             /** @description Row errors (line + message). */
@@ -1820,6 +2262,76 @@ export interface components {
              * @description Rows skipped.
              */
             skipped: number;
+        };
+        /** @description Bank statement import input. */
+        ImportTransfersInput: {
+            /** @description CSV text: one line per transfer `reference,amount[,date]` (amount in DH with 2 decimals). */
+            csv: string;
+        };
+        /** @description Bank statement import summary. */
+        ImportTransfersResult: {
+            /** @description Lines confirmed. */
+            confirmed: number;
+            /** @description Per-line results. */
+            lines: components["schemas"]["ImportLineResult"][];
+            /** @description Known references with a wrong amount. */
+            mismatched: number;
+            /** @description Lines skipped (already paid, not a transfer, bad format). */
+            skipped: number;
+            /** @description References that do not exist. */
+            unknown: number;
+        };
+        /** @description Invoice view. */
+        InvoiceView: {
+            /** @description Buyer legal identity snapshot. */
+            buyer: Record<string, never>;
+            /** @description Currency. */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description Invoice id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Issue timestamp.
+             */
+            issued_at: string;
+            /** @description Gapless invoice number. */
+            number: string;
+            /**
+             * Format: int32
+             * @description Period in months.
+             */
+            period_months: number;
+            /** @description Plan id. */
+            plan_id: string;
+            /** @description Plan name. */
+            plan_name: string;
+            /**
+             * Format: int64
+             * @description Amount before tax, in centimes.
+             */
+            price_ht: number;
+            /**
+             * Format: int64
+             * @description Amount including tax, in centimes.
+             */
+            price_ttc: number;
+            /**
+             * Format: int64
+             * @description Tax amount, in centimes.
+             */
+            price_tva: number;
+            /** @description Seller legal identity snapshot. */
+            seller: Record<string, never>;
+            /** @description Status: issued, paid or void. */
+            status: string;
+            /**
+             * Format: int32
+             * @description TVA rate in basis points.
+             */
+            tva_bp: number;
         };
         /** @description Login input. */
         LoginInput: {
@@ -1885,6 +2397,31 @@ export interface components {
             count: number;
             /** @description Payment method. */
             method: string;
+        };
+        /** @description Monthly revenue summary (gross confirmed payments minus refunds), Casablanca months. */
+        MonthlyRevenue: {
+            /**
+             * Format: int64
+             * @description Confirmed payments in centimes.
+             */
+            gross: number;
+            /** @description Month (`YYYY-MM`). */
+            month: string;
+            /**
+             * Format: int64
+             * @description Net revenue in centimes.
+             */
+            net: number;
+            /**
+             * Format: int64
+             * @description Number of confirmed payments.
+             */
+            payments: number;
+            /**
+             * Format: int64
+             * @description Refunds in centimes.
+             */
+            refunds: number;
         };
         /** @description Movement input for adjustments/counts/purchases. */
         MovementInput: {
@@ -2040,6 +2577,51 @@ export interface components {
             /** @description Payment row. */
             payment: components["schemas"]["Payment"];
         };
+        /** @description Payment view. */
+        PaymentView: {
+            /**
+             * Format: int64
+             * @description Amount in centimes.
+             */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /**
+             * Format: date-time
+             * @description Confirmation time.
+             */
+            confirmed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /** @description Currency. */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description Payment id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Invoice id.
+             */
+            invoice_id: string;
+            /** @description Method: transfer, cash_agency or card. */
+            method: string;
+            /** @description Provider id. */
+            provider: string;
+            /** @description Provider reference. */
+            provider_ref?: string | null;
+            /** @description Payment reference to include with a bank transfer. */
+            reference: string;
+            /** @description Status. */
+            status: string;
+        };
         /** @description PIN input. */
         PinInput: {
             /** @description Numeric PIN (4 to 8 digits). */
@@ -2049,6 +2631,36 @@ export interface components {
         PinResult: {
             /** @description True when the PIN matched. */
             ok: boolean;
+        };
+        /** @description Plan view. */
+        PlanView: {
+            /** @description Active flag. */
+            active: boolean;
+            /** @description Currency. */
+            currency: string;
+            /** @description Description. */
+            description?: string | null;
+            /** @description Plan id. */
+            id: string;
+            /** @description Display name. */
+            name: string;
+            /** @description Arabic display name. */
+            name_ar?: string | null;
+            /**
+             * Format: int32
+             * @description Period in months.
+             */
+            period_months: number;
+            /**
+             * Format: int64
+             * @description Price including tax, in centimes.
+             */
+            price_cents: number;
+            /**
+             * Format: int32
+             * @description Display order.
+             */
+            sort_order: number;
         };
         /** @description RFC 9457 problem document schema. */
         Problem: {
@@ -2204,6 +2816,41 @@ export interface components {
         RefreshInput: {
             /** @description Refresh token. */
             refresh_token: string;
+        };
+        /** @description Refund input. */
+        RefundInput: {
+            /**
+             * Format: int64
+             * @description Refund amount in centimes.
+             */
+            amount: number;
+            /** @description Reason. */
+            reason?: string | null;
+        };
+        /** @description Refund view. */
+        RefundView: {
+            /**
+             * Format: int64
+             * @description Amount in centimes.
+             */
+            amount: number;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Refund id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Payment id.
+             */
+            payment_id: string;
+            /** @description Reason. */
+            reason?: string | null;
         };
         /** @description Registration input. */
         RegisterInput: {
@@ -2560,6 +3207,99 @@ export interface components {
              * @description Unit cost (centimes).
              */
             unit_cost?: number | null;
+        };
+        /** @description Subscription row for admin screens. */
+        SubscriptionDue: {
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /** @description Business name. */
+            business_name: string;
+            /**
+             * Format: int64
+             * @description Days left.
+             */
+            days_left?: number | null;
+            /** @description Business email. */
+            email?: string | null;
+            /**
+             * Format: date
+             * @description Last paid day.
+             */
+            paid_through?: string | null;
+            /** @description Business phone. */
+            phone?: string | null;
+            /** @description Plan id. */
+            plan_id: string;
+            /** @description Reminder bucket (t-7, t-1, t+1, t+7) when due. */
+            reminder?: string | null;
+            /** @description Derived status. */
+            status: string;
+            /**
+             * Format: date
+             * @description Last trial day.
+             */
+            trial_ends?: string | null;
+            /** @description WhatsApp share link with a polite reminder, when a phone is known. */
+            whatsapp_url?: string | null;
+        };
+        /** @description Subscription state for the current business. */
+        SubscriptionView: {
+            /** @description Bank transfer instructions. */
+            bank: components["schemas"]["BankInstructions"];
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /** @description True when writes are allowed. */
+            can_write: boolean;
+            /** @description True when the card gateway is available. */
+            card_enabled: boolean;
+            /**
+             * Format: int64
+             * @description Days left before expiry (negative once past).
+             */
+            days_left?: number | null;
+            /**
+             * Format: int64
+             * @description Grace period used, in days.
+             */
+            grace_days: number;
+            /**
+             * Format: date
+             * @description Last grace day.
+             */
+            grace_until?: string | null;
+            /**
+             * Format: date
+             * @description Last paid day.
+             */
+            paid_through?: string | null;
+            /** @description Current plan id. */
+            plan_id: string;
+            /** @description Current plan name. */
+            plan_name: string;
+            /** @description Available plans. */
+            plans: components["schemas"]["PlanView"][];
+            /** @description Configured payment provider id. */
+            provider: string;
+            /** @description Reminder bucket when a reminder is due (t-7, t-1, t+1, t+7). */
+            reminder?: string | null;
+            /** @description Derived status: demo, trialing, active, grace or read_only. */
+            status: string;
+            /**
+             * Format: date
+             * @description Last trial day.
+             */
+            trial_ends?: string | null;
+            /**
+             * Format: int64
+             * @description TVA rate used for billing invoices, in basis points.
+             */
+            tva_bp: number;
         };
         /** @description Period summary report. */
         SummaryReport: {
@@ -2942,6 +3682,27 @@ export interface components {
              */
             total_gross: number;
         };
+        /** @description Plan update input. */
+        UpdatePlanInput: {
+            /** @description Active flag. */
+            active?: boolean;
+            /** @description Description. */
+            description?: string | null;
+            /** @description Display name. */
+            name: string;
+            /** @description Arabic display name. */
+            name_ar?: string | null;
+            /**
+             * Format: int32
+             * @description Period in months.
+             */
+            period_months: number;
+            /**
+             * Format: int64
+             * @description Price including tax, in centimes.
+             */
+            price_cents: number;
+        };
         /** @description User profile (never includes the password hash). */
         User: {
             /**
@@ -2983,6 +3744,11 @@ export interface components {
              * @description Total quantity value in centimes.
              */
             total_value: number;
+        };
+        /** @description Webhook acknowledgement. */
+        WebhookAck: {
+            /** @description Processing outcome: applied, duplicate, recorded, ignored, stale, amount_mismatch, unknown_reference. */
+            status: string;
         };
         /** @description Z report for a cash session. */
         ZReport: {
@@ -3113,6 +3879,301 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingConfigView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_export_csv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_payments: {
+        parameters: {
+            query?: {
+                /** @description Filter by status (pending, succeeded, failed, ...). */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_confirm_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPaymentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_update_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Plan id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlanInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_adjust_subscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business id */
+                business_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustSubscriptionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDue"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_import_transfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportTransfersInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportTransfersResult"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3376,6 +4437,250 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"][];
+                };
+            };
+        };
+    };
+    invoice_print: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invoice id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printable HTML invoice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mock_pay_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment reference */
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sandbox checkout page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentView"][];
+                };
+            };
+        };
+    };
+    plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanView"][];
+                };
+            };
+        };
+    };
+    refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundView"][];
+                };
+            };
+        };
+    };
+    subscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Provider id */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

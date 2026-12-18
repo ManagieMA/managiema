@@ -1,0 +1,13 @@
+.git
+target
+node_modules
+.data
+.env
+.env.*
+!.env.example
+docs/ship/evidence
+apps/web/dist
+apps/marketing/dist
+apps/mobile/dist
+apps/desktop/src-tauri/target
+*.log

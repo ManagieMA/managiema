@@ -126,6 +126,48 @@ pub struct Settings {
     pub sentry_dsn: Option<String>,
     /// Expose the demo tenant endpoint (`POST /v1/auth/demo`).
     pub demo_mode: bool,
+    /// Payment provider id: `manual`, `mock`, `payzone` or `cmi`.
+    pub billing_provider: String,
+    /// TVA rate in basis points applied to managie's own billing invoices.
+    pub billing_tva_bp: i64,
+    /// Grace period after expiry, in days (full access, then read-only).
+    pub billing_grace_days: i64,
+    /// Free trial length for a new business, in days.
+    pub billing_trial_days: i64,
+    /// Webhook signing secret for the payment gateway.
+    pub billing_webhook_secret: Option<String>,
+    /// Gateway secret API key (reserved for gateway adapters).
+    pub billing_secret_key: Option<String>,
+    /// Hosted checkout page URL for the `payzone` / `cmi` adapters.
+    pub billing_checkout_url: Option<String>,
+    /// Bank name for transfer instructions shown to customers.
+    pub billing_bank_name: Option<String>,
+    /// Bank account holder (beneficiary) for transfer instructions.
+    pub billing_bank_beneficiary: Option<String>,
+    /// Bank RIB/IBAN for transfer instructions.
+    pub billing_bank_rib: Option<String>,
+    /// Seller legal name printed on managie billing invoices.
+    pub seller_legal_name: Option<String>,
+    /// Seller ICE (15 digits) printed on billing invoices.
+    pub seller_ice: Option<String>,
+    /// Seller tax identifier (IF) printed on billing invoices.
+    pub seller_if: Option<String>,
+    /// Seller commercial register (RC) printed on billing invoices.
+    pub seller_rc: Option<String>,
+    /// Seller professional tax (patente) printed on billing invoices.
+    pub seller_patente: Option<String>,
+    /// Seller CNSS number printed on billing invoices.
+    pub seller_cnss: Option<String>,
+    /// Seller address printed on billing invoices.
+    pub seller_address: Option<String>,
+    /// Seller phone printed on billing invoices.
+    pub seller_phone: Option<String>,
+    /// Seller email printed on billing invoices.
+    pub seller_email: Option<String>,
+    /// Seller bank RIB printed on billing invoices.
+    pub seller_rib: Option<String>,
+    /// Lowercase emails allowed to use the platform admin billing screens.
+    pub platform_admin_emails: Vec<String>,
 }
 
 impl fmt::Debug for Settings {
@@ -227,6 +269,28 @@ impl Settings {
                 });
             }
         }
+        let billing_provider = get("BILLING_PROVIDER").unwrap_or_else(|| "manual".to_string());
+        if !matches!(billing_provider.as_str(), "manual" | "mock" | "payzone" | "cmi") {
+            return Err(ConfigError::Invalid {
+                key: "BILLING_PROVIDER",
+                reason: "expected manual, mock, payzone or cmi".to_string(),
+            });
+        }
+        if env.is_production() && billing_provider == "mock" {
+            return Err(ConfigError::Invalid {
+                key: "BILLING_PROVIDER",
+                reason: "the mock gateway is not allowed in production".to_string(),
+            });
+        }
+        let billing_tva_bp = parse_i64("BILLING_TVA_BP", 2000, 0, 10_000)?;
+        let billing_grace_days = parse_i64("BILLING_GRACE_DAYS", 7, 0, 90)?;
+        let billing_trial_days = parse_i64("BILLING_TRIAL_DAYS", 14, 0, 90)?;
+        let platform_admin_emails: Vec<String> = get("PLATFORM_ADMIN_EMAILS")
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim().to_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
         Ok(Self {
             env,
             database_url,
@@ -262,6 +326,27 @@ impl Settings {
                 },
                 None => !env.is_production(),
             },
+            billing_provider,
+            billing_tva_bp,
+            billing_grace_days,
+            billing_trial_days,
+            billing_webhook_secret: get("BILLING_WEBHOOK_SECRET"),
+            billing_secret_key: get("BILLING_SECRET_KEY"),
+            billing_checkout_url: get("BILLING_CHECKOUT_URL"),
+            billing_bank_name: get("BILLING_BANK_NAME"),
+            billing_bank_beneficiary: get("BILLING_BANK_BENEFICIARY"),
+            billing_bank_rib: get("BILLING_BANK_RIB"),
+            seller_legal_name: get("SELLER_LEGAL_NAME"),
+            seller_ice: get("SELLER_ICE"),
+            seller_if: get("SELLER_IF"),
+            seller_rc: get("SELLER_RC"),
+            seller_patente: get("SELLER_PATENTE"),
+            seller_cnss: get("SELLER_CNSS"),
+            seller_address: get("SELLER_ADDRESS"),
+            seller_phone: get("SELLER_PHONE"),
+            seller_email: get("SELLER_EMAIL"),
+            seller_rib: get("SELLER_RIB"),
+            platform_admin_emails,
         })
     }
 

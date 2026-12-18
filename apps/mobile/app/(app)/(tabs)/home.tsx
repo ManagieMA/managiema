@@ -63,7 +63,12 @@ export default function HomeScreen() {
     queryKey: ['cash', 'session'],
     queryFn: async () => unwrap(await api.GET('/v1/cash/session')),
   })
+  const billingQuery = useQuery({
+    queryKey: ['billing', 'subscription'],
+    queryFn: async () => unwrap(await api.GET('/v1/billing/subscription')),
+  })
   const openSession = sessionQuery.data ?? null
+  const billing = billingQuery.data
   const zReportQuery = useQuery({
     queryKey: ['cash', 'zreport', openSession?.id],
     enabled: Boolean(openSession?.id),
@@ -126,6 +131,8 @@ export default function HomeScreen() {
       overline={t('app.name')}
       refreshControl={<Refresh refreshing={refreshing} onRefresh={() => void queryClient.invalidateQueries()} />}
     >
+      {billing?.status === 'grace' ? <InlineAlert tone="warning">{t('billing.warnings.grace', { date: billing.grace_until ?? '' })}</InlineAlert> : null}
+      {billing?.status === 'read_only' ? <InlineAlert tone="danger">{t('billing.warnings.read_only')}</InlineAlert> : null}
       {error ? <InlineAlert tone="danger">{errorMessage(t, error)}</InlineAlert> : null}
       {loading ? <LoadingState label={t('common.loading')} /> : null}
 

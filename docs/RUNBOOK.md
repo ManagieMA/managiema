@@ -1,89 +1,69 @@
-# Runbook
+# Runbook — operating managie.ma
 
-## Local setup
+Short, practical procedures. Deeper explanations are in `docs/SHIPPING_GUIDE.md`.
 
-```sh
-cd ~/Projects/managiema
-export PATH="$PWD/.tools/pnpm10/bin:$PATH"   # if pnpm is not installed globally
-pnpm install --frozen-lockfile --ignore-scripts --prefer-offline --store-dir .pnpm-store
-```
+## Daily (5 minutes)
+1. Open the uptime monitor: API `/healthz` and `https://app.managie.ma` must be green.
+2. Open Sentry: check new errors.
+3. Open `/admin/billing`: confirm pending transfers after checking the bank app; send WhatsApp reminders for expiring shops.
 
-Node 26.14.0 and pnpm 10.15.1 are the tested toolchain. Node 25+ has no corepack.
+## Weekly
+1. Check Google Cloud billing against budget.
+2. Review support WhatsApp messages; answer within 24 h.
+3. Check failed payments and webhook errors in `/admin/billing`.
+4. Check database storage growth.
 
-## Quality gates
+## Monthly
+1. **Accounting:** `/admin/billing` → "Exporter pour le comptable (CSV)" + bank statement → send to accountant; declare and pay TVA.
+2. **Backups:** restore the latest backup to a fresh database; run `PUBLIC_API_URL=<staging> bun tools/api-smoke.ts`; write the date and result in `docs/ship/PROGRESS.md`.
+3. **Dependencies:** `bun update`, `cargo update`, then `bun run check`, `cargo test --workspace`, `bun run build`. Commit and push if green.
+4. **Renewals:** check domain, Apple, store fees dates.
+5. **Costs:** update `docs/COSTS.md` if a price changed.
 
-```sh
-pnpm check                 # prettier check + type-aware eslint + tsc --noEmit + brand sync + api dry-run
-pnpm test                  # vitest (domain, fixtures, i18n, brand contrast, api)
-pnpm build                 # next build + expo web export + api dry-run
-pnpm check:placeholders    # fails if build output contains placeholder text
-pnpm check:secrets         # lightweight secret pattern scan (paths only)
-```
-
-## Run locally
-
-```sh
-# Marketing (http://localhost:3000)
-pnpm --filter @managie/marketing dev
-# Production check:
-pnpm --filter @managie/marketing build && pnpm --filter @managie/marketing exec next start -H 127.0.0.1 -p 3000
-
-# App (Expo web / native)
-pnpm --filter @managie/app start
-pnpm --filter @managie/app exec expo start --web
-# Demo route: http://localhost:8081/home?demo=1 (marketing /app redirects here)
-
-# API scaffold (local D1)
-pnpm --filter @managie/api dev
-```
-
-## Runtime verification snippets
-
-```sh
-curl -sSI http://127.0.0.1:3000/fr | grep -iE 'content-security-policy|strict-transport|x-frame|x-content'
-curl -sS -D - -o /dev/null http://127.0.0.1:3000/app        # 307 -> .../home?demo=1
-curl -sS -X POST http://127.0.0.1:3000/api/contact \
-  -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:3000' \
-  --data '{"name":"Test","email":"test@example.com","message":"Bonjour","company":"","locale":"fr"}'
-```
-
-## Deploy (owner actions)
-
-- **Marketing:** deploy `apps/marketing` to a Node/Next-compatible host. Preserve the `proxy.ts` headers. Set `NEXT_PUBLIC_APP_URL` to the public app URL. Pages are dynamic because of the nonce CSP; do not force static export without changing the CSP design.
-- **Expo web:** `pnpm --filter @managie/app build` outputs `apps/app/dist`. Serve with SPA fallback to `index.html`.
-- **Native:** configure EAS project + credentials, then build preview/production. The bundle id is `ma.managie.app` (assumption). Add associated domains/asset links before publishing deep links.
-- **API:** replace the placeholder D1 id in `apps/api/wrangler.toml`, set `APP_ORIGIN` and optional `API_BEARER_TOKEN`/`AUTH_USER_SUB` as Worker secrets, then `wrangler deploy --config wrangler.toml`. This Worker only serves the legacy notes contract; it is not the shop backend.
+## Deploy
+- Staging: merge to `main` → `.github/workflows/deploy.yml` builds and deploys staging, then runs `tools/api-smoke.ts` on staging.
+- Production: create a tag `v1.0.0-rc1` (or later) → production job waits for manual approval in the `production` environment → deploys and smoke tests. Example: `git tag v1.0.0-rc1 && git push origin v1.0.0-rc1`.
+- Migrations run automatically inside the API at boot (`sqlx::migrate!`). Migrations are additive; never edit an applied file.
+- **Before production deploy:** confirm the database backup/PITR exists.
 
 ## Rollback
+1. Traffic rollback (instant): `gcloud run services update-traffic managie-api-production --region <region> --to-revisions=<PREVIOUS_REVISION>=100`
+2. Web rollback: Cloudflare Pages → Deployments → previous deployment → "Rollback".
+3. If a migration caused the problem: restore the database from PITR into a new instance, point `DATABASE_URL` to it, redeploy the previous API revision. Never hand-edit production tables.
 
-- App/marketing deploys: redeploy the previous provider deployment; no production database migration exists for the shop app.
-- API scaffold: redeploy the previous Worker version. D1 migrations must stay additive/reversible; take a backup first.
-- Legacy rollback reference: backup bundle `/home/medrinnn/Projects/managiema-backup-20261216.bundle` and tag `legacy-archive` (`2b9296f`). Restore only in a separate directory; do not force-push `main`.
+## Incident: API down
+1. Check Cloud Run logs and the database provider status page.
+2. If the last deploy is the cause → traffic rollback.
+3. If the database is the cause → check connections/locks; fail over/restore per provider docs.
+4. Post an update on the status page; tell affected pilot shops on WhatsApp.
+5. After recovery: write a short timeline in `docs/ship/PROGRESS.md`.
 
-## Incident checks
+## Incident: wrong money / invoice
+1. Stop manual changes; take a database snapshot.
+2. Reproduce with the billing test (`bun run test:billing`) on staging.
+3. Issued invoices are immutable by database trigger. Corrections use credit notes/refunds, never edit an issued invoice.
+4. Refund in `/admin/billing` (partial/full) and, for card payments, in the gateway console too.
 
-- API health `GET /api/health` returns `{"ok":true}` (notes Worker only).
-- Confirm CSP/HSTS/security headers on marketing and API.
-- Confirm no secrets in logs; rotate any exposed key in the provider.
-- For suspected data loss on a device, export workspace data from Settings first; local data lives in AsyncStorage/localStorage and is not synced.
+## Incident: subscription read-only complaints
+- A shop in read-only after grace can still read data and export. Renew from `/billing` (transfer or card) or confirm the transfer in `/admin/billing`; access returns immediately.
+- Never delete customer data for non-payment.
 
-## GitHub protections (run when `gh` is available and authenticated)
+## Webhook problems
+- 401: check `BILLING_WEBHOOK_SECRET`, raw body, clock sync (±300 s tolerance).
+- `amount_mismatch`: amount differs from invoice TTC; check the bank statement; if the difference is accepted (fees/partial), confirm manually in admin (audited).
+- Duplicate events are ignored safely; out-of-order events cannot downgrade a paid payment.
 
-`gh` is not installed on this machine. To enable secret scanning, push protection and a `main` protection rule:
+## Emergency contacts
+- Database provider status page; hosting provider status page; gateway support phone/email (fill in after onboarding).
 
-```sh
-gh api --method PATCH repos/:owner/:repo \
-  -f 'security_and_analysis[secret_scanning][status]=enabled' \
-  -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
-gh api --method PUT repos/:owner/:repo/branches/main/protection \
-  -H 'Accept: application/vnd.github+json' \
-  -F 'required_status_checks[strict]=true' \
-  -F 'required_status_checks[contexts][]=Check, test and build' \
-  -F 'enforce_admins=true' \
-  -F 'required_pull_request_reviews[required_approving_review_count]=0' \
-  -F 'restrictions=' \
-  -F 'allow_force_pushes=false' \
-  -F 'allow_deletions=false'
+## Key commands (repo root)
+```bash
+bun run check                 # fast quality gate
+bun run build                 # full build + placeholder/secret scan
+cargo test --workspace        # backend tests
+bun run test:billing          # billing matrix (API with mock provider on :8080)
+bun tools/api-smoke.ts        # API integration smoke (needs API)
+bun tools/e2e-web.ts          # web audit + screenshots (needs API + web)
+bun infra/load/load-probe.ts  # load probe
+bun run doctor --launch       # missing owner configuration
 ```
-
-Replace `:owner/:repo` with the repository slug. The job context must match the CI job name in `.github/workflows/ci.yml`.

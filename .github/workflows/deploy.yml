@@ -1,0 +1,123 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-image:
+    runs-on: ubuntu-24.04
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute image name
+        id: meta
+        run: |
+          OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${OWNER}/managie-api:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile.api
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}
+            ghcr.io/${{ github.repository_owner }}/managie-api:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    needs: build-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    runs-on: ubuntu-24.04
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Cloud Run staging
+        env:
+          GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS_STAGING }}
+          GCP_PROJECT: ${{ secrets.GCP_PROJECT_STAGING }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
+          CLOUD_RUN_DB_INSTANCE: ${{ secrets.CLOUD_RUN_DB_INSTANCE_STAGING }}
+          IMAGE: ${{ needs.build-image.outputs.image }}
+        run: |
+          if [ -z "$GCP_CREDENTIALS" ] || [ -z "$GCP_PROJECT" ]; then
+            echo "::notice::Staging deploy skipped: add GCP_CREDENTIALS_STAGING and GCP_PROJECT_STAGING secrets (see docs/SHIPPING_GUIDE.md section 4)."
+            exit 0
+          fi
+          echo "$GCP_CREDENTIALS" | base64 -d > "$RUNNER_TEMP/gcp.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/gcp.json"
+          gcloud config set project "$GCP_PROJECT" --quiet
+          bash infra/scripts/deploy-cloudrun.sh staging "$IMAGE"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Smoke test staging API
+        env:
+          PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          if [ -z "$PUBLIC_API_URL" ]; then
+            echo "::notice::STAGING_API_URL variable not set; skipping smoke test."
+            exit 0
+          fi
+          bun tools/api-smoke.ts
+
+  deploy-production:
+    needs: build-image
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Cloud Run production
+        env:
+          GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS_PRODUCTION }}
+          GCP_PROJECT: ${{ secrets.GCP_PROJECT_PRODUCTION }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
+          CLOUD_RUN_DB_INSTANCE: ${{ secrets.CLOUD_RUN_DB_INSTANCE_PRODUCTION }}
+          IMAGE: ${{ needs.build-image.outputs.image }}
+        run: |
+          if [ -z "$GCP_CREDENTIALS" ] || [ -z "$GCP_PROJECT" ]; then
+            echo "::error::Production deploy requires GCP_CREDENTIALS_PRODUCTION and GCP_PROJECT_PRODUCTION secrets."
+            exit 1
+          fi
+          echo "$GCP_CREDENTIALS" | base64 -d > "$RUNNER_TEMP/gcp.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/gcp.json"
+          gcloud config set project "$GCP_PROJECT" --quiet
+          bash infra/scripts/deploy-cloudrun.sh production "$IMAGE"
+      - name: Production smoke test
+        env:
+          PUBLIC_API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: |
+          if [ -z "$PUBLIC_API_URL" ]; then
+            echo "::error::PRODUCTION_API_URL variable not set."
+            exit 1
+          fi
+          bun tools/api-smoke.ts

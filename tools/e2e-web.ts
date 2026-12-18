@@ -163,13 +163,14 @@ async function main(): Promise<void> {
       'documents',
       'reports',
       'settings',
+      'billing',
       'audit',
     ]
     for (const route of routes) {
       await auditPage(browser, auth, { route, name: route, width: 1280, height: 900, locale: 'fr', theme: 'light' })
     }
     // 390 px phone width, FR light.
-    for (const route of ['home', 'pos', 'customers', 'alerts', 'documents', 'settings']) {
+    for (const route of ['home', 'pos', 'customers', 'alerts', 'documents', 'settings', 'billing']) {
       await auditPage(browser, auth, {
         route,
         name: `${route}-390`,

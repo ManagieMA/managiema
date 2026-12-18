@@ -1,36 +1,66 @@
-# Ship Progress
+# PROGRESS — ship / deploy / get-paid sprint
 
-Updated: 2026-12-18 (end of sprint run).
+Last update: 2026-12-18 (evening, Africa/Casablanca).
 
 ## Done
-- Baseline committed as `571b177` on `main`; backup bundle verified before changes.
-- P0/P1 fixes on API, DB, web, mobile, shared packages (see `evidence/BUGS_FOUND_AND_FIXED.md`).
-- Reports date contract: date-only `YYYY-MM-DD` bounds mapped to Casablanca midnight on the server; fixes broken dashboard/report ranges and the React Query refetch loop.
-- Business logo API: GET 204/200, PUT validates PNG/JPEG magic bytes and 1 MiB limit, DELETE 204.
-- Web visual/copy fixes: 5-column KPI grid, sticky POS pay bar, mobile 2-column KPI grid, table wrapping, restock copy, "Mixte" payment label in FR/AR/EN.
-- Playwright audit `tools/e2e-web.ts`: 31 pages, 0 console errors, 0 overflows, 31 screenshots, functional flows (sale, reminder, close register, KPIs).
-- API smoke `tools/api-smoke.ts`: 54 checks passed.
-- Mobile native-only: removed web platform/scripts/deps, removed web code paths; added camera barcode scan (`expo-camera`), favourites, haptic feedback (`expo-haptics`); Android Hermes export passes.
-- CI workflow `.github/workflows/ci.yml` created: check/tests/build, API smoke, web e2e, desktop matrix (Linux/macOS/Windows), Android bundle, iOS simulator job.
-- Marketing routes verified against a production build: `/fr`, `/ar`, `/en` 200, `/app` 307, contact GET 200, contact POST 400 on invalid input, no `PLACEHOLDER`.
-- Gates green: `bun run check` 15/15, `cargo test --workspace`, desktop tests 26/26, `bun run build` with placeholder/secret scan, `bun run doctor`.
-- Ship docs written in `docs/ship/`.
+- Backup bundle created and verified: `~/Projects/managie.ma-backup-20261218-1918.bundle`.
+- Baseline `bun run check` green (see `evidence/baseline2-check.log`).
+- Web research via 6 parallel research agents: payment gateways, legal/tax,
+  hosting, stores, domain/messaging, EAS/store assets (facts used in
+  `docs/SHIPPING_GUIDE.md` with dates and URLs, UNVERIFIED where needed).
+- Billing backend:
+  - `crates/billing` (pure logic, HMAC webhooks, providers, 8 unit tests).
+  - `crates/db/migrations/0003_billing.sql` (plans seeded essentiel 0 / pro 29900 /
+    business 79900; subscriptions, gapless counters, immutable invoices with
+    trigger, audit, payments, refunds, webhook events).
+  - `crates/db/src/billing.rs` (all SQL functions; static queries for sqlx 0.9).
+  - `crates/api/src/routes/billing.rs` + routes in `main.rs` + `entitlement_guard`
+    middleware (grace, then read-only `402 subscription_read_only`; reads and
+    exports stay allowed).
+  - Config + env manifest (54 keys) + `bun run gen` (76 paths, OpenAPI fresh).
+  - Bug fixed during testing: a paid period now supersedes the trial in
+    `evaluate`; rows created by admin adjust get no trial. Test math corrected
+    for prepaid stacking from an active period.
+- Billing test matrix: `bun run test:billing` → **70/70 checks pass**
+  (`evidence/billing-test.log`).
+- Web: `/billing` (customer) and `/admin/billing` (owner) pages, nav link,
+  FR/AR/EN strings, CSS; typecheck passes. Web audit: 33 pages, 0 console/page
+  errors, screenshots include billing at 1280 and 390 (`evidence/web-audit.*`).
+  Screenshot `fr-light-1280-billing.png` was viewed and is correct.
+- Mobile: plan status banner on Home (`grace` warning, `read_only` danger) with
+  no prices/purchase/links; typecheck passes.
+- Infra: `infra/Dockerfile.api`, `infra/scripts/deploy-cloudrun.sh`,
+  Cloudflare `_headers`/`_redirects`, `infra/load/load-probe.ts`,
+  `infra/README.md`, `.dockerignore`, `.github/workflows/deploy.yml`.
+- Load probe: 1,814 requests / 12 s, 0 errors, p95 sale 143 ms, p95 report
+  28 ms (`evidence/load-test.json`, `load-test.log`).
+- Store: `store/listing-fr.md`, `listing-ar.md`, `listing-en.md`,
+  `data-safety.md`.
+- Docs: `docs/SHIPPING_GUIDE.md` (14 sections), `docs/LAUNCH_CHECKLIST.md`,
+  `docs/COSTS.md`, `docs/RUNBOOK.md`, `docs/SCALING.md`,
+  `docs/ship/MASTER_PROMPT.md`, `VERIFICATION_REPORT.md`, `FINAL_REPORT.md`,
+  `DECISIONS.md` update.
+- Gates: `bun run check` 15/15, `bun run build` (0 PLACEHOLDER, 0 secret leak),
+  `cargo test --workspace` all green, billing test 70/70, web audit 0 errors.
 
-## In progress
-- Nothing mid-flight at the end of this run.
+## In progress / next
+- Git end-game: commit, push `main`, tag `v1.0.0-rc1`, verify single branch.
+- Owner actions remain (see guide section 13): legal entity, bank, gateway quote,
+  domain, accounts, real secrets, store accounts, restore drill on the provider.
 
-## Next
-- Run the new GitHub Actions workflow on a machine with GitHub auth and confirm green.
-- Build/sign mobile apps with `eas build` (needs Expo token, Apple and Google accounts).
-- Run `bunx tauri build` (bundled installers) on each OS and test the desktop window with a real display and printer.
+## Blockers (environment limits, documented honestly)
+- No Docker installed: `infra/Dockerfile.api` not built locally (first CI run).
+- No `gh` / GitHub token / credentials: CI runs and deploys cannot be watched;
+  deploy workflow dry-ran only up to the credential check.
+- No real payment gateway sandbox credentials (Payzone/CMI): adapters use the
+  documented contract + mock; live sandbox test is an owner step.
+- No Android SDK/emulator/Maestro, no macOS/Xcode, no Windows runner.
+- No real bank, printer, or production data.
 
-## Blockers
-- iOS build/TestFlight cannot run on Linux. Use the macOS CI job and `eas build`.
-- No Android SDK/emulator, `adb` or Maestro on this machine: no APK/AAB or emulator UI test was run.
-- No `gh` CLI or GitHub token: pushing `main` cannot be followed by watching CI status.
-- No real thermal printer, payment gateway, WhatsApp Business API, email or push provider: those paths are covered by unit tests/mocks only.
-
-## Resume
-- Start stack: `bun run dev --only api,web`.
-- Run gates: `bun run check`, `cargo test --workspace`, `bun run test:desktop`, `bun run build`, `bun run test:api`, `bun run test:e2e:web`, `bun run doctor`.
-- Evidence: `docs/ship/evidence/`.
+## How to resume
+1. Read this file and `docs/ship/MASTER_PROMPT.md`.
+2. Start API (repo root, reads `.env`): `./target/debug/managie-api` (needs
+   `BILLING_PROVIDER=mock` locally) and web `bun run dev` if needed.
+3. Run: `bun run check`, `cargo test --workspace`, `bun run test:billing`,
+   `bun tools/api-smoke.ts`, `bun tools/e2e-web.ts`, `bun run build`.
+4. Next: push `main`, watch CI on GitHub, then follow the owner checklist.

@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+# managie-api container image. Build from the repository root:
+#   docker build -f infra/Dockerfile.api -t managie-api:local .
+FROM rust:1-slim-bookworm AS build
+WORKDIR /src
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY . .
+RUN cargo build --release -p managie-api
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --system --uid 10001 --create-home managie
+COPY --from=build /src/target/release/managie-api /usr/local/bin/managie-api
+USER managie
+# Cloud Run injects PORT (8080). MANAGIE uses API_BIND; keep them aligned.
+ENV API_BIND=0.0.0.0:8080
+ENV APP_ENV=production
+EXPOSE 8080
+CMD ["managie-api"]

@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-18T19:08:36.555Z",
+  "at": "2026-12-18T19:54:53.090Z",
   "web": "http://127.0.0.1:5173",
-  "pagesChecked": 31,
+  "pagesChecked": 33,
   "consoleErrors": 0,
   "overflowIssues": [],
   "issues": [],
@@ -133,6 +133,15 @@
       "errors": []
     },
     {
+      "name": "billing",
+      "url": "billing",
+      "width": 1280,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
       "name": "audit",
       "url": "audit",
       "width": 1280,
@@ -189,6 +198,15 @@
     {
       "name": "settings-390",
       "url": "settings",
+      "width": 390,
+      "locale": "fr",
+      "theme": "light",
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "name": "billing-390",
+      "url": "billing",
       "width": 390,
       "locale": "fr",
       "theme": "light",
@@ -296,10 +314,10 @@
         "Alertes de stock"
       ],
       "values": [
-        "756,50 DH",
+        "802,50 DH",
         "0,00 DH",
         "418,50 DH",
-        "9 296,00 DH",
+        "9 260,00 DH",
         "6"
       ],
       "summaryRequestsIn2s": 2,
@@ -310,11 +328,11 @@
       "productName": "Café Dubois 250g",
       "openedRegister": true,
       "payLabel": "Encaisser · 46,00 DH",
-      "addToCartMs": 139,
-      "totalToReceiptMs": 474,
+      "addToCartMs": 135,
+      "totalToReceiptMs": 372,
       "tapsForExactCash": 2,
       "receiptHasTotal": true,
-      "receiptSnippet": "Vente enregistrée\n\nV-1006\n\nCafé Dubois 250g\n1 × 46,00 DH\n\t46,00 DH\nTotal\n46,00 DH\nPayé\n46,00 DH\nImprimer\nPartager sur WhatsApp\nTerminé"
+      "receiptSnippet": "Vente enregistrée\n\nV-1007\n\nCafé Dubois 250g\n1 × 46,00 DH\n\t46,00 DH\nTotal\n46,00 DH\nPayé\n46,00 DH\nImprimer\nPartager sur WhatsApp\nTerminé"
     },
     "reminder": {
       "found": true,

@@ -1033,6 +1033,7 @@ dependencies = [
  "base64",
  "chrono",
  "managie-auth",
+ "managie-billing",
  "managie-config",
  "managie-db",
  "managie-documents",
@@ -1065,6 +1066,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "managie-billing"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror",
+]
+
+[[package]]
 name = "managie-config"
 version = "0.1.0"
 dependencies = [
@@ -1077,6 +1089,7 @@ name = "managie-db"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "managie-billing",
  "managie-domain",
  "serde",
  "serde_json",

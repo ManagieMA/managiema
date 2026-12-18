@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   ChevronDown,
+  CreditCard,
   FileText,
   Languages,
   LayoutDashboard,
@@ -78,6 +79,7 @@ const NAV_GROUPS: { titleKey: string; items: NavItem[] }[] = [
     titleKey: 'shell.groupSystem',
     items: [
       { to: '/settings', labelKey: 'nav.settings', icon: Settings },
+      { to: '/billing', labelKey: 'nav.billing', icon: CreditCard },
       { to: '/audit', labelKey: 'nav.audit', icon: ScrollText },
     ],
   },

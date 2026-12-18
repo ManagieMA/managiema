@@ -21,7 +21,8 @@
     "check": "bun tools/check.ts",
     "test:api": "bun tools/api-smoke.ts",
     "test:e2e:web": "bun tools/e2e-web.ts",
-    "test:desktop": "cd apps/desktop/src-tauri && cargo test"
+    "test:desktop": "cd apps/desktop/src-tauri && cargo test",
+    "test:billing": "bun tools/billing-test.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

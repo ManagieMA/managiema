@@ -9,7 +9,7 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
 use axum::http::{HeaderName, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::Router;
 use managie_config::Settings;
 use managie_db::Db;
@@ -84,8 +84,75 @@ async fn count_metrics(State(state): State<AppState>, req: Request, next: Next) 
     response
 }
 
+/// Read-only mode guard: when a subscription is past its grace period, every
+/// mutating business request is refused with 402. Reads and exports always work,
+/// and billing/auth/account endpoints stay open so the user can pay or leave.
+async fn entitlement_guard(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let safe = !path.starts_with("/v1/")
+        || req.method() == Method::GET
+        || req.method() == Method::HEAD
+        || req.method() == Method::OPTIONS
+        || path.starts_with("/v1/auth/")
+        || path.starts_with("/v1/account")
+        || path.starts_with("/v1/billing")
+        || path.starts_with("/v1/admin")
+        || path.starts_with("/v1/businesses");
+    if safe {
+        return next.run(req).await;
+    }
+    let Some(token) = req
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|h| h.strip_prefix("Bearer ").or_else(|| h.strip_prefix("bearer ")))
+    else {
+        return next.run(req).await;
+    };
+    let Some(business_id) = req
+        .headers()
+        .get("x-business-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| uuid::Uuid::parse_str(v.trim()).ok())
+    else {
+        return next.run(req).await;
+    };
+    let hash = managie_auth::hash_token(token.trim());
+    let Ok(Some((_session_id, user_id))) = managie_db::auth::find_session(state.db.pool(), &hash, chrono::Utc::now()).await else {
+        return next.run(req).await;
+    };
+    // Non-members fall through so the handler's own authorization answers.
+    let Ok(Some(_membership)) = managie_db::auth::get_membership(state.db.pool(), business_id, user_id).await else {
+        return next.run(req).await;
+    };
+    let today_key = managie_domain::time::casablanca_date_key(chrono::Utc::now());
+    let Ok(today) = chrono::NaiveDate::parse_from_str(&today_key, "%Y-%m-%d") else {
+        return next.run(req).await;
+    };
+    match managie_db::billing::entitlement_status(
+        state.db.pool(),
+        business_id,
+        today,
+        state.settings.billing_trial_days,
+        state.settings.billing_grace_days,
+    )
+    .await
+    {
+        Ok(Some(entitlement)) if !entitlement.can_write => {
+            error::ApiError::new(
+                StatusCode::PAYMENT_REQUIRED,
+                "subscription_read_only",
+                "subscription expired: data is read-only; renew from the billing page to write again",
+            )
+            .into_response()
+        }
+        _ => next.run(req).await,
+    }
+}
+
 fn build_router(state: AppState) -> Router {
-    use routes::{auth, businesses, catalog, documents, reports, sales as sales_routes, sync};
+    use routes::{auth, billing, businesses, catalog, documents, reports, sales as sales_routes, sync};
 
     let origins: Vec<HeaderValue> = state
         .settings
@@ -172,6 +239,24 @@ fn build_router(state: AppState) -> Router {
         .route("/v1/reports/ageing", get(reports::ageing))
         .route("/v1/reports/export.json", get(reports::export_json))
         .route("/v1/reports/export.csv", get(reports::export_csv))
+        .route("/v1/billing/plans", get(billing::plans))
+        .route("/v1/billing/subscription", get(billing::subscription))
+        .route("/v1/billing/checkout", post(billing::checkout))
+        .route("/v1/billing/invoices", get(billing::invoices))
+        .route("/v1/billing/invoices/{id}/print", get(billing::invoice_print))
+        .route("/v1/billing/payments", get(billing::payments))
+        .route("/v1/billing/refunds", get(billing::refunds))
+        .route("/v1/billing/mock/pay/{reference}", get(billing::mock_pay_page))
+        .route("/v1/billing/webhooks/{provider}", post(billing::webhook))
+        .route("/v1/admin/billing/overview", get(billing::admin_overview))
+        .route("/v1/admin/billing/payments", get(billing::admin_payments))
+        .route("/v1/admin/billing/payments/{id}/confirm", post(billing::admin_confirm_payment))
+        .route("/v1/admin/billing/payments/{id}/refund", post(billing::admin_refund))
+        .route("/v1/admin/billing/subscriptions/{business_id}/adjust", post(billing::admin_adjust_subscription))
+        .route("/v1/admin/billing/transfers/import", post(billing::admin_import_transfers))
+        .route("/v1/admin/billing/export.csv", get(billing::admin_export_csv))
+        .route("/v1/admin/billing/plans/{id}", put(billing::admin_update_plan))
+        .route("/v1/admin/billing/config", get(billing::admin_config))
         .route("/v1/sync/push", post(sync::push))
         .route("/v1/sync/pull", get(sync::pull))
         .route("/v1/audit", get(sync::audit_log))
@@ -184,6 +269,7 @@ fn build_router(state: AppState) -> Router {
         .layer(cors)
         .layer(middleware::from_fn_with_state(state.clone(), count_metrics))
         .layer(middleware::from_fn_with_state(state.clone(), rate_limit))
+        .layer(middleware::from_fn_with_state(state.clone(), entitlement_guard))
         .layer(middleware::from_fn(security_headers))
         .with_state(state)
 }

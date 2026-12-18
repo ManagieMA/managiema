@@ -1,6 +1,7 @@
 //! Route modules and public metadata endpoints.
 
 pub mod auth;
+pub mod billing;
 pub mod businesses;
 pub mod catalog;
 pub mod documents;
@@ -167,7 +168,12 @@ pub async fn meta(State(state): State<AppState>) -> Json<Value> {
         documents::update_document, documents::delete_document, documents::issue_document,
         documents::credit_note, documents::document_pdf, documents::document_export,
         reports::summary, reports::tva, reports::valuation, reports::ageing, reports::export_json, reports::export_csv,
-        sync::push, sync::pull, sync::audit_log
+        sync::push, sync::pull, sync::audit_log,
+        billing::plans, billing::subscription, billing::checkout, billing::invoices, billing::invoice_print,
+        billing::payments, billing::refunds, billing::mock_pay_page, billing::webhook,
+        billing::admin_overview, billing::admin_payments, billing::admin_confirm_payment, billing::admin_refund,
+        billing::admin_adjust_subscription, billing::admin_import_transfers, billing::admin_export_csv,
+        billing::admin_update_plan, billing::admin_config
     ),
     components(schemas(
         Health, Problem,
@@ -195,10 +201,16 @@ pub async fn meta(State(state): State<AppState>) -> Json<Value> {
         managie_db::reports::ValuationReport, managie_db::reports::AgeingCustomer, managie_db::reports::AgeingReport,
         managie_db::documents::UnpaidInvoice,
         sync::SyncCommand, sync::SyncPushInput, sync::SyncCommandResult, sync::SyncPushResponse,
-        sync::SyncPullResponse
+        sync::SyncPullResponse,
+        billing::PlanView, billing::BankInstructions, billing::SubscriptionView, billing::InvoiceView,
+        billing::PaymentView, billing::RefundView, billing::CheckoutInput, billing::CheckoutResponse,
+        billing::WebhookAck, billing::AdminOverview, billing::SubscriptionDue, billing::ConfirmPaymentInput,
+        billing::RefundInput, billing::AdjustSubscriptionInput, billing::ImportTransfersInput,
+        billing::ImportLineResult, billing::ImportTransfersResult, billing::UpdatePlanInput, billing::BillingConfigView,
+        managie_db::billing::AdminPaymentRow, managie_db::billing::MonthlyRevenue
     )),
     modifiers(&SecurityAddon),
-    tags((name = "meta", description = "Health, metrics, metadata"))
+    tags((name = "meta", description = "Health, metrics, metadata"), (name = "billing", description = "Subscriptions, invoices, payments, refunds and admin billing"))
 )]
 pub struct ApiDoc;
 
