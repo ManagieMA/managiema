@@ -15,7 +15,8 @@ pub const DEMO_USER_ID: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0
 /// Demo account email (cannot log in with a password).
 pub const DEMO_EMAIL: &str = "demo@managie.ma";
 
-const TENANT_TABLES: [&str; 19] = [
+const TENANT_TABLES: [&str; 20] = [
+    "business_logos",
     "sale_payments",
     "sale_lines",
     "sales",
@@ -256,11 +257,11 @@ pub async fn ensure_demo(pool: &PgPool, now: DateTime<Utc>) -> Result<(Business,
         sqlx::query(
             "INSERT INTO businesses (id, name, legal_form, capital, address, city, ice, if_number, rc, rc_tribunal,
                  patente, cnss, rib, phone, email, subject_to_tva, business_type, modules, allow_negative_stock,
-                 default_tax_mode, invoice_prefix, is_demo, demo_reset_on)
+                 default_tax_mode, invoice_prefix, credit_policy, is_demo, demo_reset_on)
              VALUES ($1, 'Épicerie Al Baraka (démo)', 'SARL', '100 000 DH', '12, rue de la Liberté, Quartier Maarif',
                  'Casablanca', '001234567000089', '12345678', '123456', 'Casablanca', '12345678', '1234567',
                  '011780000012345678901234', '+212522123456', 'contact@albaraka.example', true, 'epicerie',
-                 $2, true, 'ttc', 'FA', true, $3)
+                 $2, true, 'ttc', 'FA', 'block', true, $3)
              ON CONFLICT (id) DO NOTHING",
         )
         .bind(DEMO_BUSINESS_ID)

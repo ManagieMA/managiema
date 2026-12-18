@@ -105,15 +105,19 @@ export function createApi(options: ApiClientOptions): ApiClient {
           headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() },
           body: JSON.stringify({ refresh_token: refreshToken }),
         })
-        if (!res.ok) {
+        if (res.ok) {
+          const data = (await res.json()) as { access_token: string; refresh_token: string }
+          options.tokens.setTokens(data.access_token, data.refresh_token)
+          return true
+        }
+        // Only clear credentials when the refresh token is definitively invalid.
+        if (res.status >= 400 && res.status < 500) {
           options.tokens.setTokens(null, null)
           options.onSessionExpired?.()
-          return false
         }
-        const data = (await res.json()) as { access_token: string; refresh_token: string }
-        options.tokens.setTokens(data.access_token, data.refresh_token)
-        return true
+        return false
       } catch {
+        // Network failure: keep the refresh token so a later attempt can succeed.
         return false
       } finally {
         refreshing = null
@@ -144,16 +148,23 @@ export function createApi(options: ApiClientOptions): ApiClient {
       if (!ok) return response
       const access = options.tokens.accessToken
       if (!access) return response
+      // Keep the original Idempotency-Key so a retried write is deduplicated server-side.
       const headers = new Headers(request.headers)
       headers.set('Authorization', `Bearer ${access}`)
-      headers.delete('Idempotency-Key')
       const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.clone().text()
-      const retried = await doFetch(request.url, {
-        method: request.method,
-        headers,
-        ...(body !== undefined ? { body } : {}),
-      })
-      return retried
+      try {
+        return await doFetch(request.url, {
+          method: request.method,
+          headers,
+          ...(body !== undefined ? { body } : {}),
+        })
+      } catch {
+        throw new ApiError(0, 'network_error', 'Réseau indisponible')
+      }
+    },
+    onError({ error }) {
+      if (error instanceof ApiError) return error
+      return new ApiError(0, 'network_error', 'Réseau indisponible')
     },
   }
 
@@ -174,21 +185,50 @@ export function unwrap<T>(result: ApiResult<T>): T {
   throw ApiError.from(result.response.status, result.error, result.response.headers.get('x-request-id') ?? undefined)
 }
 
-/** Fetch a binary/text response (PDF, CSV exports) or throw ApiError. */
+/** Refresh the access token once. Does not clear tokens on transient network failures. */
+export async function refreshTokens(baseUrl: string, tokens: TokenStore): Promise<boolean> {
+  const refreshToken = tokens.refreshToken
+  if (!refreshToken) return false
+  try {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/v1/auth/refresh`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+    if (res.ok) {
+      const data = (await res.json()) as { access_token: string; refresh_token: string }
+      tokens.setTokens(data.access_token, data.refresh_token)
+      return true
+    }
+    if (res.status >= 400 && res.status < 500) tokens.setTokens(null, null)
+    return false
+  } catch {
+    return false
+  }
+}
+
+/** Fetch a binary/text response (PDF, CSV exports, logos) or throw ApiError. */
 export async function fetchBlob(
   baseUrl: string,
   tokens: TokenStore,
   businessId: string | null,
   path: string,
+  onUnauthorized?: () => Promise<boolean>,
 ): Promise<Blob> {
-  const headers: Record<string, string> = {}
-  if (tokens.accessToken) headers['Authorization'] = `Bearer ${tokens.accessToken}`
-  if (businessId) headers['X-Business-Id'] = businessId
-  let res: Response
-  try {
-    res = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, { headers })
-  } catch {
-    throw new ApiError(0, 'network_error', 'Réseau indisponible')
+  const url = `${baseUrl.replace(/\/+$/, '')}${path}`
+  async function request(): Promise<Response> {
+    const headers: Record<string, string> = {}
+    if (tokens.accessToken) headers['Authorization'] = `Bearer ${tokens.accessToken}`
+    if (businessId) headers['X-Business-Id'] = businessId
+    try {
+      return await fetch(url, { headers })
+    } catch {
+      throw new ApiError(0, 'network_error', 'Réseau indisponible')
+    }
+  }
+  let res = await request()
+  if (res.status === 401 && onUnauthorized && (await onUnauthorized())) {
+    res = await request()
   }
   if (!res.ok) {
     let body: unknown = null

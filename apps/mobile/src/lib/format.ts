@@ -64,7 +64,7 @@ export function docTypeLabel(t: Translate, type: string): string {
     case 'avoir':
       return t('documents.avoir')
     case 'ticket':
-      return t('documents.facture')
+      return t('documents.ticket')
     default:
       return type
   }
@@ -107,7 +107,7 @@ export function businessTypeLabel(t: Translate, type: string): string {
 /** Convert a major-unit text input ("12,50" or "12.50") to integer centimes. */
 export function parseMoneyInput(raw: string): number {
   const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?\d+(\.\d{0,3})?$/.test(clean)) return Number.NaN
+  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
   return Math.round(Number(clean) * 100)
 }
 
@@ -118,7 +118,7 @@ export function moneyToInput(centimesValue: number): string {
 /** Convert a quantity text input to thousandths. */
 export function parseQtyInput(raw: string): number {
   const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?\d+(\.\d{0,3})?$/.test(clean)) return Number.NaN
+  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
   return Math.round(Number(clean) * 1000)
 }
 

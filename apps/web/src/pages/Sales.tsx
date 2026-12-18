@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, FileText, Receipt, Search } from 'lucide-react'
-import { fetchBlob, unwrap } from '@managie/api-client'
+import { unwrap } from '@managie/api-client'
 import { Badge, Button, Card, Dialog, EmptyState, IconButton, InlineAlert, Input, PageHeader, Skeleton, useToast } from '@managie/ui-web'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
+import { api, fetchApiBlob } from '@/lib/api'
 import { errorMessage, methodLabel } from '@/lib/format'
+import { openBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 
 export function SalesPage() {
@@ -36,10 +37,8 @@ export function SalesPage() {
 
   const openPdf = async (invoiceId: string) => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, `/v1/documents/${invoiceId}/pdf`)
-      const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener,noreferrer')
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      const blob = await fetchApiBlob(`/v1/documents/${invoiceId}/pdf`)
+      openBlob(blob, `facture-${invoiceId}.pdf`)
     } catch (err) {
       toast.error(errorMessage(t, err))
     }

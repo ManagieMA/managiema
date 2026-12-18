@@ -9,6 +9,7 @@ import { Platform, StyleSheet, View } from 'react-native'
 import { isApiError } from '@managie/api-client'
 import { SHELL_MAX_WIDTH, ToastProvider } from '@/components/ui'
 import { I18nProvider, useI18n } from '@/state/i18n'
+import { OutboxProvider } from '@/state/outbox'
 import { SessionProvider } from '@/state/session'
 import { ThemeProvider, useAppTheme } from '@/state/theme'
 
@@ -95,7 +96,9 @@ export default function RootLayout() {
             <I18nProvider>
               <ToastProvider>
                 <SessionProvider>
-                  <RootNavigator />
+                  <OutboxProvider>
+                    <RootNavigator />
+                  </OutboxProvider>
                 </SessionProvider>
               </ToastProvider>
             </I18nProvider>

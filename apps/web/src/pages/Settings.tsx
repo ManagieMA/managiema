@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Download, Globe, KeyRound, Palette, Percent, ShieldCheck, Trash2, Users } from 'lucide-react'
-import { fetchBlob, unwrap, type Schemas } from '@managie/api-client'
+import { Building2, Download, Globe, Image as ImageIcon, KeyRound, Palette, Percent, Printer, ShieldCheck, Trash2, Upload, Users, Wallet } from 'lucide-react'
+import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, Dialog, Field, InlineAlert, Input, PageHeader, Select, Switch, useToast } from '@managie/ui-web'
 import type { Locale } from '@managie/i18n'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
+import { api, fetchApiBlob, removeBusinessLogo, uploadBusinessLogo } from '@/lib/api'
 import { errorMessage, roleLabel, todayIsoDate } from '@/lib/format'
+import { downloadBlob, getBrandLogoDataUrl, invalidateBusinessLogoCache } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { useTheme, type ThemeMode } from '@/lib/theme'
-import { getPrinterTarget, setPrinterTarget } from '@/lib/desktop'
+import { getPrinterTarget, isTauri, openCashDrawer, printEscPos, rasterizeLogo, setPrinterTarget } from '@/lib/desktop'
 
 type Business = Schemas['Business']
 type TaxRateRow = Schemas['TaxRateRow']
@@ -66,7 +67,7 @@ function toForm(business: Business): BusinessForm {
 const TYPES = ['epicerie', 'superette', 'boutique', 'quincaillerie', 'grossiste', 'distributeur'] as const
 
 export function SettingsPage() {
-  const { t, locale, setLocale, money } = useI18n()
+  const { t, locale, setLocale, money, dateTime } = useI18n()
   const { business, role, hasPin, setBusiness, reload, setHasPin, user, logout } = useSession()
   const { mode, setMode } = useTheme()
   const toast = useToast()
@@ -96,10 +97,159 @@ export function SettingsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [printer, setPrinter] = useState(getPrinterTarget())
+  const [printerBusy, setPrinterBusy] = useState(false)
+  // business logo
+  const logoInputRef = useRef<HTMLInputElement>(null)
+  const logoObjectUrlRef = useRef<string | null>(null)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [logoLoading, setLogoLoading] = useState(false)
+  const [logoBusy, setLogoBusy] = useState(false)
+  const [logoError, setLogoError] = useState<string | null>(null)
 
   useEffect(() => {
     if (business) setForm(toForm(business))
   }, [business])
+
+  useEffect(() => {
+    let cancelled = false
+    const clearPreview = () => {
+      if (logoObjectUrlRef.current) {
+        URL.revokeObjectURL(logoObjectUrlRef.current)
+        logoObjectUrlRef.current = null
+      }
+    }
+    clearPreview()
+    setLogoUrl(null)
+    setLogoError(null)
+    if (!business?.id) return
+    setLogoLoading(true)
+    void fetchApiBlob('/v1/businesses/current/logo')
+      .then((blob) => {
+        if (cancelled) return
+        clearPreview()
+        const url = URL.createObjectURL(blob)
+        logoObjectUrlRef.current = url
+        setLogoUrl(url)
+      })
+      .catch(() => {
+        // 404 = no custom logo yet; brand fallback is shown.
+      })
+      .finally(() => {
+        if (!cancelled) setLogoLoading(false)
+      })
+    return () => {
+      cancelled = true
+      clearPreview()
+    }
+  }, [business?.id])
+
+  const showLogoError = (message: string) => {
+    setLogoError(message)
+    toast.error(message)
+  }
+
+  const pickLogoFile = async (file: File | undefined) => {
+    if (!file) return
+    setLogoError(null)
+    const isPng = file.type === 'image/png' || /\.png$/i.test(file.name)
+    const isJpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)
+    if (!isPng && !isJpeg) {
+      showLogoError(t('settings.logoInvalid'))
+      return
+    }
+    if (file.size > 1_048_576) {
+      showLogoError(t('settings.logoTooLarge'))
+      return
+    }
+    setLogoBusy(true)
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(new Error('read failed'))
+        reader.readAsDataURL(file)
+      })
+      const image = new Image()
+      image.src = dataUrl
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve()
+        image.onerror = () => reject(new Error('invalid image'))
+      })
+      if (image.naturalWidth > 4096 || image.naturalHeight > 4096) {
+        showLogoError(t('settings.logoTooWide'))
+        return
+      }
+      const comma = dataUrl.indexOf(',')
+      if (comma < 0) throw new Error('invalid data url')
+      await uploadBusinessLogo(dataUrl.slice(comma + 1))
+      invalidateBusinessLogoCache()
+      if (logoObjectUrlRef.current) {
+        URL.revokeObjectURL(logoObjectUrlRef.current)
+        logoObjectUrlRef.current = null
+      }
+      setLogoUrl(dataUrl)
+      toast.success(t('settings.logoUpdated'))
+      await queryClient.invalidateQueries()
+    } catch (err) {
+      showLogoError(errorMessage(t, err))
+    } finally {
+      setLogoBusy(false)
+    }
+  }
+
+  const clearLogo = async () => {
+    setLogoError(null)
+    setLogoBusy(true)
+    try {
+      await removeBusinessLogo()
+      invalidateBusinessLogoCache()
+      if (logoObjectUrlRef.current) {
+        URL.revokeObjectURL(logoObjectUrlRef.current)
+        logoObjectUrlRef.current = null
+      }
+      setLogoUrl(null)
+      toast.success(t('settings.logoRemoved'))
+      await queryClient.invalidateQueries()
+    } catch (err) {
+      showLogoError(errorMessage(t, err))
+    } finally {
+      setLogoBusy(false)
+    }
+  }
+
+  const testPrint = async () => {
+    setPrinterBusy(true)
+    try {
+      const logoUrl = (await getBrandLogoDataUrl()) ?? ''
+      const logo = await rasterizeLogo(logoUrl)
+      await printEscPos(
+        [
+          business?.name ?? 'managie.ma',
+          t('settings.testPrint'),
+          dateTime(new Date().toISOString()),
+          t('print.poweredBy'),
+        ],
+        { target: printer.trim(), cut: true, codepage: locale === 'ar' ? 'cp864' : 'cp1252', logo },
+      )
+      toast.success(t('settings.testPrintDone'))
+    } catch (err) {
+      toast.error(errorMessage(t, err))
+    } finally {
+      setPrinterBusy(false)
+    }
+  }
+
+  const testDrawer = async () => {
+    setPrinterBusy(true)
+    try {
+      await openCashDrawer(printer.trim())
+      toast.success(t('settings.drawerOpened'))
+    } catch (err) {
+      toast.error(errorMessage(t, err))
+    } finally {
+      setPrinterBusy(false)
+    }
+  }
 
   const canManage = role === 'owner' || role === 'manager'
   const rates = ratesQuery.data ?? []
@@ -254,13 +404,8 @@ export function SettingsPage() {
 
   const exportData = async () => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, '/v1/reports/export.json')
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'managie-donnees.json'
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      const blob = await fetchApiBlob('/v1/reports/export.json')
+      downloadBlob(blob, 'managie-donnees.json')
       toast.success(t('settings.exported'))
     } catch (err) {
       toast.error(errorMessage(t, err))
@@ -302,80 +447,156 @@ export function SettingsPage() {
       </div>
 
       {tab === 'company' ? (
-        <Card className="stack-lg">
-          <div>
-            <h2 className="section-title">{t('settings.company')}</h2>
-            <p className="text-2 small" style={{ marginTop: 4 }}>
-              {t('settings.descriptions.company')}
-            </p>
-          </div>
-          {formError ? <InlineAlert tone="danger">{formError}</InlineAlert> : null}
-          <div className="form-grid-3">
-            <Field label={t('settings.companyName')} htmlFor="s-name" required>
-              <Input id="s-name" value={form.name} disabled={!canManage} onChange={(event) => update({ name: event.target.value })} />
-            </Field>
-            <Field label={t('settings.businessType')} htmlFor="s-type">
-              <Select id="s-type" value={form.business_type} disabled={!canManage} onChange={(event) => update({ business_type: event.target.value })}>
-                {TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t('settings.legalForm')} htmlFor="s-legal">
-              <Input id="s-legal" value={form.legal_form} disabled={!canManage} onChange={(event) => update({ legal_form: event.target.value })} placeholder="SARL AU" />
-            </Field>
-            <Field label={t('settings.capital')} htmlFor="s-capital">
-              <Input id="s-capital" value={form.capital} disabled={!canManage} onChange={(event) => update({ capital: event.target.value })} placeholder="100 000 DH" />
-            </Field>
-            <Field label={t('settings.address')} htmlFor="s-address" className="span-2">
-              <Input id="s-address" value={form.address} disabled={!canManage} onChange={(event) => update({ address: event.target.value })} />
-            </Field>
-            <Field label={t('settings.city')} htmlFor="s-city">
-              <Input id="s-city" value={form.city} disabled={!canManage} onChange={(event) => update({ city: event.target.value })} />
-            </Field>
-            <Field label={t('settings.phone')} htmlFor="s-phone">
-              <Input id="s-phone" type="tel" value={form.phone} disabled={!canManage} onChange={(event) => update({ phone: event.target.value })} />
-            </Field>
-            <Field label={t('settings.email')} htmlFor="s-email">
-              <Input id="s-email" type="email" value={form.email} disabled={!canManage} onChange={(event) => update({ email: event.target.value })} />
-            </Field>
-            <Field label={t('settings.ice')} htmlFor="s-ice">
-              <Input id="s-ice" inputMode="numeric" value={form.ice} disabled={!canManage} onChange={(event) => update({ ice: event.target.value })} />
-            </Field>
-            <Field label={t('settings.ifNumber')} htmlFor="s-if">
-              <Input id="s-if" value={form.if_number} disabled={!canManage} onChange={(event) => update({ if_number: event.target.value })} />
-            </Field>
-            <Field label={t('settings.rc')} htmlFor="s-rc">
-              <Input id="s-rc" value={form.rc} disabled={!canManage} onChange={(event) => update({ rc: event.target.value })} />
-            </Field>
-            <Field label={t('settings.rcTribunal')} htmlFor="s-tribunal">
-              <Input id="s-tribunal" value={form.rc_tribunal} disabled={!canManage} onChange={(event) => update({ rc_tribunal: event.target.value })} />
-            </Field>
-            <Field label={t('settings.patente')} htmlFor="s-patente">
-              <Input id="s-patente" value={form.patente} disabled={!canManage} onChange={(event) => update({ patente: event.target.value })} />
-            </Field>
-            <Field label={t('settings.cnss')} htmlFor="s-cnss">
-              <Input id="s-cnss" value={form.cnss} disabled={!canManage} onChange={(event) => update({ cnss: event.target.value })} />
-            </Field>
-            <Field label={t('settings.rib')} htmlFor="s-rib">
-              <Input id="s-rib" value={form.rib} disabled={!canManage} onChange={(event) => update({ rib: event.target.value })} />
-            </Field>
-            <Field label={t('settings.invoicePrefix')} htmlFor="s-prefix">
-              <Input id="s-prefix" value={form.invoice_prefix} disabled={!canManage} onChange={(event) => update({ invoice_prefix: event.target.value })} />
-            </Field>
-          </div>
-          {canManage ? (
-            <div className="row" style={{ justifyContent: 'flex-end' }}>
-              <Button loading={saving} onClick={() => void saveBusiness()}>
-                {t('common.save')}
-              </Button>
+        <div className="stack-lg">
+          <Card className="stack">
+            <div className="row-between" style={{ alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+              <div>
+                <h2 className="section-title">{t('settings.logoTitle')}</h2>
+                <p className="small muted" style={{ marginTop: 4 }}>
+                  {t('settings.logoHint')}
+                </p>
+              </div>
+              {canManage ? (
+                <div className="row" style={{ gap: 8 }}>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    style={{ display: 'none' }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      void pickLogoFile(file)
+                    }}
+                  />
+                  <Button
+                    variant="secondary"
+                    icon={<Upload className="icon" aria-hidden="true" />}
+                    loading={logoBusy}
+                    onClick={() => logoInputRef.current?.click()}
+                  >
+                    {logoUrl ? t('settings.logoReplace') : t('settings.logoUpload')}
+                  </Button>
+                  {logoUrl ? (
+                    <Button
+                      variant="ghost"
+                      icon={<Trash2 className="icon" aria-hidden="true" />}
+                      disabled={logoBusy}
+                      onClick={() => void clearLogo()}
+                    >
+                      {t('settings.logoRemove')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-          ) : (
-            <InlineAlert tone="info">{t('errors.forbidden')}</InlineAlert>
-          )}
-        </Card>
+            {logoError ? <InlineAlert tone="danger">{logoError}</InlineAlert> : null}
+            <div className="row" style={{ gap: 16, alignItems: 'center' }}>
+              <div
+                style={{
+                  width: 180,
+                  height: 96,
+                  borderRadius: 12,
+                  border: '1px solid var(--m-border)',
+                  background: 'var(--m-surface-2, var(--m-surface))',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                }}
+              >
+                {logoUrl ? (
+                  <img src={logoUrl} alt={t('settings.logoPreviewAlt')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                ) : logoLoading ? (
+                  <span className="small muted">{t('common.loading')}</span>
+                ) : (
+                  <span className="row" style={{ gap: 6 }}>
+                    <ImageIcon className="icon" aria-hidden="true" />
+                    <span className="small muted">managie.ma</span>
+                  </span>
+                )}
+              </div>
+              <p className="small muted" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+                {logoUrl ? '' : t('settings.logoNone')}
+              </p>
+            </div>
+          </Card>
+          <Card className="stack-lg">
+            <div>
+              <h2 className="section-title">{t('settings.company')}</h2>
+              <p className="text-2 small" style={{ marginTop: 4 }}>
+                {t('settings.descriptions.company')}
+              </p>
+            </div>
+            {formError ? <InlineAlert tone="danger">{formError}</InlineAlert> : null}
+            <div className="form-grid-3">
+              <Field label={t('settings.companyName')} htmlFor="s-name" required>
+                <Input id="s-name" value={form.name} disabled={!canManage} onChange={(event) => update({ name: event.target.value })} />
+              </Field>
+              <Field label={t('settings.businessType')} htmlFor="s-type">
+                <Select id="s-type" value={form.business_type} disabled={!canManage} onChange={(event) => update({ business_type: event.target.value })}>
+                  {TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t('settings.legalForm')} htmlFor="s-legal">
+                <Input id="s-legal" value={form.legal_form} disabled={!canManage} onChange={(event) => update({ legal_form: event.target.value })} placeholder="SARL AU" />
+              </Field>
+              <Field label={t('settings.capital')} htmlFor="s-capital">
+                <Input id="s-capital" value={form.capital} disabled={!canManage} onChange={(event) => update({ capital: event.target.value })} placeholder="100 000 DH" />
+              </Field>
+              <Field label={t('settings.address')} htmlFor="s-address" className="span-2">
+                <Input id="s-address" value={form.address} disabled={!canManage} onChange={(event) => update({ address: event.target.value })} />
+              </Field>
+              <Field label={t('settings.city')} htmlFor="s-city">
+                <Input id="s-city" value={form.city} disabled={!canManage} onChange={(event) => update({ city: event.target.value })} />
+              </Field>
+              <Field label={t('settings.phone')} htmlFor="s-phone">
+                <Input id="s-phone" type="tel" value={form.phone} disabled={!canManage} onChange={(event) => update({ phone: event.target.value })} />
+              </Field>
+              <Field label={t('settings.email')} htmlFor="s-email">
+                <Input id="s-email" type="email" value={form.email} disabled={!canManage} onChange={(event) => update({ email: event.target.value })} />
+              </Field>
+              <Field label={t('settings.ice')} htmlFor="s-ice">
+                <Input id="s-ice" inputMode="numeric" value={form.ice} disabled={!canManage} onChange={(event) => update({ ice: event.target.value })} />
+              </Field>
+              <Field label={t('settings.ifNumber')} htmlFor="s-if">
+                <Input id="s-if" value={form.if_number} disabled={!canManage} onChange={(event) => update({ if_number: event.target.value })} />
+              </Field>
+              <Field label={t('settings.rc')} htmlFor="s-rc">
+                <Input id="s-rc" value={form.rc} disabled={!canManage} onChange={(event) => update({ rc: event.target.value })} />
+              </Field>
+              <Field label={t('settings.rcTribunal')} htmlFor="s-tribunal">
+                <Input id="s-tribunal" value={form.rc_tribunal} disabled={!canManage} onChange={(event) => update({ rc_tribunal: event.target.value })} />
+              </Field>
+              <Field label={t('settings.patente')} htmlFor="s-patente">
+                <Input id="s-patente" value={form.patente} disabled={!canManage} onChange={(event) => update({ patente: event.target.value })} />
+              </Field>
+              <Field label={t('settings.cnss')} htmlFor="s-cnss">
+                <Input id="s-cnss" value={form.cnss} disabled={!canManage} onChange={(event) => update({ cnss: event.target.value })} />
+              </Field>
+              <Field label={t('settings.rib')} htmlFor="s-rib">
+                <Input id="s-rib" value={form.rib} disabled={!canManage} onChange={(event) => update({ rib: event.target.value })} />
+              </Field>
+              <Field label={t('settings.invoicePrefix')} htmlFor="s-prefix">
+                <Input id="s-prefix" value={form.invoice_prefix} disabled={!canManage} onChange={(event) => update({ invoice_prefix: event.target.value })} />
+              </Field>
+            </div>
+            {canManage ? (
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <Button loading={saving} onClick={() => void saveBusiness()}>
+                  {t('common.save')}
+                </Button>
+              </div>
+            ) : (
+              <InlineAlert tone="info">{t('errors.forbidden')}</InlineAlert>
+            )}
+          </Card>
+        </div>
       ) : null}
 
       {tab === 'tax' ? (
@@ -489,17 +710,42 @@ export function SettingsPage() {
             </Field>
           </div>
           <Field label={t('settings.printer')} htmlFor="s-printer" hint={t('settings.descriptions.printer')}>
-            <div className="row">
-              <Input id="s-printer" className="grow" value={printer} onChange={(event) => setPrinter(event.target.value)} placeholder="tcp://192.168.1.50:9100" />
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setPrinterTarget(printer)
-                  toast.success(t('settings.done'))
-                }}
-              >
-                {t('common.save')}
-              </Button>
+            <div className="stack">
+              <div className="row">
+                <Input id="s-printer" className="grow" value={printer} onChange={(event) => setPrinter(event.target.value)} placeholder="tcp://192.168.1.50:9100" />
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPrinterTarget(printer)
+                    setPrinter(getPrinterTarget())
+                    toast.success(t('settings.printerSaved'))
+                  }}
+                >
+                  {t('common.save')}
+                </Button>
+              </div>
+              {isTauri() ? (
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <Button
+                    variant="secondary"
+                    icon={<Printer className="icon" aria-hidden="true" />}
+                    loading={printerBusy}
+                    disabled={!printer.trim()}
+                    onClick={() => void testPrint()}
+                  >
+                    {t('settings.testPrint')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    icon={<Wallet className="icon" aria-hidden="true" />}
+                    loading={printerBusy}
+                    disabled={!printer.trim()}
+                    onClick={() => void testDrawer()}
+                  >
+                    {t('settings.openDrawer')}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </Field>
           <div className="row">

@@ -409,6 +409,7 @@ pub async fn delete_account(
         if owners <= 1 {
             let mut tx = state.db.begin_purge(access.business.id).await?;
             for table in [
+                "business_logos",
                 "sale_payments", "sale_lines", "sales", "document_lines", "documents", "document_counters",
                 "payment_allocations", "payments", "cash_movements", "cash_sessions", "stock_movements",
                 "products", "tax_rates", "customers", "suppliers", "categories", "audit_log", "sync_changes",

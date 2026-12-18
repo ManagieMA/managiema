@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Eye, FilePlus, FileText, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { centimes, computeDocument, type TaxMode } from '@managie/domain'
-import { fetchBlob, unwrap, type Schemas } from '@managie/api-client'
+import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, PageHeader, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
+import { api, fetchApiBlob } from '@/lib/api'
 import { docStatusTone, docTypeLabel, errorMessage, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, todayIsoDate } from '@/lib/format'
+import { downloadBlob, openBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
+import { DraftNumberInput } from '@/components/DraftNumberInput'
 
 type DocumentRow = Schemas['Document']
 type DocumentDetail = Schemas['DocumentDetail']
@@ -149,12 +151,12 @@ export function DocumentsPage() {
   const pickProduct = (key: string, productId: string) => {
     const product = productMap.get(productId)
     if (product) {
+      // Keep the quantity already typed on the line when switching product.
       updateLine(key, {
         productId,
         description: product.name,
         unitPrice: product.sell_price,
         taxRateId: product.tax_rate_id,
-        quantityMilli: 1000,
       })
     } else {
       updateLine(key, { productId: '' })
@@ -274,10 +276,8 @@ export function DocumentsPage() {
 
   const openPdf = async (id: string) => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, `/v1/documents/${id}/pdf`)
-      const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener,noreferrer')
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      const blob = await fetchApiBlob(`/v1/documents/${id}/pdf`)
+      openBlob(blob, `document-${id}.pdf`)
     } catch (err) {
       toast.error(errorMessage(t, err))
     }
@@ -285,13 +285,8 @@ export function DocumentsPage() {
 
   const downloadJson = async (id: string, number: string | null | undefined) => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, `/v1/documents/${id}/export.json`)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${(number ?? 'document').replace(/[^\w.-]/g, '_')}.json`
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      const blob = await fetchApiBlob(`/v1/documents/${id}/export.json`)
+      downloadBlob(blob, `${(number ?? 'document').replace(/[^\w.-]/g, '_')}.json`)
     } catch (err) {
       toast.error(errorMessage(t, err))
     }
@@ -520,25 +515,23 @@ export function DocumentsPage() {
                     </div>
                     <div className="row" style={{ marginTop: 10, alignItems: 'flex-end', gap: 10 }}>
                       <Field label={t('table.qty')} htmlFor={`line-qty-${index}`} className="grow">
-                        <Input
+                        <DraftNumberInput
                           id={`line-qty-${index}`}
-                          inputMode="decimal"
-                          value={qtyToInput(line.quantityMilli)}
-                          onChange={(event) => {
-                            const parsed = parseQtyInput(event.target.value)
-                            updateLine(line.key, { quantityMilli: Number.isNaN(parsed) ? 0 : parsed })
-                          }}
+                          value={line.quantityMilli}
+                          format={qtyToInput}
+                          parse={parseQtyInput}
+                          min={1}
+                          onCommit={(quantityMilli) => updateLine(line.key, { quantityMilli })}
                         />
                       </Field>
                       <Field label={`${t('documents.price')} (DH)`} htmlFor={`line-price-${index}`} className="grow">
-                        <Input
+                        <DraftNumberInput
                           id={`line-price-${index}`}
-                          inputMode="decimal"
-                          value={moneyToInput(line.unitPrice)}
-                          onChange={(event) => {
-                            const parsed = parseMoneyInput(event.target.value)
-                            updateLine(line.key, { unitPrice: Number.isNaN(parsed) ? 0 : parsed })
-                          }}
+                          value={line.unitPrice}
+                          format={moneyToInput}
+                          parse={parseMoneyInput}
+                          min={0}
+                          onCommit={(unitPrice) => updateLine(line.key, { unitPrice })}
                         />
                       </Field>
                       <div className="row" style={{ gap: 6, paddingBottom: 4 }}>

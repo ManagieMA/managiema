@@ -140,10 +140,11 @@ export function roleLabel(t: I18n['t'], role: string): string {
   }
 }
 
-/** Convert a major-unit text input ("12,50" or "12.50") to integer centimes. */
+/** Convert a major-unit text input ("12,50", "12.50" or ".5") to integer centimes. */
 export function parseMoneyInput(raw: string): number {
-  const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?\d+(\.\d{0,3})?$/.test(clean)) return Number.NaN
+  const clean = raw.trim().replace(/\s/g, '').replace(',', '.')
+  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
+  if (clean === '.' || clean === '-' || clean === '-.') return Number.NaN
   return Math.round(Number(clean) * 100)
 }
 
@@ -151,10 +152,11 @@ export function moneyToInput(centimesValue: number): string {
   return (centimesValue / 100).toFixed(2)
 }
 
-/** Convert a quantity text input to thousandths. */
+/** Convert a quantity text input to thousandths ("1", "1.", ".5", "1,25"). */
 export function parseQtyInput(raw: string): number {
-  const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?\d+(\.\d{0,3})?$/.test(clean)) return Number.NaN
+  const clean = raw.trim().replace(/\s/g, '').replace(',', '.')
+  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
+  if (clean === '.' || clean === '-' || clean === '-.') return Number.NaN
   return Math.round(Number(clean) * 1000)
 }
 

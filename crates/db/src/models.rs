@@ -64,6 +64,8 @@ pub struct Business {
     pub default_tax_mode: String,
     /// Invoice number prefix.
     pub invoice_prefix: String,
+    /// Credit enforcement policy (`off`, `warn`, `block`).
+    pub credit_policy: String,
     /// Demo tenant flag.
     pub is_demo: bool,
     /// Last demo reset date (Casablanca).
@@ -128,14 +130,34 @@ pub struct Supplier {
     pub id: Uuid,
     /// Name.
     pub name: String,
+    /// Arabic name.
+    pub name_ar: Option<String>,
     /// City.
     pub city: Option<String>,
+    /// Street address.
+    pub address: Option<String>,
     /// Phone.
     pub phone: Option<String>,
     /// Email.
     pub email: Option<String>,
     /// ICE.
     pub ice: Option<String>,
+    /// Identifiant fiscal.
+    pub if_number: Option<String>,
+    /// Registre de commerce.
+    pub rc: Option<String>,
+    /// Patente.
+    pub patente: Option<String>,
+    /// CNSS.
+    pub cnss: Option<String>,
+    /// Bank RIB.
+    pub rib: Option<String>,
+    /// Default payment terms in days.
+    pub payment_terms_days: i32,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Active flag.
+    pub is_active: bool,
     /// Creation time.
     pub created_at: DateTime<Utc>,
 }
@@ -149,6 +171,8 @@ pub struct Customer {
     pub id: Uuid,
     /// Name.
     pub name: String,
+    /// Arabic name.
+    pub name_ar: Option<String>,
     /// ICE (B2B).
     pub ice: Option<String>,
     /// Identifiant fiscal.
@@ -165,6 +189,12 @@ pub struct Customer {
     pub email: Option<String>,
     /// Credit limit in centimes.
     pub credit_limit: i64,
+    /// Default payment terms in days.
+    pub payment_terms_days: i32,
+    /// Notes.
+    pub notes: Option<String>,
+    /// Active flag.
+    pub is_active: bool,
     /// Outstanding balance in centimes (computed).
     #[sqlx(default)]
     pub balance: i64,
@@ -515,6 +545,8 @@ pub struct Payment {
     pub reference: Option<String>,
     /// Note.
     pub note: Option<String>,
+    /// Cash session open when the payment was recorded (if any).
+    pub cash_session_id: Option<Uuid>,
     /// Creator.
     pub created_by: Option<Uuid>,
 }

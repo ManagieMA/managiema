@@ -15,13 +15,14 @@ import {
   Wallet,
 } from 'lucide-react'
 import { centimes, computeDocument, type TaxMode } from '@managie/domain'
-import { fetchBlob, isApiError, unwrap, type Schemas } from '@managie/api-client'
+import { isApiError, unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
-import { isTauri, printEscPos } from '@/lib/desktop'
+import { api, fetchApiBlob } from '@/lib/api'
+import { isTauri, printEscPos, rasterizeLogo } from '@/lib/desktop'
 import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, whatsappLink } from '@/lib/format'
 import { useI18n } from '@/lib/i18n'
 import { queueSale } from '@/lib/offline'
+import { buildPrintHtml, escapeHtml, getBrandLogoDataUrl, getBusinessLogoDataUrl, openBlob, printHtml } from '@/lib/print'
 import { useSession } from '@/lib/session'
 
 type Product = Schemas['Product']
@@ -54,14 +55,19 @@ interface HeldTicket {
 
 interface OfflineReceipt {
   kind: 'offline'
+  at: string
   total: number
+  net: number
+  tax: number
   tendered: number
   change: number
-  lines: { name: string; quantityMilli: number; unitPrice: number }[]
+  payments: { method: string; amount: number }[]
+  lines: { name: string; quantityMilli: number; unitPrice: number; taxBp: number; net: number; tax: number }[]
   customerId: string | null
+  note: string | null
 }
 
-type ReceiptState = { kind: 'sale'; detail: SaleDetail } | OfflineReceipt
+type ReceiptState = { kind: 'sale'; detail: SaleDetail; at: string; note: string | null; customerId: string | null } | OfflineReceipt
 
 const METHODS = [
   { id: 'cash', icon: Banknote },
@@ -73,11 +79,13 @@ const METHODS = [
   { id: 'credit', icon: Receipt },
 ] as const
 
-const HELD_KEY = 'managie.heldTickets'
+function heldKey(businessId: string | null | undefined): string {
+  return `managie.heldTickets.${businessId ?? 'none'}`
+}
 
-function loadHeld(): HeldTicket[] {
+function loadHeld(businessId: string | null | undefined): HeldTicket[] {
   try {
-    const raw = window.localStorage.getItem(HELD_KEY)
+    const raw = window.localStorage.getItem(heldKey(businessId))
     if (!raw) return []
     const parsed = JSON.parse(raw) as HeldTicket[]
     return Array.isArray(parsed) ? parsed : []
@@ -86,26 +94,55 @@ function loadHeld(): HeldTicket[] {
   }
 }
 
-function saveHeld(tickets: HeldTicket[]) {
+function saveHeld(businessId: string | null | undefined, tickets: HeldTicket[]) {
   try {
-    window.localStorage.setItem(HELD_KEY, JSON.stringify(tickets))
+    window.localStorage.setItem(heldKey(businessId), JSON.stringify(tickets))
   } catch {
     // quota or private mode
   }
 }
 
-function printReceipt(title: string, lines: string[]) {
-  const win = window.open('', '_blank', 'noopener,noreferrer,width=380,height=600')
-  if (!win) return
-  const escape = (value: string) => value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch)
-  win.document.write(`<!doctype html><html><head><title>${escape(title)}</title><style>body{font-family:monospace;font-size:12px;padding:12px;white-space:pre-wrap}div{margin:2px 0}</style></head><body>${lines.map((line) => `<div>${escape(line)}</div>`).join('')}</body></html>`)
-  win.document.close()
-  win.focus()
-  win.print()
+/** Quantity field keeping the raw draft while typing; commits on blur/Enter. */
+function QtyInput({ value, label, onCommit }: { value: number; label: string; onCommit: (quantityMilli: number) => void }) {
+  const [draft, setDraft] = useState(() => qtyToInput(value))
+  useEffect(() => {
+    setDraft(qtyToInput(value))
+  }, [value])
+  const commit = () => {
+    const raw = draft.trim()
+    if (raw === '') {
+      setDraft(qtyToInput(value))
+      return
+    }
+    const parsed = parseQtyInput(raw)
+    if (Number.isNaN(parsed) || parsed <= 0) {
+      setDraft(qtyToInput(value))
+      return
+    }
+    if (parsed !== value) onCommit(parsed)
+    setDraft(qtyToInput(parsed))
+  }
+  return (
+    <input
+      className="qty-input"
+      aria-label={label}
+      inputMode="decimal"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          commit()
+          event.currentTarget.blur()
+        }
+      }}
+    />
+  )
 }
 
 export function PosPage() {
-  const { t, money, qty, dateTime } = useI18n()
+  const { t, locale, money, qty, dateTime } = useI18n()
   const { business } = useSession()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -140,18 +177,21 @@ export function PosPage() {
   const [createInvoice, setCreateInvoice] = useState(false)
   const [dueDays, setDueDays] = useState('30')
   const [tenders, setTenders] = useState<Tender[]>([{ method: 'cash', amount: '' }])
-  const [held, setHeld] = useState<HeldTicket[]>(loadHeld)
+  const [held, setHeld] = useState<HeldTicket[]>(() => loadHeld(business?.id))
   const [receipt, setReceipt] = useState<ReceiptState | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Cash register dialogs
   const [openDialog, setOpenDialog] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
   const [openingFloat, setOpeningFloat] = useState('0')
   const [movementDialog, setMovementDialog] = useState<'in' | 'out' | null>(null)
+  const [movementError, setMovementError] = useState<string | null>(null)
   const [movementAmount, setMovementAmount] = useState('')
   const [movementReason, setMovementReason] = useState('')
   const [closeDialog, setCloseDialog] = useState(false)
+  const [closeError, setCloseError] = useState<string | null>(null)
   const [countedCash, setCountedCash] = useState('')
   const [closeNotes, setCloseNotes] = useState('')
   const [zReport, setZReport] = useState<ZReport | null>(null)
@@ -181,21 +221,40 @@ export function PosPage() {
     }
   }, [cart, rateById, taxMode])
 
-  const resolvedTenders = useMemo(() => {
+  // Resolve tenders in one sequential pass: non-credit amounts first, then the credit shortfall.
+  const tenderResolution = useMemo(() => {
     let remaining = totals.total
-    return tenders.map((tender) => {
+    const payments: { method: string; amount: number }[] = []
+    let invalid = false
+    const nonCreditTenders = tenders.filter((tender) => tender.method !== 'credit')
+    for (const tender of nonCreditTenders) {
       const raw = tender.amount.trim()
-      const amount = raw === '' ? Math.max(0, remaining) : Number.isNaN(parseMoneyInput(raw)) ? 0 : parseMoneyInput(raw)
-      if (tender.method !== 'credit') remaining -= amount
-      return { method: tender.method, amount }
-    })
+      let amount: number
+      if (raw === '') {
+        amount = Math.max(0, remaining)
+      } else {
+        const parsed = parseMoneyInput(raw)
+        if (Number.isNaN(parsed) || parsed < 0) {
+          invalid = true
+          amount = 0
+        } else {
+          amount = parsed
+        }
+      }
+      remaining -= amount
+      if (amount > 0) payments.push({ method: tender.method, amount })
+    }
+    const tendered = payments.reduce((sum, payment) => sum + payment.amount, 0)
+    const credit = Math.max(0, totals.total - tendered)
+    if (credit > 0) payments.push({ method: 'credit', amount: credit })
+    const change = Math.max(0, tendered - totals.total)
+    const hasCash = nonCreditTenders.some((tender) => tender.method === 'cash')
+    const overpayWithoutCash = tendered > totals.total && !hasCash
+    return { payments, tendered, credit, change, invalid, overpayWithoutCash }
   }, [tenders, totals.total])
 
-  const tendered = resolvedTenders.filter((tender) => tender.method !== 'credit').reduce((sum, tender) => sum + tender.amount, 0)
-  const change = Math.max(0, tendered - totals.total)
-  const shortfall = Math.max(0, totals.total - tendered)
-  const hasCreditRow = tenders.some((tender) => tender.method === 'credit')
-  const needsCustomer = shortfall > 0 || hasCreditRow
+  const { change } = tenderResolution
+  const needsCustomer = tenderResolution.credit > 0
 
   const filteredProducts = useMemo(() => {
     const needle = search.trim().toLowerCase()
@@ -261,7 +320,7 @@ export function PosPage() {
     const ticket: HeldTicket = { id: crypto.randomUUID(), at: new Date().toISOString(), lines: cart, customerId: customerId || null, note }
     const next = [...held, ticket]
     setHeld(next)
-    saveHeld(next)
+    saveHeld(business?.id, next)
     resetSale()
     toast.info(t('pos.ticketHeld'))
   }
@@ -272,13 +331,13 @@ export function PosPage() {
     setNote(ticket.note)
     const next = held.filter((item) => item.id !== ticket.id)
     setHeld(next)
-    saveHeld(next)
+    saveHeld(business?.id, next)
   }
 
   const removeHeld = (id: string) => {
     const next = held.filter((item) => item.id !== id)
     setHeld(next)
-    saveHeld(next)
+    saveHeld(business?.id, next)
   }
 
   const submitSale = async () => {
@@ -291,39 +350,74 @@ export function PosPage() {
       setError(t('pos.errorPayment'))
       return
     }
-    if (needsCustomer && !customerId) {
+    if (tenderResolution.invalid) {
+      setError(t('common.invalidValue'))
+      return
+    }
+    if (tenderResolution.overpayWithoutCash) {
+      setError(t('pos.errorPayment'))
+      return
+    }
+    if ((needsCustomer || createInvoice) && !customerId) {
       setError(t('pos.creditRequiresCustomer'))
       return
     }
-    const payments = resolvedTenders.filter((tender) => tender.amount > 0).map((tender) => ({ method: tender.method, amount: tender.amount }))
+    const dueParsed = Number.parseInt(dueDays.trim(), 10)
+    const due_days = Number.isFinite(dueParsed) ? Math.min(365, Math.max(0, dueParsed)) : 30
+    const clientId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined
+    const saleAt = new Date().toISOString()
     const payload = {
+      ...(clientId ? { id: clientId } : {}),
       customer_id: customerId || null,
       lines: cart.map((line) => ({ product_id: line.productId, quantity_milli: line.quantityMilli, unit_price: line.unitPrice })),
-      payments,
+      payments: tenderResolution.payments,
       note: note.trim() || null,
-      create_invoice: createInvoice || shortfall > 0 || hasCreditRow,
-      due_days: Math.max(0, Number.parseInt(dueDays, 10) || 30),
+      create_invoice: createInvoice || tenderResolution.credit > 0,
+      due_days,
+      at: saleAt,
     }
     setSubmitting(true)
     try {
       const detail = unwrap(await api.POST('/v1/sales', { body: payload }))
-      setReceipt({ kind: 'sale', detail })
+      setReceipt({ kind: 'sale', detail, at: new Date().toISOString(), note: note.trim() || null, customerId: customerId || null })
       resetSale()
       await queryClient.invalidateQueries()
     } catch (err) {
       if (isApiError(err) && err.status === 0) {
         try {
           await queueSale(payload)
+          const now = new Date().toISOString()
+          // Recompute line tax splits for the offline ticket from the current cart.
+          const offlineLines = cart.map((line) => {
+            const bp = rateById.get(line.taxRateId)?.rate_bp ?? 0
+            const gross = Math.round((line.unitPrice * line.quantityMilli) / 1000)
+            let net = gross
+            let tax = 0
+            if (taxMode !== 'exempt' && bp > 0) {
+              if (taxMode === 'ttc') {
+                net = Math.round((gross * 10_000) / (10_000 + bp))
+                tax = gross - net
+              } else {
+                tax = Math.round((gross * bp) / 10_000)
+              }
+            }
+            return { name: line.name, quantityMilli: line.quantityMilli, unitPrice: line.unitPrice, taxBp: taxMode === 'exempt' ? 0 : bp, net, tax }
+          })
           setReceipt({
             kind: 'offline',
+            at: now,
             total: totals.total,
-            tendered,
-            change,
-            lines: cart.map((line) => ({ name: line.name, quantityMilli: line.quantityMilli, unitPrice: line.unitPrice })),
+            net: totals.net,
+            tax: totals.tax,
+            tendered: tenderResolution.tendered,
+            change: tenderResolution.change,
+            payments: tenderResolution.payments,
+            lines: offlineLines,
             customerId: customerId || null,
+            note: note.trim() || null,
           })
           resetSale()
-          toast.info(t('pos.saleDone'))
+          toast.info(t('pos.saleQueuedOffline'))
         } catch {
           setError(t('common.error'))
         }
@@ -337,15 +431,20 @@ export function PosPage() {
 
   // ---- Cash register actions ----
   const openRegister = async () => {
+    setOpenError(null)
     setCashBusy(true)
     try {
       const value = openingFloat.trim() === '' ? 0 : parseMoneyInput(openingFloat)
-      await api.POST('/v1/cash/sessions', { body: { opening_float: Number.isNaN(value) ? 0 : value } })
+      if (Number.isNaN(value) || value < 0) {
+        setOpenError(t('common.invalidValue'))
+        return
+      }
+      await api.POST('/v1/cash/sessions', { body: { opening_float: value } })
       await queryClient.invalidateQueries({ queryKey: ['cash'] })
       setOpenDialog(false)
       setOpeningFloat('0')
     } catch (err) {
-      setError(errorMessage(t, err))
+      setOpenError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
@@ -353,33 +452,35 @@ export function PosPage() {
 
   const addMovement = async () => {
     if (!movementDialog) return
+    setMovementError(null)
+    const amount = parseMoneyInput(movementAmount)
+    if (Number.isNaN(amount) || amount <= 0) {
+      setMovementError(t('common.invalidValue'))
+      return
+    }
     setCashBusy(true)
     try {
-      const amount = parseMoneyInput(movementAmount)
-      if (Number.isNaN(amount) || amount <= 0) {
-        setError(t('common.invalidValue'))
-        return
-      }
       await api.POST('/v1/cash/movements', { body: { kind: movementDialog, amount, reason: movementReason.trim() || null } })
       await queryClient.invalidateQueries({ queryKey: ['cash'] })
       setMovementDialog(null)
       setMovementAmount('')
       setMovementReason('')
     } catch (err) {
-      setError(errorMessage(t, err))
+      setMovementError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
   }
 
   const closeRegister = async () => {
+    setCloseError(null)
+    const counted = parseMoneyInput(countedCash)
+    if (Number.isNaN(counted) || counted < 0) {
+      setCloseError(t('common.invalidValue'))
+      return
+    }
     setCashBusy(true)
     try {
-      const counted = parseMoneyInput(countedCash)
-      if (Number.isNaN(counted) || counted < 0) {
-        setError(t('common.invalidValue'))
-        return
-      }
       const report = unwrap(await api.POST('/v1/cash/sessions/close', { body: { counted_cash: counted, notes: closeNotes.trim() || null } }))
       setZReport(report)
       setCloseDialog(false)
@@ -387,7 +488,7 @@ export function PosPage() {
       setCloseNotes('')
       await queryClient.invalidateQueries({ queryKey: ['cash'] })
     } catch (err) {
-      setError(errorMessage(t, err))
+      setCloseError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
@@ -395,10 +496,8 @@ export function PosPage() {
 
   const openInvoicePdf = async (invoiceId: string) => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, `/v1/documents/${invoiceId}/pdf`)
-      const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener,noreferrer')
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      const blob = await fetchApiBlob(`/v1/documents/${invoiceId}/pdf`)
+      openBlob(blob, `facture-${invoiceId}.pdf`)
     } catch (err) {
       toast.error(errorMessage(t, err))
     }
@@ -420,23 +519,201 @@ export function PosPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  const receiptCustomer = receipt ? customers.find((c) => c.id === (receipt.kind === 'sale' ? receipt.detail.sale.customer_id : receipt.customerId)) ?? null : null
+  const receiptCustomerId = receipt ? (receipt.kind === 'sale' ? receipt.detail.sale.customer_id ?? null : receipt.customerId) : null
+  const receiptCustomer = receiptCustomerId ? customers.find((c) => c.id === receiptCustomerId) ?? null : null
+
   const receiptText = (() => {
     if (!receipt) return ''
+    const footer = `\n${t('print.poweredBy')}`
     if (receipt.kind === 'offline') {
-      return [business?.name ?? 'managie.ma', t('pos.saleDone'), ...receipt.lines.map((l) => `${l.name} x${qtyToInput(l.quantityMilli)} = ${money(Math.round((l.unitPrice * l.quantityMilli) / 1000))}`), `${t('pos.total')}: ${money(receipt.total)}`].join('\n')
+      return [
+        business?.name ?? 'managie.ma',
+        business?.ice ? `ICE ${business.ice}` : '',
+        `${t('pos.receipt')} — ${dateTime(receipt.at)}`,
+        ...receipt.lines.map((l) => `${l.name} x${qtyToInput(l.quantityMilli)} = ${money(Math.round((l.unitPrice * l.quantityMilli) / 1000))}`),
+        `${t('pos.subtotal')}: ${money(receipt.net)}`,
+        `${t('pos.tva')}: ${money(receipt.tax)}`,
+        `${t('pos.total')}: ${money(receipt.total)}`,
+        ...receipt.payments.map((p) => `${methodLabel(t, p.method)}: ${money(p.amount)}`),
+        receipt.change > 0 ? `${t('pos.changeDue')}: ${money(receipt.change)}` : '',
+        t('print.offlinePending'),
+      ]
+        .filter(Boolean)
+        .join('\n') + footer
     }
     const detail = receipt.detail
     return [
       business?.name ?? 'managie.ma',
-      `${t('sales.ref')}: ${detail.sale.ref_}`,
+      business?.ice ? `ICE ${business.ice}` : '',
+      `${t('sales.ref')}: ${detail.sale.ref_} — ${dateTime(detail.sale.at)}`,
       ...detail.lines.map((l) => `${l.name} x${qtyToInput(l.quantity_milli)} = ${money(l.gross)}`),
+      `${t('pos.subtotal')}: ${money(detail.sale.subtotal)}`,
+      `${t('pos.tva')}: ${money(detail.sale.tax)}`,
       `${t('pos.total')}: ${money(detail.sale.total)}`,
+      `${t('sales.paid')}: ${money(detail.sale.paid)}`,
+      detail.sale.change_due > 0 ? `${t('pos.changeDue')}: ${money(detail.sale.change_due)}` : '',
       detail.invoice_number ? `${t('invoices.number')}: ${detail.invoice_number}` : '',
     ]
       .filter(Boolean)
-      .join('\n')
+      .join('\n') + footer
   })()
+
+  const printTicket = async () => {
+    if (!receipt) return
+    const logoUrl = (await getBusinessLogoDataUrl(business?.id)) ?? (await getBrandLogoDataUrl())
+    let bodyHtml = ''
+    if (receipt.kind === 'sale') {
+      const d = receipt.detail
+      const rows = d.lines
+        .map(
+          (line) =>
+            `<tr><td>${escapeHtml(line.name)}<div class="muted">${escapeHtml(qtyToInput(line.quantity_milli))} × ${escapeHtml(money(line.unit_price))}</div></td><td class="right">${escapeHtml(money(line.gross))}</td></tr>`,
+        )
+        .join('')
+      const groups = new Map<number, { net: number; tax: number }>()
+      for (const line of d.lines) {
+        if (!line.tax_bp) continue
+        const current = groups.get(line.tax_bp) ?? { net: 0, tax: 0 }
+        current.net += line.net
+        current.tax += line.tax
+        groups.set(line.tax_bp, current)
+      }
+      const tvaRows = Array.from(groups.entries())
+        .map(([bp, v]) => `<div class="row-total muted"><span>${escapeHtml(t('pos.tva'))} ${bp / 100}% — ${escapeHtml(t('reports.taxBase'))} ${escapeHtml(money(v.net))}</span><span>${escapeHtml(money(v.tax))}</span></div>`)
+        .join('')
+      const paymentRows = d.payments
+        .map((p) => `<div class="row-total"><span>${escapeHtml(methodLabel(t, p.method))}</span><span class="mono">${escapeHtml(money(p.amount))}</span></div>`)
+        .join('')
+      bodyHtml = `
+        <div class="doc-meta">
+          <span>${escapeHtml(t('sales.ref'))}: <strong>${escapeHtml(d.sale.ref_)}</strong></span>
+          <span>${escapeHtml(dateTime(d.sale.at))}</span>
+        </div>
+        ${d.invoice_number ? `<div class="doc-meta"><span>${escapeHtml(t('invoices.number'))}</span><span><strong>${escapeHtml(d.invoice_number)}</strong></span></div>` : ''}
+        ${receiptCustomer ? `<div class="doc-meta"><span>${escapeHtml(t('table.client'))}</span><span>${escapeHtml(receiptCustomer.name)}</span></div>` : ''}
+        <table><tbody>${rows}</tbody></table>
+        <hr class="doc-sep">
+        <div class="row-total"><span>${escapeHtml(t('pos.subtotal'))}</span><span class="mono">${escapeHtml(money(d.sale.subtotal))}</span></div>
+        ${tvaRows}
+        <div class="row-total"><span>${escapeHtml(t('pos.tva'))}</span><span class="mono">${escapeHtml(money(d.sale.tax))}</span></div>
+        <div class="row-total strong"><span>${escapeHtml(t('pos.total'))}</span><span class="mono">${escapeHtml(money(d.sale.total))}</span></div>
+        <hr class="doc-sep">
+        ${paymentRows}
+        <div class="row-total"><span>${escapeHtml(t('sales.paid'))}</span><span class="mono">${escapeHtml(money(d.sale.paid))}</span></div>
+        ${d.sale.change_due > 0 ? `<div class="row-total strong"><span>${escapeHtml(t('pos.changeDue'))}</span><span class="mono">${escapeHtml(money(d.sale.change_due))}</span></div>` : ''}
+        ${receipt.note ? `<hr class="doc-sep"><div class="muted">${escapeHtml(receipt.note)}</div>` : ''}
+      `
+    } else {
+      const rows = receipt.lines
+        .map(
+          (line) =>
+            `<tr><td>${escapeHtml(line.name)}<div class="muted">${escapeHtml(qtyToInput(line.quantityMilli))} × ${escapeHtml(money(line.unitPrice))}</div></td><td class="right">${escapeHtml(money(Math.round((line.unitPrice * line.quantityMilli) / 1000)))}</td></tr>`,
+        )
+        .join('')
+      const paymentRows = receipt.payments
+        .map((p) => `<div class="row-total"><span>${escapeHtml(methodLabel(t, p.method))}</span><span class="mono">${escapeHtml(money(p.amount))}</span></div>`)
+        .join('')
+      bodyHtml = `
+        <div class="doc-meta"><span>${escapeHtml(t('pos.receipt'))}</span><span>${escapeHtml(dateTime(receipt.at))}</span></div>
+        ${receiptCustomer ? `<div class="doc-meta"><span>${escapeHtml(t('table.client'))}</span><span>${escapeHtml(receiptCustomer.name)}</span></div>` : ''}
+        <table><tbody>${rows}</tbody></table>
+        <hr class="doc-sep">
+        <div class="row-total"><span>${escapeHtml(t('pos.subtotal'))}</span><span class="mono">${escapeHtml(money(receipt.net))}</span></div>
+        <div class="row-total"><span>${escapeHtml(t('pos.tva'))}</span><span class="mono">${escapeHtml(money(receipt.tax))}</span></div>
+        <div class="row-total strong"><span>${escapeHtml(t('pos.total'))}</span><span class="mono">${escapeHtml(money(receipt.total))}</span></div>
+        <hr class="doc-sep">
+        ${paymentRows}
+        <div class="row-total"><span>${escapeHtml(t('sales.paid'))}</span><span class="mono">${escapeHtml(money(receipt.tendered))}</span></div>
+        ${receipt.change > 0 ? `<div class="row-total strong"><span>${escapeHtml(t('pos.changeDue'))}</span><span class="mono">${escapeHtml(money(receipt.change))}</span></div>` : ''}
+        ${receipt.note ? `<hr class="doc-sep"><div class="muted">${escapeHtml(receipt.note)}</div>` : ''}
+      `
+    }
+    try {
+      const html = buildPrintHtml({
+        title: t('pos.receipt'),
+        business,
+        logoUrl,
+        widthMm: 80,
+        bodyHtml,
+        footerLabel: t('print.poweredBy'),
+        legalNote: receipt.kind === 'offline' ? t('print.offlinePending') : null,
+        direction: locale === 'ar' ? 'rtl' : 'ltr',
+      })
+      await printHtml(html)
+    } catch (err) {
+      toast.error(errorMessage(t, err))
+    }
+  }
+
+  const printThermalTicket = async () => {
+    if (!receipt) return
+    try {
+      const logoUrl = (await getBusinessLogoDataUrl(business?.id)) ?? (await getBrandLogoDataUrl())
+      const logo = await rasterizeLogo(logoUrl ?? '')
+      const openDrawer =
+        receipt.kind === 'sale'
+          ? receipt.detail.payments.some((payment) => payment.method === 'cash')
+          : receipt.payments.some((payment) => payment.method === 'cash')
+      await printEscPos(receiptText.split('\n'), {
+        openDrawer,
+        cut: true,
+        codepage: locale === 'ar' ? 'cp864' : 'cp1252',
+        logo,
+      })
+      toast.success(t('pos.saleDone'))
+    } catch (err) {
+      toast.error(errorMessage(t, err))
+    }
+  }
+
+  const printZ = async () => {
+    if (!zReport) return
+    const logoUrl = (await getBusinessLogoDataUrl(business?.id)) ?? (await getBrandLogoDataUrl())
+    const methodRows = zReport.by_method
+      .map(
+        (m) =>
+          `<tr><td>${escapeHtml(methodLabel(t, m.method))}</td><td class="right">${escapeHtml(String(m.count))}</td><td class="right mono">${escapeHtml(money(m.amount))}</td></tr>`,
+      )
+      .join('')
+    const bodyHtml = `
+      <div class="doc-meta">
+        <span>${escapeHtml(t('cash.session'))}</span>
+        <span>${escapeHtml(dateTime(zReport.session.closed_at ?? zReport.session.opened_at))}</span>
+      </div>
+      <div class="doc-meta">
+        <span>${escapeHtml(t('cash.open'))}: ${escapeHtml(dateTime(zReport.session.opened_at))}</span>
+        <span>${zReport.session.closed_at ? `${escapeHtml(t('cash.closed'))}: ${escapeHtml(dateTime(zReport.session.closed_at))}` : ''}</span>
+      </div>
+      <hr class="doc-sep">
+      <div class="row-total"><span>${escapeHtml(t('home.salesCount'))} (${zReport.sales_count})</span><span class="mono">${escapeHtml(money(zReport.sales_total))}</span></div>
+      <div class="row-total"><span>${escapeHtml(t('reports.taxBase'))}</span><span class="mono">${escapeHtml(money(zReport.sales_net))}</span></div>
+      <div class="row-total"><span>${escapeHtml(t('pos.tva'))}</span><span class="mono">${escapeHtml(money(zReport.sales_tax))}</span></div>
+      <div class="row-total strong"><span>${escapeHtml(t('cash.salesTotal'))}</span><span class="mono">${escapeHtml(money(zReport.sales_total))}</span></div>
+      <hr class="doc-sep">
+      <table><thead><tr><th>${escapeHtml(t('table.method'))}</th><th class="right">${escapeHtml(t('table.count'))}</th><th class="right">${escapeHtml(t('table.amount'))}</th></tr></thead><tbody>${methodRows}</tbody></table>
+      <hr class="doc-sep">
+      <div class="row-total"><span>${escapeHtml(t('table.opening'))}</span><span class="mono">${escapeHtml(money(zReport.session.opening_float))}</span></div>
+      <div class="row-total"><span>${escapeHtml(t('pos.cashIn'))}</span><span class="mono">${escapeHtml(money(zReport.cash_in))}</span></div>
+      <div class="row-total"><span>${escapeHtml(t('pos.cashOut'))}</span><span class="mono">${escapeHtml(money(zReport.cash_out))}</span></div>
+      <div class="row-total strong"><span>${escapeHtml(t('cash.expected'))}</span><span class="mono">${escapeHtml(money(zReport.expected_cash))}</span></div>
+      <div class="row-total"><span>${escapeHtml(t('cash.counted'))}</span><span class="mono">${escapeHtml(money(zReport.session.counted_cash ?? 0))}</span></div>
+      <div class="row-total strong"><span>${escapeHtml(t('cash.difference'))}</span><span class="mono">${escapeHtml(money(zReport.difference ?? 0))}</span></div>
+    `
+    try {
+      const html = buildPrintHtml({
+        title: t('cash.zReport'),
+        business,
+        logoUrl,
+        widthMm: 80,
+        bodyHtml,
+        footerLabel: t('print.poweredBy'),
+        direction: locale === 'ar' ? 'rtl' : 'ltr',
+      })
+      await printHtml(html)
+    } catch (err) {
+      toast.error(errorMessage(t, err))
+    }
+  }
 
   const loading = productsQuery.isLoading || customersQuery.isLoading
 
@@ -453,10 +730,10 @@ export function PosPage() {
               <Badge tone="success" icon={<Wallet className="icon" aria-hidden="true" />}>
                 {t('pos.registerOpen')} · {dateTime(openSession.opened_at)}
               </Badge>
-              <Button variant="secondary" size="sm" onClick={() => setMovementDialog('in')}>
+              <Button variant="secondary" size="sm" onClick={() => { setMovementError(null); setMovementAmount(''); setMovementReason(''); setMovementDialog('in') }}>
                 {t('pos.cashIn')}
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => setMovementDialog('out')}>
+              <Button variant="secondary" size="sm" onClick={() => { setMovementError(null); setMovementAmount(''); setMovementReason(''); setMovementDialog('out') }}>
                 {t('pos.cashOut')}
               </Button>
               <Button
@@ -464,6 +741,8 @@ export function PosPage() {
                 size="sm"
                 onClick={() => {
                   setCountedCash('')
+                  setCloseNotes('')
+                  setCloseError(null)
                   setCloseDialog(true)
                 }}
               >
@@ -477,6 +756,7 @@ export function PosPage() {
                 size="sm"
                 onClick={() => {
                   setOpeningFloat('0')
+                  setOpenError(null)
                   setOpenDialog(true)
                 }}
               >
@@ -581,16 +861,7 @@ export function PosPage() {
                     <IconButton label={t('common.remove')} onClick={() => setQty(line.key, line.quantityMilli - (line.unit === 'kg' || line.unit === 'litre' ? 250 : 1000))}>
                       <Minus className="icon" aria-hidden="true" />
                     </IconButton>
-                    <input
-                      className="qty-input"
-                      aria-label={`${t('pos.quantity')} ${line.name}`}
-                      inputMode="decimal"
-                      value={qtyToInput(line.quantityMilli)}
-                      onChange={(event) => {
-                        const parsed = parseQtyInput(event.target.value)
-                        if (!Number.isNaN(parsed)) setQty(line.key, parsed)
-                      }}
-                    />
+                    <QtyInput value={line.quantityMilli} label={`${t('pos.quantity')} ${line.name}`} onCommit={(milli) => setQty(line.key, milli)} />
                     <IconButton label={t('common.add')} onClick={() => setQty(line.key, line.quantityMilli + (line.unit === 'kg' || line.unit === 'litre' ? 250 : 1000))}>
                       <Plus className="icon" aria-hidden="true" />
                     </IconButton>
@@ -665,7 +936,7 @@ export function PosPage() {
                       id={`tender-${index}`}
                       inputMode="decimal"
                       value={tender.amount}
-                      placeholder={moneyToInput(totals.total)}
+                      placeholder={tender.method === 'credit' ? moneyToInput(tenderResolution.credit) : moneyToInput(totals.total)}
                       disabled={tender.method === 'credit'}
                       onChange={(event) => setTenders((current) => current.map((item, i) => (i === index ? { ...item, amount: event.target.value } : item)))}
                     />
@@ -683,18 +954,19 @@ export function PosPage() {
                 + {t('pos.pay')} ({t('common.add')})
               </button>
             </div>
-            {tenders.some((tender) => tender.method === 'cash') && tendered >= totals.total && totals.total > 0 ? (
+            {change > 0 && tenders.some((tender) => tender.method === 'cash') ? (
               <div className="summary-row">
                 <span>{t('pos.changeDue')}</span>
                 <strong className="mono">{money(change)}</strong>
               </div>
             ) : null}
-            {shortfall > 0 && totals.total > 0 ? (
+            {tenderResolution.credit > 0 && totals.total > 0 ? (
               <div className="summary-row" style={{ color: 'var(--m-warning)' }}>
                 <span>{t('pos.credit')}</span>
-                <strong className="mono">{money(shortfall)}</strong>
+                <strong className="mono">{money(tenderResolution.credit)}</strong>
               </div>
             ) : null}
+            {tenderResolution.overpayWithoutCash ? <InlineAlert tone="warning">{t('pos.errorPayment')}</InlineAlert> : null}
           </div>
 
           <Field label={t('documents.notes')} htmlFor="pos-note">
@@ -703,7 +975,7 @@ export function PosPage() {
 
           <div className="form-grid">
             <label className="checkbox-row">
-              <input type="checkbox" checked={createInvoice || shortfall > 0} disabled={shortfall > 0} onChange={(event) => setCreateInvoice(event.target.checked)} />
+              <input type="checkbox" checked={createInvoice || tenderResolution.credit > 0} disabled={tenderResolution.credit > 0} onChange={(event) => setCreateInvoice(event.target.checked)} />
               <span className="small">{t('documents.facture')}</span>
             </label>
             <Field label={t('invoices.dueDate')} htmlFor="pos-due">
@@ -760,13 +1032,17 @@ export function PosPage() {
         <Field label={`${t('pos.openingFloat')} (DH)`} htmlFor="open-float">
           <Input id="open-float" inputMode="decimal" value={openingFloat} onChange={(event) => setOpeningFloat(event.target.value)} />
         </Field>
+        {openError ? <InlineAlert tone="danger">{openError}</InlineAlert> : null}
       </Dialog>
 
       {/* Cash in / out */}
       <Dialog
         open={movementDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setMovementDialog(null)
+          if (!open) {
+            setMovementDialog(null)
+            setMovementError(null)
+          }
         }}
         title={movementDialog === 'in' ? t('pos.cashIn') : t('pos.cashOut')}
         size="sm"
@@ -787,6 +1063,7 @@ export function PosPage() {
         <Field label={t('stock.reason')} htmlFor="mv-reason">
           <Input id="mv-reason" value={movementReason} onChange={(event) => setMovementReason(event.target.value)} />
         </Field>
+        {movementError ? <InlineAlert tone="danger">{movementError}</InlineAlert> : null}
       </Dialog>
 
       {/* Close register */}
@@ -813,6 +1090,7 @@ export function PosPage() {
         <Field label={t('documents.notes')} htmlFor="close-notes">
           <Textarea id="close-notes" value={closeNotes} onChange={(event) => setCloseNotes(event.target.value)} />
         </Field>
+        {closeError ? <InlineAlert tone="danger">{closeError}</InlineAlert> : null}
       </Dialog>
 
       {/* Z report */}
@@ -829,21 +1107,7 @@ export function PosPage() {
               <Button
                 variant="secondary"
                 icon={<Printer className="icon" aria-hidden="true" />}
-                onClick={() =>
-                  printReceipt(t('cash.zReport'), [
-                    business?.name ?? 'managie.ma',
-                    `${t('cash.zReport')} — ${dateTime(zReport.session.closed_at ?? zReport.session.opened_at)}`,
-                    `${zReport.sales_count} ${t('home.salesCount')}`,
-                    `${t('cash.salesTotal')}: ${money(zReport.sales_total)}`,
-                    ...zReport.by_method.map((m) => `${methodLabel(t, m.method)}: ${money(m.amount)} (${m.count})`),
-                    `${t('table.opening')}: ${money(zReport.session.opening_float)}`,
-                    `${t('pos.cashIn')}: ${money(zReport.cash_in)}`,
-                    `${t('pos.cashOut')}: ${money(zReport.cash_out)}`,
-                    `${t('cash.expected')}: ${money(zReport.expected_cash)}`,
-                    `${t('cash.counted')}: ${money(zReport.session.counted_cash ?? 0)}`,
-                    `${t('cash.difference')}: ${money(zReport.difference ?? 0)}`,
-                  ])
-                }
+                onClick={() => void printZ()}
               >
                 {t('common.print')}
               </Button>
@@ -927,18 +1191,14 @@ export function PosPage() {
         size="md"
         footer={
           <>
-            <Button variant="secondary" icon={<Printer className="icon" aria-hidden="true" />} onClick={() => printReceipt(t('pos.receipt'), receiptText.split('\n'))}>
+            <Button variant="secondary" icon={<Printer className="icon" aria-hidden="true" />} onClick={() => void printTicket()}>
               {t('common.print')}
             </Button>
             {isTauri() ? (
               <Button
                 variant="secondary"
                 icon={<Printer className="icon" aria-hidden="true" />}
-                onClick={() => {
-                  void printEscPos(receiptText.split('\n'), { openDrawer: receipt !== null && receipt.kind === 'sale' && receipt.detail.payments.length > 0, target: undefined })
-                    .then(() => toast.success(t('pos.saleDone')))
-                    .catch((err) => toast.error(errorMessage(t, err)))
-                }}
+                onClick={() => void printThermalTicket()}
               >
                 {t('pos.printEscPos')}
               </Button>

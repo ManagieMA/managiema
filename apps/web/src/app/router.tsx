@@ -37,7 +37,7 @@ function AuthLayout() {
   const { status, business } = useSession()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   if (status === 'loading') return <Splash />
-  if (status === 'signedIn' && business && (pathname === '/login' || pathname === '/register')) return <Navigate to="/home" replace />
+  if (status === 'signedIn' && (pathname === '/login' || pathname === '/register')) return <Navigate to={business ? '/home' : '/onboarding'} replace />
   return <Outlet />
 }
 
@@ -46,10 +46,11 @@ function AppLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   if (status === 'loading') return <Splash />
   if (status === 'signedOut') return <Navigate to="/login" replace />
-  if (!business) return <Navigate to="/onboarding" replace />
   if (pathname === '/onboarding') return <Outlet />
+  if (!business) return <Navigate to="/onboarding" replace />
+  // Remount the shell (and every page) on business switch so no local state leaks across tenants.
   return (
-    <Shell>
+    <Shell key={business.id}>
       <Outlet />
     </Shell>
   )

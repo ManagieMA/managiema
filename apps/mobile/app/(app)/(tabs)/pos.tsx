@@ -23,8 +23,9 @@ import {
 } from '@/components/ui'
 import { api } from '@/lib/api'
 import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput } from '@/lib/format'
-import { queueSale } from '@/lib/offline'
+import { heldTicketsKey, queueSale } from '@/lib/offline'
 import { useI18n } from '@/state/i18n'
+import { useOutbox } from '@/state/outbox'
 import { useSession } from '@/state/session'
 import { useAppTheme } from '@/state/theme'
 
@@ -62,11 +63,63 @@ type ReceiptState =
   | { kind: 'offline'; total: number; lines: CartLine[]; customerId: string | null }
 
 const METHODS = ['cash', 'card', 'cheque', 'transfer', 'mobile_wallet', 'bill_of_exchange', 'credit'] as const
-const HELD_KEY = 'managie.mobile.heldTickets'
+
+interface ResolvedTender {
+  method: string
+  amount: number
+}
+
+interface TenderResolution {
+  payments: ResolvedTender[]
+  tendered: number
+  credit: number
+  change: number
+  invalid: boolean
+  nonCashTendered: number
+}
+
+/** Resolve non-credit tenders first, then compute the credit shortfall exactly once. */
+function resolveTenders(tenders: Tender[], total: number): TenderResolution {
+  let remaining = total
+  const payments: ResolvedTender[] = []
+  let invalid = false
+  let nonCashTendered = 0
+  for (const tender of tenders) {
+    if (tender.method === 'credit') continue
+    const raw = tender.amount.trim()
+    let amount = 0
+    if (raw === '') {
+      amount = Math.max(0, remaining)
+    } else {
+      const parsed = parseMoneyInput(raw)
+      if (Number.isNaN(parsed) || parsed < 0) {
+        invalid = true
+        amount = 0
+      } else {
+        amount = parsed
+      }
+    }
+    remaining -= amount
+    if (tender.method !== 'cash') nonCashTendered += amount
+    if (amount > 0) payments.push({ method: tender.method, amount })
+  }
+  const tendered = payments.reduce((sum, payment) => sum + payment.amount, 0)
+  const credit = Math.max(0, total - tendered)
+  if (credit > 0) payments.push({ method: 'credit', amount: credit })
+  return {
+    payments,
+    tendered,
+    credit,
+    change: Math.max(0, tendered - total),
+    invalid,
+    nonCashTendered,
+  }
+}
 
 export default function PosScreen() {
   const { t, money, qty, dateTime } = useI18n()
-  const { business } = useSession()
+  const { business, businessId } = useSession()
+  const { pending: pendingCommands, rejected: rejectedCommands, flush: flushOutboxNow, retry: retryRejectedNow } = useOutbox()
   const { colors, spacing } = useAppTheme()
   const queryClient = useQueryClient()
 
@@ -99,77 +152,100 @@ export default function PosScreen() {
   const [createInvoice, setCreateInvoice] = useState(false)
   const [dueDays, setDueDays] = useState('30')
   const [tenders, setTenders] = useState<Tender[]>([{ method: 'cash', amount: '' }])
+  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({})
   const [held, setHeld] = useState<HeldTicket[]>([])
   const [receipt, setReceipt] = useState<ReceiptState | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [openDialog, setOpenDialog] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
   const [openingFloat, setOpeningFloat] = useState('0')
   const [movementDialog, setMovementDialog] = useState<'in' | 'out' | null>(null)
+  const [movementError, setMovementError] = useState<string | null>(null)
   const [movementAmount, setMovementAmount] = useState('')
   const [movementReason, setMovementReason] = useState('')
   const [closeDialog, setCloseDialog] = useState(false)
+  const [closeError, setCloseError] = useState<string | null>(null)
   const [countedCash, setCountedCash] = useState('')
   const [closeNotes, setCloseNotes] = useState('')
   const [zReport, setZReport] = useState<ZReport | null>(null)
   const [cashBusy, setCashBusy] = useState(false)
 
   useEffect(() => {
-    void AsyncStorage.getItem(HELD_KEY)
+    let active = true
+    if (!businessId) {
+      setHeld([])
+      return () => {
+        active = false
+      }
+    }
+    void AsyncStorage.getItem(heldTicketsKey(businessId))
       .then((raw) => {
-        if (raw) {
+        if (!active) return
+        if (!raw) {
+          setHeld([])
+          return
+        }
+        try {
           const parsed: unknown = JSON.parse(raw)
-          if (Array.isArray(parsed)) setHeld(parsed as HeldTicket[])
+          setHeld(Array.isArray(parsed) ? (parsed as HeldTicket[]) : [])
+        } catch {
+          setHeld([])
         }
       })
-      .catch(() => undefined)
-  }, [])
+      .catch(() => {
+        if (active) setHeld([])
+      })
+    return () => {
+      active = false
+    }
+  }, [businessId])
 
-  const persistHeld = useCallback((tickets: HeldTicket[]) => {
-    setHeld(tickets)
-    void AsyncStorage.setItem(HELD_KEY, JSON.stringify(tickets)).catch(() => undefined)
-  }, [])
+  const persistHeld = useCallback(
+    (tickets: HeldTicket[]) => {
+      setHeld(tickets)
+      if (!businessId) return
+      void AsyncStorage.setItem(heldTicketsKey(businessId), JSON.stringify(tickets)).catch(() => undefined)
+    },
+    [businessId],
+  )
 
   const taxMode: TaxMode = business && !business.subject_to_tva ? 'exempt' : business?.default_tax_mode === 'ht' ? 'ht' : 'ttc'
   const rateById = useMemo(() => new Map(rates.map((rate) => [rate.id, rate])), [rates])
 
-  const totals = useMemo(() => {
-    if (cart.length === 0) return { net: 0, tax: 0, total: 0 }
-    try {
-      const result = computeDocument(
-        cart.map((line, index) => ({
-          id: String(index),
-          unitPrice: centimes(Math.round(line.unitPrice)),
-          quantityMilli: line.quantityMilli,
-          taxRateBasisPoints: rateById.get(line.taxRateId)?.rate_bp ?? 0,
-          taxMode,
-        })),
-      )
-      return { net: Number(result.totalNet), tax: Number(result.totalTax), total: Number(result.totalGross) }
-    } catch {
-      const total = cart.reduce((sum, line) => sum + Math.round((line.unitPrice * line.quantityMilli) / 1000), 0)
-      return { net: total, tax: 0, total }
-    }
-  }, [cart, rateById, taxMode])
+  const computeTotals = useCallback(
+    (lines: CartLine[]) => {
+      if (lines.length === 0) return { net: 0, tax: 0, total: 0 }
+      try {
+        const result = computeDocument(
+          lines.map((line, index) => ({
+            id: String(index),
+            unitPrice: centimes(Math.round(line.unitPrice)),
+            quantityMilli: line.quantityMilli,
+            taxRateBasisPoints: rateById.get(line.taxRateId)?.rate_bp ?? 0,
+            taxMode,
+          })),
+        )
+        return { net: Number(result.totalNet), tax: Number(result.totalTax), total: Number(result.totalGross) }
+      } catch {
+        const total = lines.reduce((sum, line) => sum + Math.round((line.unitPrice * line.quantityMilli) / 1000), 0)
+        return { net: total, tax: 0, total }
+      }
+    },
+    [rateById, taxMode],
+  )
 
-  const resolvedTenders = useMemo(() => {
-    let remaining = totals.total
-    return tenders.map((tender) => {
-      const raw = tender.amount.trim()
-      const parsed = parseMoneyInput(raw)
-      const amount = raw === '' ? Math.max(0, remaining) : Number.isNaN(parsed) ? 0 : parsed
-      if (tender.method !== 'credit') remaining -= amount
-      return { method: tender.method, amount }
-    })
-  }, [tenders, totals.total])
+  const totals = useMemo(() => computeTotals(cart), [cart, computeTotals])
 
-  const tendered = resolvedTenders.filter((tender) => tender.method !== 'credit').reduce((sum, tender) => sum + tender.amount, 0)
-  const change = Math.max(0, tendered - totals.total)
-  const shortfall = Math.max(0, totals.total - tendered)
-  const hasCreditRow = tenders.some((tender) => tender.method === 'credit')
-  const needsCustomer = shortfall > 0 || hasCreditRow
-  const needsInvoice = createInvoice || shortfall > 0 || hasCreditRow
+  const tenderResolution = useMemo(() => resolveTenders(tenders, totals.total), [tenders, totals.total])
+  const tendered = tenderResolution.tendered
+  const change = tenderResolution.change
+  const shortfall = tenderResolution.credit
+  const needsCustomer = shortfall > 0
+  const needsInvoice = createInvoice || shortfall > 0
+  const creditRequiresCustomer = (needsCustomer || createInvoice) && !customerId
+  const overpayWithoutCash = totals.total > 0 && tendered > totals.total && tenderResolution.nonCashTendered > totals.total
 
   const filteredProducts = useMemo(() => {
     const needle = search.trim().toLowerCase()
@@ -184,14 +260,26 @@ export default function PosScreen() {
       )
   }, [products, search])
 
-  const addProduct = useCallback((product: Product, quantityMilli = 1000) => {
-    if (!product.active) return
-    setCart((current) => {
-      const existing = current.find((line) => line.productId === product.id)
+  const addProduct = useCallback(
+    (product: Product, quantityMilli = 1000) => {
+      if (!product.active) return
+      const existing = cart.find((line) => line.productId === product.id)
       if (existing) {
-        return current.map((line) => (line.productId === product.id ? { ...line, quantityMilli: line.quantityMilli + quantityMilli } : line))
+        const draft = qtyDrafts[existing.key]
+        const parsedDraft = draft === undefined ? Number.NaN : parseQtyInput(draft)
+        const baseQty = Number.isNaN(parsedDraft) ? existing.quantityMilli : parsedDraft
+        setCart((current) =>
+          current.map((line) => (line.key === existing.key ? { ...line, quantityMilli: baseQty + quantityMilli } : line)),
+        )
+        setQtyDrafts((current) => {
+          if (!(existing.key in current)) return current
+          const next = { ...current }
+          delete next[existing.key]
+          return next
+        })
+        return
       }
-      return [
+      setCart((current) => [
         ...current,
         {
           key: `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -202,18 +290,65 @@ export default function PosScreen() {
           taxRateId: product.tax_rate_id,
           unit: product.unit,
         },
-      ]
+      ])
+    },
+    [cart, qtyDrafts],
+  )
+
+  const clearQtyDraft = (key: string) => {
+    setQtyDrafts((current) => {
+      if (!(key in current)) return current
+      const next = { ...current }
+      delete next[key]
+      return next
     })
-  }, [])
+  }
 
   const setQty = (key: string, quantityMilli: number) => {
     setCart((current) => current.map((line) => (line.key === key ? { ...line, quantityMilli: Math.max(0, quantityMilli) } : line)))
+    clearQtyDraft(key)
   }
 
-  const removeLine = (key: string) => setCart((current) => current.filter((line) => line.key !== key))
+  const commitQtyDraft = (line: CartLine) => {
+    const draft = qtyDrafts[line.key]
+    if (draft === undefined) return
+    if (draft.trim() === '') {
+      clearQtyDraft(line.key)
+      return
+    }
+    const parsed = parseQtyInput(draft)
+    if (Number.isNaN(parsed) || parsed <= 0) {
+      setError(t('common.invalidValue'))
+      return
+    }
+    setCart((current) => current.map((item) => (item.key === line.key ? { ...item, quantityMilli: parsed } : item)))
+    clearQtyDraft(line.key)
+  }
+
+  const removeLine = (key: string) => {
+    setCart((current) => current.filter((line) => line.key !== key))
+    clearQtyDraft(key)
+  }
+
+  const resolveDraftCart = (): CartLine[] | null => {
+    if (Object.keys(qtyDrafts).length === 0) return cart
+    const next: CartLine[] = []
+    for (const line of cart) {
+      const draft = qtyDrafts[line.key]
+      if (draft === undefined) {
+        next.push(line)
+        continue
+      }
+      const parsed = parseQtyInput(draft)
+      if (Number.isNaN(parsed) || parsed <= 0) return null
+      next.push({ ...line, quantityMilli: parsed })
+    }
+    return next
+  }
 
   const resetSale = () => {
     setCart([])
+    setQtyDrafts({})
     setCustomerId('')
     setNote('')
     setCreateInvoice(false)
@@ -224,10 +359,15 @@ export default function PosScreen() {
 
   const holdTicket = () => {
     if (cart.length === 0) return
+    const lines = resolveDraftCart()
+    if (!lines) {
+      setError(t('common.invalidValue'))
+      return
+    }
     const ticket: HeldTicket = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       at: new Date().toISOString(),
-      lines: cart,
+      lines,
       customerId: customerId || null,
       note,
     }
@@ -237,6 +377,7 @@ export default function PosScreen() {
 
   const resumeTicket = (ticket: HeldTicket) => {
     setCart(ticket.lines)
+    setQtyDrafts({})
     setCustomerId(ticket.customerId ?? '')
     setNote(ticket.note)
     persistHeld(held.filter((item) => item.id !== ticket.id))
@@ -248,23 +389,41 @@ export default function PosScreen() {
       setError(t('pos.errorEmpty'))
       return
     }
-    if (cart.some((line) => line.quantityMilli <= 0)) {
+    const lines = resolveDraftCart()
+    if (!lines) {
+      setError(t('common.invalidValue'))
+      return
+    }
+    if (lines.some((line) => line.quantityMilli <= 0)) {
       setError(t('pos.errorPayment'))
       return
     }
-    if (needsCustomer && !customerId) {
+    const submitTotals = computeTotals(lines)
+    const resolution = resolveTenders(tenders, submitTotals.total)
+    if (resolution.invalid) {
+      setError(t('common.invalidValue'))
+      return
+    }
+    if (submitTotals.total > 0 && resolution.tendered > submitTotals.total && resolution.nonCashTendered > submitTotals.total) {
+      setError(t('common.invalidValue'))
+      return
+    }
+    if ((resolution.credit > 0 || createInvoice) && !customerId) {
       setError(t('pos.creditRequiresCustomer'))
       return
     }
-    const payments = resolvedTenders.filter((tender) => tender.amount > 0).map((tender) => ({ method: tender.method, amount: tender.amount }))
+    const dueParsed = Number.parseInt(dueDays.trim(), 10)
+    const due_days = Number.isFinite(dueParsed) ? Math.min(365, Math.max(0, dueParsed)) : 30
     const payload = {
       customer_id: customerId || null,
-      lines: cart.map((line) => ({ product_id: line.productId, quantity_milli: line.quantityMilli, unit_price: line.unitPrice })),
-      payments,
+      lines: lines.map((line) => ({ product_id: line.productId, quantity_milli: line.quantityMilli, unit_price: line.unitPrice })),
+      payments: resolution.payments.filter((payment) => payment.amount > 0),
       note: note.trim() || null,
-      create_invoice: needsInvoice,
-      due_days: Math.max(0, Number.parseInt(dueDays, 10) || 30),
+      create_invoice: createInvoice || resolution.credit > 0,
+      due_days,
     }
+    setCart(lines)
+    setQtyDrafts({})
     setSubmitting(true)
     try {
       const detail = unwrap(await api.POST('/v1/sales', { body: payload }))
@@ -272,11 +431,12 @@ export default function PosScreen() {
       resetSale()
       await queryClient.invalidateQueries()
     } catch (err) {
-      if (isApiError(err) && err.status === 0) {
+      if (!isApiError(err) || err.status === 0) {
         try {
-          await queueSale(payload)
-          setReceipt({ kind: 'offline', total: totals.total, lines: cart, customerId: customerId || null })
+          await queueSale(payload, businessId)
+          setReceipt({ kind: 'offline', total: submitTotals.total, lines, customerId: customerId || null })
           resetSale()
+          void flushOutboxNow()
         } catch {
           setError(t('common.error'))
         }
@@ -290,7 +450,7 @@ export default function PosScreen() {
 
   const openRegister = async () => {
     setCashBusy(true)
-    setError(null)
+    setOpenError(null)
     try {
       const value = openingFloat.trim() === '' ? 0 : parseMoneyInput(openingFloat)
       unwrap(await api.POST('/v1/cash/sessions', { body: { opening_float: Number.isNaN(value) ? 0 : value } }))
@@ -298,7 +458,7 @@ export default function PosScreen() {
       setOpenDialog(false)
       setOpeningFloat('0')
     } catch (err) {
-      setError(errorMessage(t, err))
+      setOpenError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
@@ -307,11 +467,11 @@ export default function PosScreen() {
   const addMovement = async () => {
     if (!movementDialog) return
     setCashBusy(true)
-    setError(null)
+    setMovementError(null)
     try {
       const amount = parseMoneyInput(movementAmount)
       if (Number.isNaN(amount) || amount <= 0) {
-        setError(t('common.invalidValue'))
+        setMovementError(t('common.invalidValue'))
         return
       }
       unwrap(await api.POST('/v1/cash/movements', { body: { kind: movementDialog, amount, reason: movementReason.trim() || null } }))
@@ -320,7 +480,7 @@ export default function PosScreen() {
       setMovementAmount('')
       setMovementReason('')
     } catch (err) {
-      setError(errorMessage(t, err))
+      setMovementError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
@@ -328,11 +488,11 @@ export default function PosScreen() {
 
   const closeRegister = async () => {
     setCashBusy(true)
-    setError(null)
+    setCloseError(null)
     try {
       const counted = parseMoneyInput(countedCash)
       if (Number.isNaN(counted) || counted < 0) {
-        setError(t('common.invalidValue'))
+        setCloseError(t('common.invalidValue'))
         return
       }
       const report = unwrap(await api.POST('/v1/cash/sessions/close', { body: { counted_cash: counted, notes: closeNotes.trim() || null } }))
@@ -342,7 +502,7 @@ export default function PosScreen() {
       setCloseNotes('')
       await queryClient.invalidateQueries({ queryKey: ['cash'] })
     } catch (err) {
-      setError(errorMessage(t, err))
+      setCloseError(errorMessage(t, err))
     } finally {
       setCashBusy(false)
     }
@@ -385,6 +545,17 @@ export default function PosScreen() {
       overline={t('pos.overline')}
     >
       {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+      {pendingCommands > 0 ? <InlineAlert tone="info">{t('shell.pendingCommands', { count: pendingCommands })}</InlineAlert> : null}
+      {rejectedCommands.length > 0 ? (
+        <InlineAlert
+          tone="danger"
+          action={<Button label={t('common.retry')} variant="secondary" size="sm" onPress={() => void retryRejectedNow()} />}
+        >
+          {rejectedCommands[0]?.message
+            ? `${t('shell.rejectedCount', { count: rejectedCommands.length })} — ${rejectedCommands[0].message}`
+            : t('shell.rejectedCount', { count: rejectedCommands.length })}
+        </InlineAlert>
+      ) : null}
 
       <Card>
         <SectionTitle
@@ -393,21 +564,45 @@ export default function PosScreen() {
         />
         {openSession ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button label={t('pos.cashIn')} variant="secondary" size="sm" onPress={() => setMovementDialog('in')} />
-            <Button label={t('pos.cashOut')} variant="secondary" size="sm" onPress={() => setMovementDialog('out')} />
+            <Button
+              label={t('pos.cashIn')}
+              variant="secondary"
+              size="sm"
+              onPress={() => {
+                setMovementError(null)
+                setMovementDialog('in')
+              }}
+            />
+            <Button
+              label={t('pos.cashOut')}
+              variant="secondary"
+              size="sm"
+              onPress={() => {
+                setMovementError(null)
+                setMovementDialog('out')
+              }}
+            />
             <Button
               label={t('pos.closeRegister')}
               variant="secondary"
               size="sm"
               onPress={() => {
                 setCountedCash('')
+                setCloseError(null)
                 setCloseDialog(true)
               }}
             />
             <Badge label={`${t('table.opening')} ${money(openSession.opening_float)}`} tone="neutral" />
           </View>
         ) : (
-          <Button label={t('pos.openRegister')} onPress={() => setOpenDialog(true)} fullWidth />
+          <Button
+            label={t('pos.openRegister')}
+            onPress={() => {
+              setOpenError(null)
+              setOpenDialog(true)
+            }}
+            fullWidth
+          />
         )}
       </Card>
 
@@ -511,11 +706,9 @@ export default function PosScreen() {
                     onPress={() => setQty(line.key, line.quantityMilli - (line.unit === 'kg' || line.unit === 'litre' ? 250 : 1000))}
                   />
                   <TextField
-                    value={qtyToInput(line.quantityMilli)}
-                    onChangeText={(value) => {
-                      const parsed = parseQtyInput(value)
-                      if (!Number.isNaN(parsed)) setQty(line.key, parsed)
-                    }}
+                    value={qtyDrafts[line.key] ?? qtyToInput(line.quantityMilli)}
+                    onChangeText={(value) => setQtyDrafts((current) => ({ ...current, [line.key]: value }))}
+                    onBlur={() => commitQtyDraft(line)}
                     keyboardType="decimal-pad"
                     style={{ width: 82, textAlign: 'center', minHeight: 42, paddingVertical: 8 }}
                   />
@@ -568,7 +761,7 @@ export default function PosScreen() {
                         current.map((item, i) => (i === index ? { ...item, method: value, amount: value === 'credit' ? '' : item.amount } : item)),
                       )
                     }
-                    disabled={tenders.length === 1}
+                    disabled={submitting}
                   />
                 </View>
                 {tenders.length > 1 ? (
@@ -587,7 +780,11 @@ export default function PosScreen() {
                   keyboardType="decimal-pad"
                   label={`${methodLabel(t, tender.method)} — ${t('customers.amount')} (DH)`}
                 />
-              ) : null}
+              ) : (
+                <Txt variant="tiny">
+                  {t('pos.credit')}: {money(shortfall)}
+                </Txt>
+              )}
             </View>
           ))}
           <Button
@@ -598,6 +795,7 @@ export default function PosScreen() {
           />
           {tendered >= totals.total && totals.total > 0 ? <KeyValueRow label={t('pos.changeDue')} value={money(change)} strong /> : null}
           {shortfall > 0 && totals.total > 0 ? <KeyValueRow label={t('pos.credit')} value={money(shortfall)} strong /> : null}
+          {overpayWithoutCash ? <InlineAlert tone="danger">{t('common.invalidValue')}</InlineAlert> : null}
         </View>
 
         <TextField label={t('documents.notes')} value={note} onChangeText={setNote} maxLength={200} />
@@ -609,7 +807,7 @@ export default function PosScreen() {
           </View>
           <Switch
             value={needsInvoice}
-            disabled={shortfall > 0 || hasCreditRow}
+            disabled={shortfall > 0 || submitting}
             onValueChange={setCreateInvoice}
             trackColor={{ false: colors.border, true: colors.primary }}
             thumbColor={colors.surface}
@@ -617,7 +815,7 @@ export default function PosScreen() {
         </View>
         {needsInvoice ? (
           <TextField
-            label={t('invoices.dueDate')}
+            label={t('pos.dueDays')}
             value={dueDays}
             onChangeText={setDueDays}
             keyboardType="number-pad"
@@ -625,11 +823,17 @@ export default function PosScreen() {
           />
         ) : null}
 
+        {creditRequiresCustomer ? (
+          <Txt variant="tiny" color={colors.danger}>
+            {t('pos.creditRequiresCustomer')}
+          </Txt>
+        ) : null}
+
         <Button
           label={`${t('pos.completeSale')} · ${money(totals.total)}`}
           onPress={() => void submitSale()}
           loading={submitting}
-          disabled={cart.length === 0}
+          disabled={cart.length === 0 || creditRequiresCustomer}
           size="lg"
           icon={<Receipt size={18} color={colors.onPrimary} />}
           fullWidth
@@ -669,6 +873,7 @@ export default function PosScreen() {
           </>
         }
       >
+        {openError ? <InlineAlert tone="danger">{openError}</InlineAlert> : null}
         <TextField
           label={`${t('pos.openingFloat')} (DH)`}
           value={openingFloat}
@@ -689,6 +894,7 @@ export default function PosScreen() {
           </>
         }
       >
+        {movementError ? <InlineAlert tone="danger">{movementError}</InlineAlert> : null}
         <TextField
           label={`${t('customers.amount')} (DH)`}
           value={movementAmount}
@@ -711,6 +917,7 @@ export default function PosScreen() {
           </>
         }
       >
+        {closeError ? <InlineAlert tone="danger">{closeError}</InlineAlert> : null}
         <TextField
           label={`${t('pos.countedCash')} (DH)`}
           value={countedCash}

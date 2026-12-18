@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download, FileJson } from 'lucide-react'
-import { fetchBlob, unwrap } from '@managie/api-client'
+import { unwrap } from '@managie/api-client'
 import { Badge, Button, Card, EmptyState, InlineAlert, PageHeader, SectionHeader, Skeleton, useToast } from '@managie/ui-web'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
+import { api, fetchApiBlob } from '@/lib/api'
 import { errorMessage, methodLabel, startOfDayIso } from '@/lib/format'
+import { downloadBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 
 type Period = 1 | 7 | 30
@@ -29,13 +30,8 @@ export function ReportsPage() {
 
   const download = async (path: string, filename: string) => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, path)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = filename
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      const blob = await fetchApiBlob(path)
+      downloadBlob(blob, filename)
     } catch (err) {
       toast.error(errorMessage(t, err))
     }

@@ -7,12 +7,6 @@
     "core:default",
     "core:window:allow-start-dragging",
     "core:window:allow-set-title",
-    "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister",
-    "global-shortcut:allow-is-registered",
-    "deep-link:default",
-    "updater:default",
-    "process:allow-restart",
     "window-state:default"
   ]
 }

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Package, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
-import { fetchBlob, unwrap, type Schemas } from '@managie/api-client'
+import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, PageHeader, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
-import { API_URL, api, apiBridge, tokens } from '@/lib/api'
+import { api, fetchApiBlob } from '@/lib/api'
 import { errorMessage, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput } from '@/lib/format'
+import { downloadBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 
 type Product = Schemas['Product']
@@ -186,13 +187,8 @@ export function ProductsPage() {
 
   const exportCsv = async () => {
     try {
-      const blob = await fetchBlob(API_URL, tokens, apiBridge.businessId, '/v1/products/export.csv')
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'produits.csv'
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      const blob = await fetchApiBlob('/v1/products/export.csv')
+      downloadBlob(blob, 'produits.csv')
     } catch (err) {
       toast.error(errorMessage(t, err))
     }
