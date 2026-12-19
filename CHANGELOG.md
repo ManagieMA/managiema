@@ -4,6 +4,11 @@ Generated from git history by `bun run changelog`. One line per commit, newest f
 
 ## 2026-12-19
 
+- docs: document verified security scans and desktop/mobile runtime status
+- test(mobile): add Maestro Android flows and emulator CI job
+- feat(ci): add security workflow with gitleaks, audit gate, Trivy and ZAP
+- fix(api): enforce credit policy, atomic PIN lockout and year-based sale refs
+- docs: add exact GitHub secret-scanning and branch-protection commands
 - docs: add GitHub protection commands and refresh changelog
 - chore: regenerate CHANGELOG.md from git history
 - docs: cut documentation to the five-file budget and rewrite ship guide
