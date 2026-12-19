@@ -101,6 +101,20 @@ Host installers/APK on a public **binaries-only** GitHub releases repo or R2 buc
 3. Update `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `PUBLIC_MARKETING_URL`, `CORS_ORIGINS` in GitHub Variables and `config/site.json`, rebuild web/marketing, redeploy.
 4. Rebuild desktop/mobile with the new API URL (desktop CSP already allows `*.managie.ma`).
 
+### 3.8 GitHub protections (run once where `gh` is installed; not run here — `gh` is not installed)
+
+```sh
+gh auth login
+gh api -X PATCH repos/ManagieMA/managiema --input - <<'EOF'
+{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
+EOF
+gh api -X PUT repos/ManagieMA/managiema/branches/main/protection --input - <<'EOF'
+{"required_status_checks":null,"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null,"allow_force_pushes":false,"allow_deletions":false}
+EOF
+```
+
+Release tag on green `main`: `v1.0.0-rc2` (tag `v1.0.0-rc1` already existed remotely at an older commit and was not rewritten).
+
 ## 4. Smoke tests, rollback, restore
 
 **Smoke (staging, tested locally):**
