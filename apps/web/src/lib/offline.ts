@@ -54,7 +54,7 @@ export async function flushOutbox(): Promise<PushResult> {
       return { id: item.id, status: 'rejected', code: item.code, message: item.message }
     })
     return { results }
-  })
+  }, 50, { retainRejected: true })
 }
 
 /** Pull changes after the stored cursor (used to refresh data when back online). */

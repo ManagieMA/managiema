@@ -151,11 +151,17 @@ export interface PushResult {
   retry: string[]
 }
 
-/** Push all queued commands in batches. Rejected commands are dropped and reported. */
+export interface PushOptions {
+  /** Keep rejected commands in the outbox so no sale is ever silently lost. */
+  retainRejected?: boolean
+}
+
+/** Push all queued commands in batches. Rejected commands are reported; by default they are dropped. */
 export async function pushOutbox(
   outbox: OutboxStorage,
   push: (commands: OutboxCommand[]) => Promise<{ results: SyncOutcome[] }>,
   batchSize = 50,
+  options: PushOptions = {},
 ): Promise<PushResult> {
   const result: PushResult = { applied: 0, duplicates: 0, rejected: [], retry: [] }
   const pending = await outbox.list()
@@ -173,7 +179,7 @@ export async function pushOutbox(
           done.push(item.id)
         } else {
           result.rejected.push({ id: item.id, code: item.code, message: item.message })
-          done.push(item.id)
+          if (!options.retainRejected) done.push(item.id)
         }
       }
       await outbox.remove(done)
