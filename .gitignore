@@ -34,6 +34,9 @@ blob-report/
 .playwright/
 .maestro/
 
+# AI working notes (never committed)
+.ai/
+
 # editors / os
 .DS_Store
 .idea/
