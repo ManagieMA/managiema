@@ -4,6 +4,7 @@ Generated from git history by `bun run changelog`. One line per commit, newest f
 
 ## 2026-12-19
 
+- chore: regenerate CHANGELOG.md from git history
 - docs: cut documentation to the five-file budget and rewrite ship guide
 - ci(deploy): ship the free stack with full Cloud Run env, web Pages deploy and nightly R2 backups
 - chore(desktop): allow free-tier API origins in the Tauri CSP
