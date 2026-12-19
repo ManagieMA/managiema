@@ -291,7 +291,6 @@ export function SettingsPage() {
         default_tax_mode: form.default_tax_mode,
         allow_negative_stock: form.allow_negative_stock,
         invoice_prefix: form.invoice_prefix.trim() || 'FA',
-        modules: null,
       }
       const updated = unwrap(await api.PATCH('/v1/businesses/current', { body }))
       setBusiness(updated)

@@ -57,6 +57,8 @@ pub struct NewBusiness {
     pub default_tax_mode: String,
     /// Allow negative stock.
     pub allow_negative_stock: bool,
+    /// Credit sales policy: `off`, `warn` or `block` (empty keeps the existing/default `block`).
+    pub credit_policy: String,
     /// Demo tenant flag.
     pub is_demo: bool,
 }
@@ -363,8 +365,8 @@ async fn insert_business(
     sqlx::query(
         "INSERT INTO businesses (id, name, legal_form, capital, address, city, ice, if_number, rc, rc_tribunal,
              patente, cnss, rib, phone, email, subject_to_tva, business_type, modules,
-             allow_negative_stock, default_tax_mode, is_demo)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)",
+             allow_negative_stock, default_tax_mode, credit_policy, is_demo)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)",
     )
     .bind(business_id)
     .bind(&input.name)
@@ -386,6 +388,7 @@ async fn insert_business(
     .bind(&modules)
     .bind(input.allow_negative_stock)
     .bind(if input.default_tax_mode.is_empty() { "ttc" } else { input.default_tax_mode.as_str() })
+    .bind(if input.credit_policy.is_empty() { "block" } else { input.credit_policy.as_str() })
     .bind(input.is_demo)
     .execute(&mut *conn)
     .await?;
@@ -497,6 +500,7 @@ pub async fn update_business(
     input: &NewBusiness,
     modules: Option<Vec<String>>,
     invoice_prefix: Option<&str>,
+    credit_policy: Option<&str>,
 ) -> Result<Business, sqlx::Error> {
     sqlx::query(
         "UPDATE businesses SET name = $2, legal_form = $3, capital = $4, address = $5, city = $6,
@@ -504,7 +508,7 @@ pub async fn update_business(
              phone = $14, email = $15, subject_to_tva = $16, default_tax_mode = $17,
              allow_negative_stock = $18, business_type = COALESCE(NULLIF($19, ''), business_type),
              modules = COALESCE($20, modules), invoice_prefix = COALESCE($21, invoice_prefix),
-             updated_at = now()
+             credit_policy = COALESCE($22, credit_policy), updated_at = now()
          WHERE id = $1",
     )
     .bind(business_id)
@@ -528,6 +532,7 @@ pub async fn update_business(
     .bind(&input.business_type)
     .bind(modules)
     .bind(invoice_prefix)
+    .bind(credit_policy)
     .execute(pool)
     .await?;
     sqlx::query_as::<_, Business>("SELECT * FROM businesses WHERE id = $1")
@@ -611,25 +616,47 @@ pub async fn pin_state(
     Ok(row.map(|r| (r.get("pin_hash"), r.get("pin_failed_attempts"), r.get("pin_locked_until"))))
 }
 
-/// Update PIN failure state.
-pub async fn set_pin_state(
+/// Atomically record one failed PIN attempt. Returns `true` when the PIN is now locked.
+/// Concurrent failures are counted in the database, so parallel guesses cannot skip the lockout.
+pub async fn record_pin_failure(
     pool: &PgPool,
     business_id: Uuid,
     user_id: Uuid,
-    failed_attempts: i32,
-    locked_until: Option<DateTime<Utc>>,
-) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "UPDATE memberships SET pin_failed_attempts = $3, pin_locked_until = $4
-         WHERE business_id = $1 AND user_id = $2",
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    let locked: Option<bool> = sqlx::query_scalar(
+        "UPDATE memberships
+         SET pin_failed_attempts = CASE WHEN pin_failed_attempts + 1 >= 5 THEN 0 ELSE pin_failed_attempts + 1 END,
+             pin_locked_until = CASE WHEN pin_failed_attempts + 1 >= 5 THEN $3 + interval '15 minutes' ELSE pin_locked_until END
+         WHERE business_id = $1 AND user_id = $2 AND (pin_locked_until IS NULL OR pin_locked_until <= $3)
+         RETURNING pin_locked_until IS NOT NULL",
     )
     .bind(business_id)
     .bind(user_id)
-    .bind(failed_attempts)
-    .bind(locked_until)
+    .bind(now)
+    .fetch_optional(pool)
+    .await?;
+    Ok(locked.unwrap_or(true))
+}
+
+/// Clear PIN failures after a correct PIN, but only if the membership is not locked.
+/// Returns `false` when the PIN was locked concurrently.
+pub async fn clear_pin_failures(
+    pool: &PgPool,
+    business_id: Uuid,
+    user_id: Uuid,
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    let updated = sqlx::query(
+        "UPDATE memberships SET pin_failed_attempts = 0, pin_locked_until = NULL
+         WHERE business_id = $1 AND user_id = $2 AND (pin_locked_until IS NULL OR pin_locked_until <= $3)",
+    )
+    .bind(business_id)
+    .bind(user_id)
+    .bind(now)
     .execute(pool)
     .await?;
-    Ok(())
+    Ok(updated.rows_affected() == 1)
 }
 
 /// Record an audit row using the pool (for non-tenant events like login).

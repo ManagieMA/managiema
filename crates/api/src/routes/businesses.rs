@@ -73,6 +73,9 @@ pub struct BusinessInput {
     /// Allow negative stock.
     #[serde(default = "default_true")]
     pub allow_negative_stock: bool,
+    /// Credit sales policy: `off` (no credit), `warn` (allow any credit) or `block` (enforce credit_limit).
+    #[serde(default)]
+    pub credit_policy: Option<String>,
     /// Enabled modules (optional override).
     #[serde(default)]
     pub modules: Option<Vec<String>>,
@@ -111,6 +114,11 @@ fn validate_business_input(input: &BusinessInput) -> Result<(), ApiError> {
     if !matches!(input.default_tax_mode.as_str(), "ttc" | "ht" | "exempt") {
         return Err(ApiError::validation("default_tax_mode must be ttc, ht or exempt"));
     }
+    if let Some(policy) = &input.credit_policy {
+        if !policy.is_empty() && !matches!(policy.as_str(), "off" | "warn" | "block") {
+            return Err(ApiError::validation("credit_policy must be off, warn or block"));
+        }
+    }
     if let Some(prefix) = &input.invoice_prefix {
         if !prefix.is_empty() && managie_domain::numbering::validate_prefix(prefix).is_err() {
             return Err(ApiError::validation("invoice_prefix must match ^[A-Z][A-Z0-9]{0,9}$"));
@@ -139,6 +147,7 @@ fn to_new_business(input: &BusinessInput) -> NewBusiness {
         subject_to_tva: input.subject_to_tva,
         default_tax_mode: input.default_tax_mode.clone(),
         allow_negative_stock: input.allow_negative_stock,
+        credit_policy: input.credit_policy.clone().unwrap_or_default(),
         is_demo: false,
     }
 }
@@ -188,6 +197,7 @@ pub async fn update(
         &to_new_business(&input),
         input.modules.clone(),
         input.invoice_prefix.as_deref().filter(|p| !p.is_empty()),
+        input.credit_policy.as_deref().filter(|p| !p.is_empty()),
     )
     .await?;
     Ok(Json(business))

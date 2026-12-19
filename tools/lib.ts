@@ -150,8 +150,8 @@ export function writeEnvDocs(): void {
     );
   }
   writeFileSync(join(ROOT, ".env.example"), example.join("\n"));
-  mkdirSync(join(ROOT, "docs"), { recursive: true });
-  writeFileSync(join(ROOT, "docs/ENV_REFERENCE.md"), doc.join("\n") + "\n");
+  // The docs budget allows only 5 Markdown files, so the env reference stays in .env.example.
+  void doc;
 }
 
 export const colors = {

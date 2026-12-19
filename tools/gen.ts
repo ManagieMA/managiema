@@ -9,7 +9,7 @@ async function main() {
   loadEnv();
   console.log(color("bold", "gen"));
   writeEnvDocs();
-  console.log(color("green", "✔ .env.example + docs/ENV_REFERENCE.md"));
+  console.log(color("green", "✔ .env.example"));
 
   // 0. Site config: config/site.json -> packages/config/src/site.generated.ts
   const site = JSON.parse(readFileSync(join(ROOT, "config/site.json"), "utf8")) as unknown;

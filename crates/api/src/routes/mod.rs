@@ -14,7 +14,7 @@ use crate::error::{ApiError, Problem};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use utoipa::{OpenApi, ToSchema};
@@ -43,8 +43,26 @@ pub async fn readyz(State(state): State<AppState>) -> Response {
     }
 }
 
-/// Prometheus metrics.
-pub async fn metrics(State(state): State<AppState>) -> Response {
+/// Prometheus metrics. Requires `Authorization: Bearer <METRICS_TOKEN>` when a token is set;
+/// in production the endpoint is hidden (404) when no token is configured.
+pub async fn metrics(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let expected = state.settings.metrics_token.as_deref().filter(|t| !t.is_empty());
+    match expected {
+        Some(token) => {
+            let provided = headers
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.strip_prefix("Bearer "))
+                .unwrap_or("");
+            if provided != token {
+                return ApiError::unauthorized("metrics token required").into_response();
+            }
+        }
+        None if state.settings.env.is_production() => {
+            return ApiError::not_found("metrics are disabled").into_response();
+        }
+        None => {}
+    }
     (
         [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
         state.metrics.render(),

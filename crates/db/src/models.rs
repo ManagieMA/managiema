@@ -340,7 +340,7 @@ pub struct Sale {
     pub business_id: Uuid,
     /// Sale id.
     pub id: Uuid,
-    /// Human reference (`V-1042`).
+    /// Human reference (`V-2026-1042`).
     #[sqlx(rename = "ref_")]
     pub ref_: String,
     /// Customer id.

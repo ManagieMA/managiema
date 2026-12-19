@@ -695,6 +695,13 @@
               "null"
             ]
           },
+          "credit_policy": {
+            "description": "Credit sales policy: `off` (no credit), `warn` (allow any credit) or `block` (enforce credit_limit).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "default_tax_mode": {
             "description": "Default tax mode.",
             "type": "string"
@@ -3111,7 +3118,7 @@
             "type": "string"
           },
           "ref_": {
-            "description": "Human reference (`V-1042`).",
+            "description": "Human reference (`V-2026-1042`).",
             "type": "string"
           },
           "subtotal": {

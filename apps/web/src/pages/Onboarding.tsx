@@ -181,9 +181,10 @@ export function OnboardingPage() {
             sku: '',
             barcodes: [],
             unit: 'piece',
-            purchase_price: Math.round(price * 0.8),
+            // No invented margin: the owner sets the purchase price later.
+            purchase_price: 0,
             sell_price: price,
-            tax_rate_id: 'tva20',
+            tax_rate_id: business?.subject_to_tva === false ? 'exempt' : 'tva20',
             min_stock_milli: 0,
             reorder_qty_milli: 0,
             active: true,

@@ -1645,6 +1645,8 @@ export interface components {
             city?: string | null;
             /** @description CNSS. */
             cnss?: string | null;
+            /** @description Credit sales policy: `off` (no credit), `warn` (allow any credit) or `block` (enforce credit_limit). */
+            credit_policy?: string | null;
             /** @description Default tax mode. */
             default_tax_mode?: string;
             /** @description Email. */
@@ -2911,7 +2913,7 @@ export interface components {
             paid: number;
             /** @description Payment method summary. */
             payment_method: string;
-            /** @description Human reference (`V-1042`). */
+            /** @description Human reference (`V-2026-1042`). */
             ref_: string;
             /**
              * Format: int64

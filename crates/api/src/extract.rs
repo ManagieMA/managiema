@@ -5,6 +5,7 @@ use crate::state::AppState;
 use axum::extract::FromRequestParts;
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
+use axum::http::HeaderMap;
 use chrono::Utc;
 use managie_domain::permissions::{Permission, Role, can};
 use uuid::Uuid;
@@ -97,19 +98,38 @@ impl FromRequestParts<AppState> for Tenant {
     }
 }
 
-/// Optional client IP for rate limiting (`x-forwarded-for` first hop or socket peer).
-pub fn client_ip(parts: &Parts) -> String {
-    if let Some(forwarded) = parts.headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
-        if let Some(first) = forwarded.split(',').next() {
-            let trimmed = first.trim();
-            if !trimmed.is_empty() {
-                return trimmed.to_string();
+/// Resolve the client IP for rate limiting.
+/// With `trust_proxy_hops = 0` the socket peer is used (safe when clients connect directly).
+/// Behind one trusted proxy (Cloud Run, Nginx) set `trust_proxy_hops = 1`: the rightmost
+/// entry of `x-forwarded-for` is used, so clients cannot spoof their rate-limit key.
+pub fn resolve_client_ip(
+    headers: &HeaderMap,
+    peer: Option<std::net::IpAddr>,
+    trust_proxy_hops: u32,
+) -> String {
+    if trust_proxy_hops > 0 {
+        if let Some(forwarded) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+            let list: Vec<&str> = forwarded
+                .split(',')
+                .map(str::trim)
+                .filter(|entry| !entry.is_empty())
+                .collect();
+            if !list.is_empty() {
+                let index = list.len().saturating_sub(trust_proxy_hops as usize);
+                if let Some(ip) = list.get(index) {
+                    return (*ip).to_string();
+                }
             }
         }
     }
-    parts
+    peer.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".to_string())
+}
+
+/// Optional client IP for rate limiting using the socket peer (no proxy hops trusted).
+pub fn client_ip(parts: &Parts) -> String {
+    let peer = parts
         .extensions
         .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
-        .map(|info| info.0.ip().to_string())
-        .unwrap_or_else(|| "unknown".to_string())
+        .map(|info| info.0.ip());
+    resolve_client_ip(&parts.headers, peer, 0)
 }

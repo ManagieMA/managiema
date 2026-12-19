@@ -168,6 +168,10 @@ pub struct Settings {
     pub seller_rib: Option<String>,
     /// Lowercase emails allowed to use the platform admin billing screens.
     pub platform_admin_emails: Vec<String>,
+    /// Optional bearer token protecting `GET /metrics` (required in production to expose it).
+    pub metrics_token: Option<String>,
+    /// Number of trusted reverse-proxy hops for `X-Forwarded-For` (0 = use socket peer; 1 behind Cloud Run).
+    pub trust_proxy_hops: u32,
 }
 
 impl fmt::Debug for Settings {
@@ -291,6 +295,22 @@ impl Settings {
             .map(|s| s.trim().to_lowercase())
             .filter(|s| !s.is_empty())
             .collect();
+        let trust_proxy_hops: u32 = match get("TRUST_PROXY_HOPS") {
+            None => 0,
+            Some(raw) => {
+                let parsed: u32 = raw.parse().map_err(|_| ConfigError::Invalid {
+                    key: "TRUST_PROXY_HOPS",
+                    reason: "expected a non-negative integer".to_string(),
+                })?;
+                if parsed > 5 {
+                    return Err(ConfigError::Invalid {
+                        key: "TRUST_PROXY_HOPS",
+                        reason: "must be between 0 and 5".to_string(),
+                    });
+                }
+                parsed
+            }
+        };
         Ok(Self {
             env,
             database_url,
@@ -347,6 +367,8 @@ impl Settings {
             seller_email: get("SELLER_EMAIL"),
             seller_rib: get("SELLER_RIB"),
             platform_admin_emails,
+            metrics_token: get("METRICS_TOKEN"),
+            trust_proxy_hops,
         })
     }
 
@@ -406,6 +428,18 @@ mod tests {
         assert_eq!(settings.bind, "127.0.0.1:8080");
         assert_eq!(settings.session_ttl_minutes, 30);
         assert!(!format!("{settings:?}").contains("u:p"));
+    }
+
+    #[test]
+    fn parses_proxy_hops_and_rejects_invalid_values() {
+        let mut map = base();
+        map.insert("TRUST_PROXY_HOPS".to_string(), "1".to_string());
+        map.insert("METRICS_TOKEN".to_string(), "secret".to_string());
+        let settings = Settings::from_map(&map).unwrap();
+        assert_eq!(settings.trust_proxy_hops, 1);
+        assert_eq!(settings.metrics_token.as_deref(), Some("secret"));
+        map.insert("TRUST_PROXY_HOPS".to_string(), "9".to_string());
+        assert!(matches!(Settings::from_map(&map), Err(ConfigError::Invalid { key: "TRUST_PROXY_HOPS", .. })));
     }
 
     #[test]

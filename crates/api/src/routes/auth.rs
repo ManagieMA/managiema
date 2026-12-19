@@ -1,7 +1,7 @@
 //! Authentication: register, login, refresh rotation, logout, demo tenant, PIN.
 
 use crate::error::{ApiError, Problem};
-use crate::extract::{AuthSession, Tenant, client_ip};
+use crate::extract::{AuthSession, Tenant, resolve_client_ip};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::{ConnectInfo, State};
@@ -167,12 +167,7 @@ pub async fn register(
     headers: HeaderMap,
     Json(input): Json<RegisterInput>,
 ) -> Result<(StatusCode, Json<AuthResponse>), ApiError> {
-    let ip = headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.split(',').next())
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|| addr.ip().to_string());
+    let ip = resolve_client_ip(&headers, Some(addr.ip()), state.settings.trust_proxy_hops);
     if !state.limiter.check(&format!("register:{ip}"), 10, 300) {
         return Err(ApiError::too_many("too many registration attempts; try later"));
     }
@@ -235,12 +230,7 @@ pub async fn login(
     headers: HeaderMap,
     Json(input): Json<LoginInput>,
 ) -> Result<Json<AuthResponse>, ApiError> {
-    let ip = headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.split(',').next())
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|| addr.ip().to_string());
+    let ip = resolve_client_ip(&headers, Some(addr.ip()), state.settings.trust_proxy_hops);
     let email = input.email.trim().to_lowercase();
     let email_key = format!("login:email:{}", managie_auth::hash_token(&email));
     if !state.limiter.check(&format!("login:ip:{ip}"), 30, 300) || !state.limiter.check(&email_key, 10, 300) {
@@ -349,7 +339,7 @@ pub async fn verify_pin(
     Json(input): Json<PinInput>,
 ) -> Result<Json<PinResult>, ApiError> {
     let now = Utc::now();
-    let Some((hash, failed, locked_until)) = auth::pin_state(state.db.pool(), tenant.business_id, tenant.user_id).await? else {
+    let Some((hash, _failed, locked_until)) = auth::pin_state(state.db.pool(), tenant.business_id, tenant.user_id).await? else {
         return Err(ApiError::not_found("membership not found"));
     };
     if let Some(until) = locked_until {
@@ -361,15 +351,14 @@ pub async fn verify_pin(
         return Err(ApiError::validation("no PIN is set for this user"));
     };
     if managie_auth::verify_secret(&input.pin, &hash) {
-        auth::set_pin_state(state.db.pool(), tenant.business_id, tenant.user_id, 0, None).await?;
-        Ok(Json(PinResult { ok: true }))
-    } else {
-        let attempts = failed + 1;
-        if attempts >= 5 {
-            auth::set_pin_state(state.db.pool(), tenant.business_id, tenant.user_id, 0, Some(now + Duration::minutes(15))).await?;
-            return Err(ApiError::too_many("PIN locked for 15 minutes"));
+        if !auth::clear_pin_failures(state.db.pool(), tenant.business_id, tenant.user_id, now).await? {
+            return Err(ApiError::too_many("PIN locked after too many attempts; try again later"));
         }
-        auth::set_pin_state(state.db.pool(), tenant.business_id, tenant.user_id, attempts, None).await?;
+        Ok(Json(PinResult { ok: true }))
+    } else if auth::record_pin_failure(state.db.pool(), tenant.business_id, tenant.user_id, now).await? {
+        // Atomic increment: parallel wrong guesses cannot skip the 15-minute lockout.
+        Err(ApiError::too_many("PIN locked for 15 minutes"))
+    } else {
         Ok(Json(PinResult { ok: false }))
     }
 }
@@ -437,5 +426,5 @@ pub async fn delete_account(
 }
 
 fn _unused_ip(parts: &axum::http::request::Parts) -> String {
-    client_ip(parts)
+    resolve_client_ip(&parts.headers, None, 0)
 }

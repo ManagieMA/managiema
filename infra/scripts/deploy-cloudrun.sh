@@ -37,6 +37,8 @@ ENV_VARS=(
   "PUBLIC_WEB_URL=${PUBLIC_WEB_URL}"
   "PUBLIC_MARKETING_URL=${PUBLIC_MARKETING_URL}"
   "CORS_ORIGINS=${CORS_ORIGINS}"
+  # One trusted proxy hop (Cloud Run) so X-Forwarded-For cannot be spoofed for rate limits.
+  "TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS:-1}"
 )
 for key in DEMO_MODE BILLING_PROVIDER BILLING_TVA_BP BILLING_GRACE_DAYS BILLING_TRIAL_DAYS \
   BILLING_CHECKOUT_URL BILLING_BANK_NAME BILLING_BANK_BENEFICIARY BILLING_BANK_RIB \
@@ -64,6 +66,7 @@ add_optional_secret "${PREFIX}_S3_SECRET_KEY" "S3_SECRET_KEY"
 add_optional_secret "${PREFIX}_SENTRY_DSN_API" "SENTRY_DSN_API"
 add_optional_secret "${PREFIX}_REDIS_URL" "REDIS_URL"
 add_optional_secret "${PREFIX}_SMTP_URL" "SMTP_URL"
+add_optional_secret "${PREFIX}_METRICS_TOKEN" "METRICS_TOKEN"
 for key in S3_ENDPOINT S3_BUCKET S3_CDN_URL MAIL_FROM; do
   if [[ -n "${!key:-}" ]]; then ENV_VARS+=("${key}=${!key}"); fi
 done

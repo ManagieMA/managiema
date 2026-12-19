@@ -382,13 +382,36 @@ pub async fn create_sale_locked(
         None => None,
     };
 
-    // Sale reference and open cash session.
+    // Credit policy: `off` refuses credit, `block` enforces the customer's credit limit (0 = no limit).
+    if credit_due > 0 {
+        let Some(customer) = customer.as_ref() else {
+            return Ok(Err("a customer is required for credit sales".to_string()));
+        };
+        match business.credit_policy.as_str() {
+            "off" => return Ok(Err("credit sales are disabled for this business".to_string())),
+            "warn" => {}
+            _ => {
+                if customer.credit_limit > 0 {
+                    let balance = customer_balance(conn, business.id, customer.id).await?;
+                    if balance.saturating_add(credit_due) > customer.credit_limit {
+                        return Ok(Err(format!(
+                            "credit limit exceeded for {}: outstanding {} + new credit {} is above the limit of {}",
+                            customer.name, balance, credit_due, customer.credit_limit
+                        )));
+                    }
+                }
+            }
+        }
+    }
+
+    // Sale reference and open cash session. Include the Casablanca year so the yearly
+    // counter reset can never collide with a previous year's reference.
     let parts = managie_domain::time::casablanca_parts(at);
     let seq = match documents::next_counter(conn, business.id, "sale_ref", parts.year).await {
         Ok(s) => s,
         Err(e) => return Err(e),
     };
-    let sale_ref = format!("V-{}", 1000 + seq);
+    let sale_ref = format!("V-{}-{}", parts.year, 1000 + seq);
     let open_session: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM cash_sessions WHERE business_id = $1 AND status = 'open' LIMIT 1",
     )

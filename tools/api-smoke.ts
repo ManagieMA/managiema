@@ -124,6 +124,39 @@ async function main(): Promise<void> {
   const suppliersList = await call("GET", "/v1/suppliers", { token: a.token, businessId: a.businessId });
   check("list suppliers returns 200", suppliersList.status === 200, suppliersList.body);
 
+  console.log("\n[2b] Credit policy and limit enforcement");
+  const smallCustomer = await call("POST", "/v1/customers", {
+    token: a.token,
+    businessId: a.businessId,
+    body: { name: "Petit Crédit", credit_limit: 5000 },
+  });
+  check("create customer with 50,00 DH credit limit returns 201", smallCustomer.status === 201, smallCustomer.body);
+  const smallCustomerId = smallCustomer.body.id as string;
+  const overLimit = await call("POST", "/v1/sales", {
+    token: a.token,
+    businessId: a.businessId,
+    body: { customer_id: smallCustomerId, lines: [{ product_id: productId, quantity_milli: 1000 }] },
+  });
+  check("credit sale above customer credit_limit is rejected (400)", overLimit.status === 400 && /credit limit/i.test(String(overLimit.body?.detail ?? "")), overLimit.body);
+  const policyOff = await call("PATCH", "/v1/businesses/current", {
+    token: a.token,
+    businessId: a.businessId,
+    body: { name: "Boutique Ship A", ice: "001234567000089", business_type: "epicerie", subject_to_tva: true, default_tax_mode: "ttc", allow_negative_stock: true, credit_policy: "off" },
+  });
+  check("PATCH business credit_policy=off returns 200", policyOff.status === 200 && policyOff.body?.credit_policy === "off", policyOff.body);
+  const creditOff = await call("POST", "/v1/sales", {
+    token: a.token,
+    businessId: a.businessId,
+    body: { customer_id: smallCustomerId, lines: [{ product_id: productId, quantity_milli: 1000 }] },
+  });
+  check("credit sale rejected when credit_policy is off (400)", creditOff.status === 400 && /credit sales are disabled/i.test(String(creditOff.body?.detail ?? "")), creditOff.body);
+  const policyBack = await call("PATCH", "/v1/businesses/current", {
+    token: a.token,
+    businessId: a.businessId,
+    body: { name: "Boutique Ship A", ice: "001234567000089", business_type: "epicerie", subject_to_tva: true, default_tax_mode: "ttc", allow_negative_stock: true, credit_policy: "block" },
+  });
+  check("PATCH business credit_policy=block restores", policyBack.status === 200 && policyBack.body?.credit_policy === "block", policyBack.body);
+
   console.log("\n[3] Cash session + cash sale with change (P0)");
   const open = await call("POST", "/v1/cash/sessions", {
     token: a.token,
@@ -144,6 +177,7 @@ async function main(): Promise<void> {
   check("cash sale returns 201", cashSale.status === 201, cashSale.body);
   const sale = cashSale.body;
   check("sale total is 80,00 DH (TTC)", sale?.sale?.total === 8000, sale?.sale);
+  check("sale reference includes the Casablanca year", /^V-\d{4}-\d+$/.test(String(sale?.sale?.ref_ ?? "")), sale?.sale?.ref_);
   check("sale change due is 20,00 DH", sale?.sale?.change_due === 2000, sale?.sale);
   check("sale paid is 80,00 DH (not the tendered 100,00 DH)", sale?.sale?.paid === 8000, sale?.sale);
   check(
@@ -305,6 +339,17 @@ async function main(): Promise<void> {
   } else {
     console.log("  (demo mode disabled; demo delete check skipped)");
   }
+
+  console.log("\n[7c] PIN lockout");
+  const pinSet = await call("POST", "/v1/auth/pin", { token: b.token, businessId: b.businessId, body: { pin: "1234" } });
+  check("set PIN returns 204", pinSet.status === 204, pinSet.body);
+  for (let i = 0; i < 4; i++) {
+    await call("POST", "/v1/auth/pin/verify", { token: b.token, businessId: b.businessId, body: { pin: "0000" } });
+  }
+  const fifth = await call("POST", "/v1/auth/pin/verify", { token: b.token, businessId: b.businessId, body: { pin: "0000" } });
+  check("fifth wrong PIN returns 429 (locked)", fifth.status === 429, fifth.body);
+  const correctWhileLocked = await call("POST", "/v1/auth/pin/verify", { token: b.token, businessId: b.businessId, body: { pin: "1234" } });
+  check("correct PIN is refused while locked (429)", correctWhileLocked.status === 429, correctWhileLocked.body);
 
   console.log("\n[8] Hostile inputs");
   const negativeSale = await call("POST", "/v1/sales", {
