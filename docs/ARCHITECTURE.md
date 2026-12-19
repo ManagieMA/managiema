@@ -1,69 +1,53 @@
 # Architecture
 
-## Shape
+Purpose: how managie.ma fits together, the data/sync and security model, conventions, and how to add a feature end to end.
 
-A Bun + Cargo monorepo: one Rust API, one PostgreSQL schema, four apps that use the API.
+## System
 
-```text
-apps/web        React 19 SPA (Vite, TanStack Router/Query, Tailwind); served as static files
-apps/desktop    Tauri 2 shell around apps/web/dist; ESC/POS printing, cash drawer, offline outbox (SQLite)
-apps/mobile     Expo app, native only (iOS / Android), Hermes; camera barcode scan, favourites, haptics
-apps/marketing  Next.js 16 public site, FR / AR / EN, nonce CSP in proxy.ts
-crates/
-  api             axum 0.8 HTTP API (binary managie-api), OpenAPI 3.1, auth, billing and entitlement guard
-  domain          pure rules: integer centimes, TVA, stock ledger/CMUP, FIFO credit, gapless numbering, identifiers, words, CSV, Casablanca time
-  billing         TTC/TVA totals, paid period, entitlements, webhook HMAC, PaymentProvider trait and adapters
-  db              sqlx queries and SQL migrations (0001 init, 0002 ship fixes, 0003 billing)
-  auth            argon2id, opaque sessions and rotating refresh tokens
-  documents       document/PDF support, jobs, notifications, config, observability, test-support
-packages/
-  api-client      generated OpenAPI JSON + TypeScript schema + fetch wrapper
-  domain-ts       TypeScript copy of money/TVA rules, checked against Rust conformance vectors
-  config, i18n, sync, brand, design-tokens, fixtures, ui-web, ui-native
+```mermaid
+flowchart LR
+  Web["Web SPA (Vite)"] -->|HTTPS /v1| API
+  Desktop["Desktop (Tauri 2 + same web build)"] -->|HTTPS /v1, IPC print/outbox| API
+  Mobile["Mobile (Expo native)"] -->|HTTPS /v1, offline outbox| API
+  Marketing["Marketing (Next.js)"] -->|/app redirect, contact| Web
+  API["managie-api (Rust, axum)"] -->|sqlx + RLS tenant tx| DB[(PostgreSQL)]
+  API -->|signed webhooks| Billing["Payment provider (manual/mock/payzone/cmi)"]
 ```
 
-## Data flow
+One Rust API serves all clients. Web and desktop share one web build; desktop adds native ESC/POS printing, cash drawer, keychain tokens and a durable outbox. Mobile is native React Native (no WebView). Postgres holds all state: tenant tables have forced Row Level Security keyed on `app.tenant_id`; every tenant transaction calls `set_config('app.tenant_id', $1, true)`.
 
-- The server is authoritative. The web and mobile apps call `/v1/*` with an opaque bearer token; refresh tokens rotate.
-- Each business is a tenant. Tenant tables are protected by Postgres row-level security, and the API runs queries inside a tenant transaction with the business id.
-- Stock is derived from the append-only movement ledger (CMUP). Product stock columns are not trusted.
-- Sales create movements, cash-session rows and documents. Document numbers come from a locked counter row per business/type/year (no Postgres sequences).
-- Credit payments allocate oldest invoices first. Credit notes reduce debt, ageing and TVA.
-- Billing is platform-level (not tenant RLS): plans, subscriptions, invoices, payments, refunds, webhook events and audit. Admin routes require `PLATFORM_ADMIN_EMAILS`.
-- The API applies migrations on start (`sqlx::migrate!`), before it binds the port.
+## Data and sync
 
-## Billing and entitlements
+- **Money:** integer centimes everywhere; quantities in milli-units (3 decimals). TVA rates are dated rows per business (`tax_rates`), resolved for the Casablanca date of the sale. Documents store `net`, `tax`, `gross`, `tax_bp`, `tax_mode`.
+- **Stock:** append-only `stock_movements`, CMUP valuation; negative stock allowed only when the business enables it (warning otherwise).
+- **Numbering:** gapless per business/type/year from a locked `document_counters` row; issued invoices are immutable triggers; corrections use credit notes (avoir).
+- **Cash:** open cash session (`cash_sessions`), sale tenders in `sale_payments`, customer receipts in `payments.cash_session_id`; Z report merges both by method and computes expected cash.
+- **Offline outbox:** clients queue commands (`sale.create`, `product.upsert`, `customer.upsert`, `stock.adjustment`, `payment.create`, `document.issue`) in IndexedDB (web/desktop) or AsyncStorage (mobile), per business. `POST /v1/sync/push` runs each command in its own tenant transaction with the command id as idempotency key; replays return `duplicate`. Rejected commands stay in the web outbox (`retainRejected`) and in a mobile rejected list for retry — never silently dropped. Mobile logout/expiry keeps the outbox. `GET /v1/sync/pull?cursor=` returns ordered changes.
+- **Billing:** prepaid periods, gapless `MG-YYYY-NNNNNN` invoices, refunds, signed webhooks (HMAC + replay protection), grace period then read-only; data and exports stay available.
 
-- Plans come from the owner prices in `config/site.json` seeded in `0003_billing.sql`: Essentiel 0, Pro 299,00 DH, Business 799,00 DH per month, TTC.
-- New business: 14-day trial (one per business). Paid period > active > grace (7 days) > read-only. A paid period supersedes the trial.
-- Read-only: mutating `/v1/*` calls return `402 subscription_read_only`; reads, exports, billing, admin, auth, account and business calls stay open. Data is never deleted.
-- `PaymentProvider` trait: `manual` (bank transfer / cash agency, launch default), `mock` (tests only, refused in production), `payzone` and `cmi` via `HostedGatewayProvider` (documented contract, not yet tested against a live sandbox).
-- Webhooks: `X-Managie-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "{t}.{body}")>`, ±300 s window, constant-time compare, unique (provider, event_id), amount/reference checks, paid payments never downgraded.
-- Issued billing invoices are immutable by database trigger. Corrections use credit notes/refunds.
+## Security model
 
-## Marketing
+- Opaque access tokens (hashed in DB) + single-use rotating refresh tokens with reuse detection; Argon2id passwords; PIN lockout.
+- Authorization: membership role permissions per route; tenant scope enforced twice (query filter + RLS). Client id for `X-Business-Id` must be a membership of the session user.
+- Input validation at the boundary, RFC 9457 problem responses with generic 500 detail, per-IP/email rate limits, request size limits, CORS allow-list, security headers, CSP.
+- Secrets only in server env (`secret: true` in `config/env.manifest.json`); `bun run build` scans client bundles for secret values and `PLACEHOLDER`. Only `PUBLIC_*`, `NEXT_PUBLIC_*`, `EXPO_PUBLIC_*` reach clients. Tokens stay in memory/sessionStorage (web) and secure storage/keychain (mobile/desktop).
+- Audit log is append-only and hash-chained per business (`GET /v1/audit/verify`).
 
-- `apps/marketing/proxy.ts` sets a per-request nonce, strict CSP and security headers.
-- `/app` redirects to `NEXT_PUBLIC_APP_URL` (fallback `PUBLIC_WEB_URL`) with `?demo=1`.
-- `/api/contact` validates with zod, checks same-origin and rate-limits in memory; it returns a `mailto:` payload. No mail provider is connected.
+## Conventions
 
-## Desktop and mobile
+- TypeScript strict, no `any`; Rust `#![forbid(unsafe_code)]`, `#![deny(missing_docs)]` in libraries.
+- Never floats for money; never trust client prices or credit amounts; server recomputes totals.
+- Every bug fix adds a regression test (`cargo test`, Vitest in `packages/*`, `tools/api-smoke.ts`).
+- Environment keys live only in `config/env.manifest.json`; run `bun run gen` after changing routes, then `bun run check`.
+- Brand tokens and assets come from `packages/brand` and `packages/design-tokens`; no hardcoded hex colours. Arabic is RTL; the arch motif is never mirrored.
+- Commits: Conventional Commits. `main` is the only branch; `bun run check` must pass before merge.
 
-- Desktop loads `apps/web/dist`. Rust commands: `runtime_config`, `print_escpos`, `open_cash_drawer`, `outbox_add`, `outbox_list`, `outbox_remove`.
-- Mobile is native only (`platforms: ['ios','android']`). It shows plan status (grace / read-only) but no prices, buy buttons or payment links.
+## Add a feature end to end
 
-## Security boundaries
-
-- No secrets in the repo; only env names in docs. `bun run build` scans client bundles for secret values and `PLACEHOLDER`.
-- Tenant isolation by RLS; admin routes by email allowlist; all manual billing actions are audited.
-- Marketing: nonce CSP, HSTS, nosniff, DENY frame, strict referrer, permissions policy, COOP/CORP, no-store on contact API.
-- Web hosting headers are in `infra/cloudflare/web/_headers`.
-- Residual risks and open items: `docs/SECURITY_REPORT.md`.
-
-## Deployment shape
-
-- API: container from `infra/Dockerfile.api` on Google Cloud Run (EU), stateless, scales by instances.
-- Database: managed Postgres in EU with PITR and a pooler.
-- Web and marketing: Cloudflare Pages. Files: Cloudflare R2.
-- CI/CD: `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` (staging on merge to `main`, production on a `v*` tag behind manual approval).
-- Details and steps: `docs/SHIPPING_GUIDE.md`, `docs/SCALING.md`, `infra/README.md`.
+1. **Domain rule:** add pure logic in `crates/domain` (or TypeScript mirror in `packages/domain-ts` with conformance vectors).
+2. **Persistence:** add a forward-only migration in `crates/db/migrations/` (RLS policy for new tenant tables), queries in `crates/db/src/*.rs`, tenant transaction, audit + `record_sync_change` where relevant.
+3. **API:** handler in `crates/api/src/routes/`, register the route, add `#[utoipa::path]`; run `bun run gen` to refresh OpenAPI and the TS schema.
+4. **Sync/offline (if writable offline):** add command handling in `crates/db/src/sync.rs` and the client outbox.
+5. **Clients:** screens/components in `apps/web`, `apps/mobile`, or shared `packages/ui-*`, with FR/AR/EN strings in `packages/i18n` and the marketing messages when public.
+6. **Tests and checks:** Rust unit/integration tests, Vitest for TS logic, `tools/api-smoke.ts` for API behaviour, `bun run check` and `bun run verify`.
+7. **Docs:** update this file or `docs/SHIP-FREE.md` only if behaviour or deployment changes (stay inside the docs budget).

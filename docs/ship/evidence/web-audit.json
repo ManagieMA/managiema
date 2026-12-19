@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T20:11:54.557Z",
+  "at": "2026-12-19T22:34:46.259Z",
   "web": "http://127.0.0.1:5173",
   "pagesChecked": 33,
   "consoleErrors": 0,
@@ -314,10 +314,10 @@
         "Alertes de stock"
       ],
       "values": [
-        "848,50 DH",
+        "618,50 DH",
         "0,00 DH",
         "418,50 DH",
-        "9 224,00 DH",
+        "9 404,00 DH",
         "6"
       ],
       "summaryRequestsIn2s": 2,
@@ -328,11 +328,11 @@
       "productName": "Café Dubois 250g",
       "openedRegister": true,
       "payLabel": "Encaisser · 46,00 DH",
-      "addToCartMs": 124,
-      "totalToReceiptMs": 426,
+      "addToCartMs": 186,
+      "totalToReceiptMs": 717,
       "tapsForExactCash": 2,
       "receiptHasTotal": true,
-      "receiptSnippet": "Vente enregistrée\n\nV-1008\n\nCafé Dubois 250g\n1 × 46,00 DH\n\t46,00 DH\nTotal\n46,00 DH\nPayé\n46,00 DH\nImprimer\nPartager sur WhatsApp\nTerminé"
+      "receiptSnippet": "Vente enregistrée\n\nV-1003\n\nCafé Dubois 250g\n1 × 46,00 DH\n\t46,00 DH\nTotal\n46,00 DH\nPayé\n46,00 DH\nImprimer\nPartager sur WhatsApp\nTerminé"
     },
     "reminder": {
       "found": true,
