@@ -1,0 +1,22 @@
+{
+  "$comment": "Free-tier limits verified 2026-12-19 from official pages (URLs in source). Update this file when a provider changes its limits.",
+  "services": [
+    { "key": "neon_cu_hours", "service": "Neon Free", "metric": "compute", "limit": 100, "unit": "CU-hours/project/month", "upgrade": "Launch usage-based ($0.106/CU-hour)", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://neon.com/faqs/free-plan-limits-and-quotas" },
+    { "key": "neon_storage_gb", "service": "Neon Free", "metric": "Postgres storage", "limit": 1, "unit": "GB/project", "upgrade": "Launch storage ($0.35/GB-month)", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://neon.com/faqs/free-plan-limits-and-quotas" },
+    { "key": "neon_egress_gb", "service": "Neon Free", "metric": "public transfer", "limit": 5, "unit": "GB/project/month", "upgrade": "Launch 500 GB included ($0.09/GB)", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://neon.com/docs/introduction/plans" },
+    { "key": "r2_storage_gb", "service": "Cloudflare R2", "metric": "storage", "limit": 10, "unit": "GB-month", "upgrade": "Standard $0.015/GB-month", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://developers.cloudflare.com/r2/pricing" },
+    { "key": "r2_class_a", "service": "Cloudflare R2", "metric": "Class A ops", "limit": 1000000, "unit": "ops/month", "upgrade": "$4.50/million", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://developers.cloudflare.com/r2/pricing" },
+    { "key": "r2_class_b", "service": "Cloudflare R2", "metric": "Class B ops", "limit": 10000000, "unit": "ops/month", "upgrade": "$0.36/million", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://developers.cloudflare.com/r2/pricing" },
+    { "key": "cloud_run_requests", "service": "Cloud Run", "metric": "requests", "limit": 2000000, "unit": "requests/month", "upgrade": "$0.40/million (tier 1)", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://docs.cloud.google.com/free/docs/free-cloud-features" },
+    { "key": "cloud_run_vcpu_seconds", "service": "Cloud Run", "metric": "CPU", "limit": 180000, "unit": "vCPU-seconds/month", "upgrade": "$0.000018/vCPU-second", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://docs.cloud.google.com/free/docs/free-cloud-features" },
+    { "key": "cloud_run_gib_seconds", "service": "Cloud Run", "metric": "memory", "limit": 360000, "unit": "GiB-seconds/month", "upgrade": "$0.000002/GiB-second", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://docs.cloud.google.com/free/docs/free-cloud-features" },
+    { "key": "gh_actions_minutes", "service": "GitHub Actions", "metric": "private repo", "limit": 2000, "unit": "Linux-equivalent minutes/month", "upgrade": "GitHub Pro 3,000 minutes ($4/month)", "alertAt": 0.7, "verified": "2026-12-19", "source": "https://docs.github.com/billing/concepts/product-billing/github-actions" }
+  ],
+  "unverifiedPaidPrices": {
+    "$comment": "Paid-tier prices below are UNVERIFIED list prices from third parties; get quotes before paying.",
+    "neonLaunchFrom": "$0.106/CU-hour compute + $0.35/GB-month storage (official docs, 2026-12-19)",
+    "cloudRunTier1RequestsPerMillion": "UNVERIFIED — check https://cloud.google.com/run/pricing",
+    "appleDeveloperProgramPerYear": "99 USD (verified 2026-12-19, https://developer.apple.com/programs/enroll)",
+    "googlePlayOneTime": "25 USD (verified 2026-12-19, https://support.google.com/googleplay/android-developer/answer/6112435)"
+  }
+}

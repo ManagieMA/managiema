@@ -16,7 +16,7 @@ import { join } from 'node:path'
 const ROOT = process.cwd()
 const WEB = (process.env.WEB_URL ?? 'http://127.0.0.1:5173').replace(/\/$/, '')
 const API = (process.env.API_URL ?? 'http://127.0.0.1:8080').replace(/\/$/, '')
-const OUT = join(ROOT, 'docs/ship/evidence/screens')
+const OUT = join(ROOT, '.ai/evidence/screens')
 mkdirSync(OUT, { recursive: true })
 
 function findChrome(): string {
@@ -340,7 +340,7 @@ async function main(): Promise<void> {
     results,
     flows,
   }
-  writeFileSync(join(ROOT, 'docs/ship/evidence/web-audit.json'), JSON.stringify(summary, null, 2))
+  writeFileSync(join(ROOT, '.ai/evidence/web-audit.json'), JSON.stringify(summary, null, 2))
   console.log(`\nPages checked: ${results.length}`)
   console.log(`Console/page errors: ${summary.consoleErrors}`)
   for (const issue of issues) console.log(`  [${issue.kind}] ${issue.page}: ${issue.text.slice(0, 300)}`)

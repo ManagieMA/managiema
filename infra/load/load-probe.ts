@@ -131,5 +131,5 @@ const summary = {
   ),
 };
 console.log(JSON.stringify(summary, null, 2));
-await Bun.write(new URL("../../docs/ship/evidence/load-test.json", import.meta.url), `${JSON.stringify(summary, null, 2)}\n`);
+await Bun.write(new URL("../../.ai/evidence/load-test.json", import.meta.url), `${JSON.stringify(summary, null, 2)}\n`);
 if (summary.errors > summary.requests * 0.01) process.exit(1);

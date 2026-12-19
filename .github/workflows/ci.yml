@@ -134,7 +134,7 @@ jobs:
         if: always()
         with:
           name: web-audit
-          path: docs/ship/evidence/
+          path: .ai/evidence/
 
   desktop:
     name: Desktop build and tests (${{ matrix.os }})

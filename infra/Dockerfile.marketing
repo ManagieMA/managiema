@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# managie marketing site container (Next.js standalone output) for Cloud Run.
+# Build from the repository root:
+#   docker build -f infra/Dockerfile.marketing -t managie-marketing:local .
+# Not verified in this repo's local environment (no Docker available there); test before first deploy.
+FROM oven/bun:1.4.5 AS build
+WORKDIR /src
+COPY . .
+RUN bun install --frozen-lockfile
+ARG PUBLIC_API_URL=https://api.managie.ma
+ARG PUBLIC_MARKETING_URL=https://managie.ma
+ARG NEXT_PUBLIC_APP_URL=https://app.managie.ma
+ARG PUBLIC_WEB_URL=https://app.managie.ma
+ENV PUBLIC_API_URL=$PUBLIC_API_URL PUBLIC_MARKETING_URL=$PUBLIC_MARKETING_URL \
+    NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL PUBLIC_WEB_URL=$PUBLIC_WEB_URL \
+    NEXT_TELEMETRY_DISABLED=1
+RUN cd apps/marketing && bun run build
+
+FROM node:22-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+RUN useradd --system --uid 10001 --create-home managie
+COPY --from=build --chown=managie:managie /src/apps/marketing/.next/standalone ./
+COPY --from=build --chown=managie:managie /src/apps/marketing/.next/static ./apps/marketing/.next/static
+COPY --from=build --chown=managie:managie /src/apps/marketing/public ./apps/marketing/public
+USER managie
+EXPOSE 3000
+CMD ["node", "apps/marketing/server.js"]

@@ -33,14 +33,12 @@ jobs:
         run: |
           OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
           echo "image=ghcr.io/${OWNER}/managie-api:${{ github.sha }}" >> "$GITHUB_OUTPUT"
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push API image
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6
         with:
           context: .
           file: infra/Dockerfile.api
@@ -53,22 +51,32 @@ jobs:
 
   deploy-staging:
     needs: build-image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
     runs-on: ubuntu-24.04
     environment: staging
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to Cloud Run staging
+      - name: Deploy API to Cloud Run staging
         env:
           GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS_STAGING }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_STAGING }}
           GCP_REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
           CLOUD_RUN_DB_INSTANCE: ${{ secrets.CLOUD_RUN_DB_INSTANCE_STAGING }}
           IMAGE: ${{ needs.build-image.outputs.image }}
+          PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+          PUBLIC_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          PUBLIC_MARKETING_URL: ${{ vars.STAGING_MARKETING_URL }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          DEMO_MODE: "true"
+          BILLING_PROVIDER: manual
         run: |
           if [ -z "$GCP_CREDENTIALS" ] || [ -z "$GCP_PROJECT" ]; then
-            echo "::notice::Staging deploy skipped: add GCP_CREDENTIALS_STAGING and GCP_PROJECT_STAGING secrets (see docs/SHIPPING_GUIDE.md section 4)."
+            echo "::notice::Staging API deploy skipped: add GCP_CREDENTIALS_STAGING and GCP_PROJECT_STAGING secrets (docs/SHIP-FREE.md)."
             exit 0
+          fi
+          if [ -z "$PUBLIC_API_URL" ] || [ -z "$PUBLIC_WEB_URL" ] || [ -z "$PUBLIC_MARKETING_URL" ] || [ -z "$CORS_ORIGINS" ]; then
+            echo "::error::Set repository variables STAGING_API_URL, STAGING_WEB_URL, STAGING_MARKETING_URL and CORS_ORIGINS."
+            exit 1
           fi
           echo "$GCP_CREDENTIALS" | base64 -d > "$RUNNER_TEMP/gcp.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp.json"
@@ -77,7 +85,7 @@ jobs:
           bash infra/scripts/deploy-cloudrun.sh staging "$IMAGE"
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.5
       - name: Smoke test staging API
         env:
           PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
@@ -95,16 +103,25 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to Cloud Run production
+      - name: Deploy API to Cloud Run production
         env:
           GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS_PRODUCTION }}
           GCP_PROJECT: ${{ secrets.GCP_PROJECT_PRODUCTION }}
           GCP_REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
           CLOUD_RUN_DB_INSTANCE: ${{ secrets.CLOUD_RUN_DB_INSTANCE_PRODUCTION }}
           IMAGE: ${{ needs.build-image.outputs.image }}
+          PUBLIC_API_URL: ${{ vars.PRODUCTION_API_URL }}
+          PUBLIC_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+          PUBLIC_MARKETING_URL: ${{ vars.PRODUCTION_MARKETING_URL }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          BILLING_PROVIDER: manual
         run: |
           if [ -z "$GCP_CREDENTIALS" ] || [ -z "$GCP_PROJECT" ]; then
             echo "::error::Production deploy requires GCP_CREDENTIALS_PRODUCTION and GCP_PROJECT_PRODUCTION secrets."
+            exit 1
+          fi
+          if [ -z "$PUBLIC_API_URL" ] || [ -z "$PUBLIC_WEB_URL" ] || [ -z "$PUBLIC_MARKETING_URL" ] || [ -z "$CORS_ORIGINS" ]; then
+            echo "::error::Set repository variables PRODUCTION_API_URL, PRODUCTION_WEB_URL, PRODUCTION_MARKETING_URL and CORS_ORIGINS."
             exit 1
           fi
           echo "$GCP_CREDENTIALS" | base64 -d > "$RUNNER_TEMP/gcp.json"
@@ -112,12 +129,49 @@ jobs:
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/gcp.json"
           gcloud config set project "$GCP_PROJECT" --quiet
           bash infra/scripts/deploy-cloudrun.sh production "$IMAGE"
-      - name: Production smoke test
+      - name: Production health check (read-only, no test data)
         env:
-          PUBLIC_API_URL: ${{ vars.PRODUCTION_API_URL }}
+          API_URL: ${{ vars.PRODUCTION_API_URL }}
         run: |
-          if [ -z "$PUBLIC_API_URL" ]; then
+          if [ -z "$API_URL" ]; then
             echo "::error::PRODUCTION_API_URL variable not set."
             exit 1
           fi
-          bun tools/api-smoke.ts
+          curl -fsS "$API_URL/healthz" && echo " healthz OK"
+          curl -fsS "$API_URL/readyz" && echo " readyz OK"
+          curl -fsS "$API_URL/v1/meta" > /dev/null && echo " meta OK"
+
+  deploy-web:
+    name: Deploy web app to Cloudflare Pages
+    needs: deploy-staging
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Build web app with the public API URL
+        env:
+          PUBLIC_API_URL: ${{ startsWith(github.ref, 'refs/tags/v') && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}
+          PUBLIC_WEB_URL: ${{ startsWith(github.ref, 'refs/tags/v') && vars.PRODUCTION_WEB_URL || vars.STAGING_WEB_URL }}
+        run: |
+          if [ -z "$PUBLIC_API_URL" ]; then echo "::notice::PUBLIC_API_URL variable not set; skipping web deploy."; exit 0; fi
+          cd apps/web && bun run build
+      - name: Copy Cloudflare headers/redirects
+        run: cp infra/cloudflare/web/_headers infra/cloudflare/web/_redirects apps/web/dist/
+      - name: Publish to Cloudflare Pages
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PUBLIC_API_URL: ${{ startsWith(github.ref, 'refs/tags/v') && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$PUBLIC_API_URL" ]; then
+            echo "::notice::Cloudflare Pages deploy skipped: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (docs/SHIP-FREE.md)."
+            exit 0
+          fi
+          PROJECT="managie-web-staging"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then PROJECT="managie-web"; fi
+          cd apps/web/dist
+          bunx wrangler@4 pages deploy . --project-name "$PROJECT" --branch "$GITHUB_REF_NAME"
