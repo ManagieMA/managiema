@@ -39,7 +39,7 @@ Every app calls the same stateless Rust API. Postgres enforces tenant isolation 
 
 - **Public (GitHub → Settings → Variables):** `STAGING_API_URL`, `STAGING_WEB_URL`, `STAGING_MARKETING_URL`, `PRODUCTION_API_URL`, `PRODUCTION_WEB_URL`, `PRODUCTION_MARKETING_URL`, `CORS_ORIGINS`, `GCP_REGION` (`europe-west1`).
 - **Secret (GitHub → Settings → Secrets):** `GCP_CREDENTIALS_STAGING`, `GCP_PROJECT_STAGING`, `GCP_CREDENTIALS_PRODUCTION`, `GCP_PROJECT_PRODUCTION`, `CLOUD_RUN_DB_INSTANCE_STAGING`/`_PRODUCTION` (if Cloud SQL; leave empty for Neon), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
-- **Cloud Run Secret Manager:** `<ENV>_DATABASE_URL` (Neon pooled URL with `?sslmode=require`), `<ENV>_BILLING_WEBHOOK_SECRET`; optional `<ENV>_BILLING_SECRET_KEY`, `<ENV>_S3_ACCESS_KEY`, `<ENV>_S3_SECRET_KEY`, `<ENV>_SENTRY_DSN_API`, `<ENV>_REDIS_URL`, `<ENV>_SMTP_URL`.
+- **Cloud Run Secret Manager:** `<ENV>_DATABASE_URL` (Neon pooled URL with `?sslmode=require`), `<ENV>_BILLING_WEBHOOK_SECRET`; optional `<ENV>_BILLING_SECRET_KEY`, `<ENV>_S3_ACCESS_KEY`, `<ENV>_S3_SECRET_KEY`, `<ENV>_SENTRY_DSN_API`, `<ENV>_REDIS_URL`, `<ENV>_SMTP_URL`, `<ENV>_METRICS_TOKEN` (protects `GET /metrics`; hidden in production when unset).
 - **Local `.env`:** single key list in `config/env.manifest.json`; `bun run doctor --launch` writes missing local keys and lists what is still empty. Public client keys are only `PUBLIC_*`, `NEXT_PUBLIC_APP_URL`, `EXPO_PUBLIC_API_URL`.
 - The deploy script refuses to start without `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `PUBLIC_MARKETING_URL` and `CORS_ORIGINS`; production config rejects localhost CORS and non-HTTPS API URLs.
 
@@ -60,7 +60,7 @@ GCP_PROJECT=... GCP_REGION=europe-west1 \
   bash infra/scripts/deploy-cloudrun.sh staging ghcr.io/managie-ma/managie-api:<sha>
 ```
 
-- `infra/scripts/deploy-cloudrun.sh` sets `APP_ENV`, `API_BIND`, `PUBLIC_*`, `CORS_ORIGINS`, passes optional business/billing/seller env, mounts secrets, caps `CLOUD_RUN_MAX_INSTANCES=4` (override to keep cost low), and prints the rollback command.
+- `infra/scripts/deploy-cloudrun.sh` sets `APP_ENV`, `API_BIND`, `PUBLIC_*`, `CORS_ORIGINS`, `TRUST_PROXY_HOPS=1` (one trusted Cloud Run hop so `X-Forwarded-For` rate-limit keys cannot be spoofed), passes optional business/billing/seller env, mounts secrets, caps `CLOUD_RUN_MAX_INSTANCES=4` (override to keep cost low), and prints the rollback command.
 - Service account roles needed: Cloud Run Developer, Artifact Registry Reader, Secret Manager Secret Accessor. **UNVERIFIED** exact IAM list until first deploy.
 
 ### 3.4 Web (Cloudflare Pages, static; build tested, upload not tested)
@@ -94,6 +94,9 @@ cd ../mobile && bunx expo export --platform android --output-dir dist
 
 Host installers/APK on a public **binaries-only** GitHub releases repo or R2 bucket (files only, no source). Desktop CSP allows `https://*.run.app` and `https://*.pages.dev` in addition to `managie.ma`; the API URL is read at runtime. Mobile reads `EXPO_PUBLIC_API_URL` at build time.
 
+- Desktop local runtime check (2026-12-19): debug binary rebuilt against fresh `apps/web/dist`, launched on the local display for 8 s — process stayed alive, no stderr, `outbox.db` WAL created under `~/.local/share/ma.managie.desktop`. Window was not visually inspected.
+- Mobile Android runtime: Maestro flows in `apps/mobile/e2e/maestro/` (demo login, POS cash sale, navigation + logout) run in CI job `mobile-android-maestro` on an Android 35 emulator. Not run locally (no Android SDK/emulator/Maestro installed); first CI run not yet observed. Local `expo export --platform android` succeeds (Hermes bundle, 7.4 MB).
+
 ### 3.7 Custom domain switch later
 
 1. `👉 YOU DO THIS`: buy `managie.ma`, add the zone in Cloudflare, set nameservers at the registrar.
@@ -113,7 +116,7 @@ gh api -X PUT repos/ManagieMA/managiema/branches/main/protection --input - <<'EO
 EOF
 ```
 
-Release tag on green `main`: `v1.0.0-rc2` (tag `v1.0.0-rc1` already existed remotely at an older commit and was not rewritten).
+Release tag on green `main`: `v1.0.0-rc4` (older `v1.0.0-rc1` tag was not rewritten). Security scans run in `.github/workflows/security.yml` on push/PR/weekly: gitleaks full history, `bun audit` gate (fails on high/critical), RustSec audit, Trivy repo + API image, ZAP baseline (report only).
 
 ## 4. Smoke tests, rollback, restore
 
@@ -219,5 +222,5 @@ Restore uses `--clean --if-exists` (destructive to the target) and ends with a b
 | Directeur de publication, hébergeur | `legal` | |
 | Later: Apple / Google / signing / gateway accounts + API keys | GitHub Secrets / Secret Manager | |
 
-**Tested in this repo:** local build/tests, API smoke, billing mock matrix, web e2e audit, desktop Rust tests, `usage` and `check:docs` scripts, backup/restore script syntax.
-**Not tested here:** real Cloud Run/Cloudflare/Neon deploy, real R2 backup/restore, Docker builds (no Docker installed), payment gateway sandbox, physical printer/scanner, Android/iOS device runs, Lighthouse/ZAP/gitleaks (not installed).
+**Tested in this repo:** local build/tests, `bun run check` (17 steps incl. docs budget + security static), API smoke (69 checks, incl. credit policy/limit, atomic PIN lockout, year-based sale refs), migration 0005 append-only triggers verified against local Postgres, web e2e audit, desktop Rust tests (26) + debug launch on local display, Android Hermes export, gitleaks v8.30.1 via podman (0 leaks), `bun audit` gate (0 high/critical, 6 moderate), Trivy 0.77 fs via podman (0 HIGH/CRITICAL vulns/misconfigs), `/metrics` token check (401/401/200; 404 in production without token), `usage` and `check:docs` scripts, backup/restore script syntax.
+**Not tested here:** real Cloud Run/Cloudflare/Neon deploy, real R2 backup/restore, Docker/Trivy image build scan (no Docker locally; podman fs scan only), payment gateway sandbox, physical printer/scanner, Android emulator Maestro flows and iOS device runs, ZAP baseline and security CI workflow execution on GitHub (no `gh`), desktop window visual content.
