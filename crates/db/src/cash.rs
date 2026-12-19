@@ -79,6 +79,43 @@ pub struct ZReport {
     pub difference: Option<i64>,
 }
 
+/// Combine sale tender totals with customer payment totals by method (sorted by method).
+fn merge_method_totals(mut base: Vec<MethodTotal>, extra: Vec<MethodTotal>) -> Vec<MethodTotal> {
+    for item in extra {
+        if let Some(existing) = base.iter_mut().find(|m| m.method == item.method) {
+            existing.count += item.count;
+            existing.amount += item.amount;
+        } else {
+            base.push(item);
+        }
+    }
+    base.sort_by(|a, b| a.method.cmp(&b.method));
+    base
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn z_report_merges_customer_payments_into_method_cash() {
+        let sales = vec![MethodTotal { method: "cash".to_string(), count: 1, amount: 8000 }];
+        let customer_payments = vec![MethodTotal { method: "cash".to_string(), count: 1, amount: 4000 }];
+        let merged = merge_method_totals(sales, customer_payments);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].count, 2);
+        assert_eq!(merged[0].amount, 12000);
+    }
+
+    #[test]
+    fn z_report_keeps_distinct_methods_sorted() {
+        let sales = vec![MethodTotal { method: "cash".to_string(), count: 1, amount: 8000 }];
+        let customer_payments = vec![MethodTotal { method: "transfer".to_string(), count: 1, amount: 4000 }];
+        let merged = merge_method_totals(sales, customer_payments);
+        assert_eq!(merged.iter().map(|m| m.method.as_str()).collect::<Vec<_>>(), vec!["cash", "transfer"]);
+    }
+}
+
 fn session_columns() -> &'static str {
     "business_id, id, opened_by, opened_at, opening_float, closed_by, closed_at, counted_cash, expected_cash, difference, status, notes"
 }
@@ -208,7 +245,7 @@ pub async fn z_report(
     .bind(session_id)
     .fetch_one(&mut *conn)
     .await?;
-    let by_method = sqlx::query_as::<_, MethodTotal>(
+    let sale_methods = sqlx::query_as::<_, MethodTotal>(
         "SELECT sp.method, COUNT(*)::bigint AS count, COALESCE(SUM(sp.amount),0)::bigint AS amount
          FROM sale_payments sp JOIN sales s ON s.business_id = sp.business_id AND s.id = sp.sale_id
          WHERE sp.business_id = $1 AND s.cash_session_id = $2
@@ -218,6 +255,17 @@ pub async fn z_report(
     .bind(session_id)
     .fetch_all(&mut *conn)
     .await?;
+    // Customer credit payments received in cash during this session are cash-in for the drawer.
+    let payment_methods = sqlx::query_as::<_, MethodTotal>(
+        "SELECT method, COUNT(*)::bigint AS count, COALESCE(SUM(amount),0)::bigint AS amount
+         FROM payments WHERE business_id = $1 AND cash_session_id = $2
+         GROUP BY method ORDER BY method",
+    )
+    .bind(business_id)
+    .bind(session_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let by_method = merge_method_totals(sale_methods, payment_methods);
     let cash_movements = sqlx::query_as::<_, CashMovement>(
         "SELECT * FROM cash_movements WHERE business_id = $1 AND session_id = $2 ORDER BY at, id",
     )
@@ -231,8 +279,7 @@ pub async fn z_report(
         .iter()
         .filter(|m| m.method == "cash")
         .map(|m| m.amount)
-        .sum::<i64>()
-        .min(totals.get::<i64, _>("sales_total"));
+        .sum();
     let expected_cash = session.opening_float + cash_sales + cash_in - cash_out;
     Ok(Some(ZReport {
         session,

@@ -12,7 +12,7 @@ missing_docs = "deny"
 [dependencies]
 managie-domain = { path = "../domain" }
 managie-billing = { path = "../billing" }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate", "derive", "macros"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "uuid", "chrono", "json", "migrate", "derive", "macros"] }
 serde = { workspace = true }
 serde_json = "1.0"
 thiserror = { workspace = true }

@@ -217,6 +217,11 @@ async function main(): Promise<void> {
   check("customer balance after 40,00 DH payment = 60,00 DH", payment.body?.customer_balance === 6000, payment.body);
   check("payment has one allocation of 40,00 DH", payment.body?.allocations?.length === 1 && payment.body.allocations[0].amount === 4000, payment.body?.allocations);
   check("payment row includes cash_session_id field", payment.body?.payment && "cash_session_id" in payment.body.payment, payment.body?.payment);
+  check("cash customer payment is linked to the open cash session", payment.body?.payment?.cash_session_id === sessionId, payment.body?.payment);
+  const zPayment = await call("GET", `/v1/cash/sessions/${sessionId}/zreport`, { token: a.token, businessId: a.businessId });
+  check("Z report includes cash customer payment (500 + 80 + 40 = 620,00 DH)", zPayment.body?.expected_cash === 62_000, zPayment.body);
+  const zPaymentCash = zPayment.body?.by_method?.find((m: any) => m.method === "cash");
+  check("Z report cash method combines sale 80,00 DH + payment 40,00 DH", zPaymentCash?.amount === 12_000, zPayment.body?.by_method);
 
   const overpay = await call("POST", "/v1/payments", {
     token: a.token,
@@ -270,11 +275,11 @@ async function main(): Promise<void> {
   check("replayed idempotent sale returns the same sale id", first.status === 201 && replay.status === 201 && first.body?.sale?.id === replay.body?.sale?.id, { first: first.body?.sale?.id, replay: replay.body?.sale?.id });
 
   const z2 = await call("GET", `/v1/cash/sessions/${sessionId}/zreport`, { token: a.token, businessId: a.businessId });
-  check("Z report expected cash = 500 + 80 + 80 = 660,00 DH", z2.body?.expected_cash === 66_000, z2.body);
+  check("Z report expected cash = 500 + 80 + 40 + 80 = 700,00 DH", z2.body?.expected_cash === 70_000, z2.body);
   const close = await call("POST", `/v1/cash/sessions/${sessionId}/close`, {
     token: a.token,
     businessId: a.businessId,
-    body: { counted_cash: 66_000 },
+    body: { counted_cash: 70_000 },
   });
   check("close session returns 200 with difference 0", close.status === 200 && close.body?.difference === 0, close.body);
 
@@ -284,6 +289,22 @@ async function main(): Promise<void> {
   check("user B cannot read business A sale (403)", crossSale.status === 403, crossSale.body);
   const ownEmpty = await call("GET", "/v1/sales", { token: b.token, businessId: b.businessId });
   check("user B sees no sales in their own business", ownEmpty.status === 200 && Array.isArray(ownEmpty.body) && ownEmpty.body.length === 0, ownEmpty.body);
+
+  console.log("\n[7b] Onboarding defaults and demo protection");
+  const defaults = await call("GET", "/v1/categories", { token: b.token, businessId: b.businessId });
+  check("new business gets 4 default categories (onboarding RLS seed)", defaults.status === 200 && Array.isArray(defaults.body) && defaults.body.length === 4, defaults.body);
+  const taxRates = await call("GET", "/v1/tax-rates", { token: b.token, businessId: b.businessId });
+  check("new business gets 5 default tax rates", taxRates.status === 200 && Array.isArray(taxRates.body) && taxRates.body.length === 5, taxRates.body);
+  const demoLogin = await call("POST", "/v1/auth/demo", { body: {} });
+  if (demoLogin.status === 200) {
+    const demoDelete = await call("DELETE", "/v1/account", {
+      token: demoLogin.body.access_token,
+      body: { password: "anything" },
+    });
+    check("demo account cannot be deleted (403)", demoDelete.status === 403, demoDelete.body);
+  } else {
+    console.log("  (demo mode disabled; demo delete check skipped)");
+  }
 
   console.log("\n[8] Hostile inputs");
   const negativeSale = await call("POST", "/v1/sales", {

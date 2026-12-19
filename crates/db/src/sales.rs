@@ -673,9 +673,20 @@ pub async fn record_payment_locked(
     }
     let at = input.at.unwrap_or(now);
     let payment_id = input.id.unwrap_or_else(Uuid::now_v7);
+    // Cash received from a customer belongs to the open cash session so the Z report includes it.
+    let cash_session: Option<Uuid> = if method == PaymentMethod::Cash {
+        sqlx::query_scalar(
+            "SELECT id FROM cash_sessions WHERE business_id = $1 AND status = 'open' LIMIT 1",
+        )
+        .bind(business_id)
+        .fetch_optional(&mut *conn)
+        .await?
+    } else {
+        None
+    };
     sqlx::query(
-        "INSERT INTO payments (business_id, id, customer_id, amount, method, at, reference, note, created_by, idempotency_key)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+        "INSERT INTO payments (business_id, id, customer_id, amount, method, at, reference, note, cash_session_id, created_by, idempotency_key)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
     )
     .bind(business_id)
     .bind(payment_id)
@@ -685,6 +696,7 @@ pub async fn record_payment_locked(
     .bind(at)
     .bind(&input.reference)
     .bind(&input.note)
+    .bind(cash_session)
     .bind(actor)
     .bind(&idem)
     .execute(&mut *conn)

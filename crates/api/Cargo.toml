@@ -31,7 +31,7 @@ serde_json = "1.0"
 base64 = "0.22.1"
 chrono = { workspace = true }
 uuid = { workspace = true }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "uuid", "chrono", "json", "migrate"] }
 utoipa = { version = "6.0.0", features = ["chrono", "uuid"] }
 tracing = "0.1.45"
 thiserror = { workspace = true }

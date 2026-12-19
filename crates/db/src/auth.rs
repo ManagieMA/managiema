@@ -355,6 +355,11 @@ async fn insert_business(
         .iter()
         .map(|m| m.as_str().to_string())
         .collect();
+    // RLS scope for the default tax rates and categories inserted right after the business row.
+    sqlx::query("SELECT set_config('app.tenant_id', $1, true)")
+        .bind(business_id.to_string())
+        .execute(&mut *conn)
+        .await?;
     sqlx::query(
         "INSERT INTO businesses (id, name, legal_form, capital, address, city, ice, if_number, rc, rc_tribunal,
              patente, cnss, rib, phone, email, subject_to_tva, business_type, modules,

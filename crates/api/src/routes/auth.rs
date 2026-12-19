@@ -393,6 +393,10 @@ pub async fn delete_account(
     let Some(user) = auth::find_user_by_email_for_id(state.db.pool(), session.user_id).await? else {
         return Ok(StatusCode::NO_CONTENT);
     };
+    // The shared demo account must never be deletable through this endpoint.
+    if user.password_hash == "!demo" {
+        return Err(ApiError::forbidden("the demo account cannot be deleted"));
+    }
     if user.password_hash != "!demo" {
         let provided = input.password.unwrap_or_default();
         if !managie_auth::verify_secret(&provided, &user.password_hash) {
