@@ -4,6 +4,12 @@ Generated from git history by `bun run changelog`. One line per commit, newest f
 
 ## 2026-12-19
 
+- docs: cut documentation to the five-file budget and rewrite ship guide
+- ci(deploy): ship the free stack with full Cloud Run env, web Pages deploy and nightly R2 backups
+- chore(desktop): allow free-tier API origins in the Tauri CSP
+- fix(mobile): keep the per-business outbox on logout and token expiry
+- fix(sync): keep rejected offline commands in the web outbox
+- fix(backend): harden onboarding RLS, TLS, Z-report and issued document immutability
 - chore: ignore AI working notes
 ## 2026-12-18
 
