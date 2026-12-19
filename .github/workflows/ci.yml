@@ -184,6 +184,89 @@ jobs:
         working-directory: apps/mobile
         run: bunx expo export --platform android --output-dir dist
 
+  mobile-android-maestro:
+    name: Mobile Android emulator (Maestro flows)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: managie
+          POSTGRES_PASSWORD: managie
+          POSTGRES_DB: managie
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U managie"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://managie:managie@127.0.0.1:54329/managie
+      API_BIND: 127.0.0.1:8080
+      PUBLIC_API_URL: http://127.0.0.1:8080
+      DEMO_MODE: "true"
+      BILLING_PROVIDER: mock
+      JWT_SECRET: ci-only-secret-value-not-used-in-production-0123456789
+      APP_ENV: development
+      EXPO_PUBLIC_API_URL: http://10.0.2.2:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - run: bun install --frozen-lockfile
+      - name: Migrate and start API
+        run: |
+          cargo run -q -p managie-api -- migrate
+          cargo build -q -p managie-api
+          ./target/debug/managie-api > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/healthz && exit 0; sleep 2; done
+          cat /tmp/api.log
+          exit 1
+      - name: Build Android debug APK
+        working-directory: apps/mobile
+        run: |
+          bunx expo prebuild --platform android --no-install --clean
+          cd android
+          ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Install Maestro CLI (zip release, no curl | sh)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/maestro.zip
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro"
+          echo "$RUNNER_TEMP/maestro/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/maestro/bin/maestro" --version
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Maestro flows on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 300
+          script: |
+            adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            maestro --no-ansi --platform android test apps/mobile/e2e/maestro --format junit --output maestro-report.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-android-report
+          path: maestro-report.xml
+
   mobile-ios:
     name: Mobile iOS simulator build (unsigned)
     runs-on: macos-15

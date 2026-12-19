@@ -1,0 +1,49 @@
+appId: ma.managie.app
+---
+# Opens the cash register (if needed), adds a demo product and completes a cash sale.
+- launchApp
+- tapOn: "Caisse"
+- extendedWaitUntil:
+    visible: "Point de vente"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Ouvrir la caisse"
+    commands:
+      - tapOn:
+          text: "Ouvrir la caisse"
+          index: 0
+      - tapOn:
+          text: "Fond de caisse.*"
+      - inputText: "200"
+      - tapOn:
+          text: "Ouvrir la caisse"
+          below: "Fond de caisse.*"
+- extendedWaitUntil:
+    visible: "Caisse ouverte"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Huile de table Lesieur 5L.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Huile de table Lesieur 5L.*"
+- scrollUntilVisible:
+    element:
+      text: "Encaisser.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Encaisser.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Mode de paiement"
+    timeout: 15000
+- tapOn:
+    text: "Encaisser.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Vente enregistrée"
+    timeout: 30000
+- assertVisible: "Terminé"

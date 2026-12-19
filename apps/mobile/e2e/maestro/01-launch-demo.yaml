@@ -1,0 +1,15 @@
+appId: ma.managie.app
+---
+# Cold start, login screen renders, demo account opens the offline-capable shell.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Bon retour"
+    timeout: 30000
+- assertVisible: "Ouvrir la démo"
+- tapOn: "Ouvrir la démo"
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 30000
+- assertVisible: "Caisse"
+- assertVisible: "Plus"

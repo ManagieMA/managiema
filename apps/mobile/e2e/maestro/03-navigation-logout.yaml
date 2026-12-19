@@ -1,0 +1,29 @@
+appId: ma.managie.app
+---
+# Visits the More menu, opens Settings, then signs out back to the login screen.
+- launchApp
+- tapOn:
+    text: "Plus"
+    index: 0
+- extendedWaitUntil:
+    visible: "Paramètres"
+    timeout: 15000
+- tapOn:
+    text: "Paramètres"
+    index: 0
+- extendedWaitUntil:
+    visible: "Apparence"
+    timeout: 15000
+- back
+- tapOn:
+    text: "Plus"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Se déconnecter"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Se déconnecter"
+- extendedWaitUntil:
+    visible: "Bon retour"
+    timeout: 30000
