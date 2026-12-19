@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQueryClient } from '@tanstack/react-query'
 import { isApiError, unwrap, type Schemas } from '@managie/api-client'
 import { api, apiBridge, tokens } from '@/lib/api'
-import { clearTenantLocalData, requestOutboxFlush } from '@/lib/offline'
+import { requestOutboxFlush } from '@/lib/offline'
 
 export type User = Schemas['User']
 export type BusinessAccess = Schemas['BusinessAccess']
@@ -104,17 +104,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signedInRef = useRef(false)
 
   const clear = useCallback(async () => {
-    const previousBusinessId = apiBridge.businessId ?? businessIdRef.current
+    // Keep the per-business outbox on logout or token expiry: an unsynced sale must
+    // survive an expired session and flush after the next sign-in.
     apiBridge.businessId = null
     signedInRef.current = false
     await tokens.setTokens(null, null)
-    if (previousBusinessId) {
-      try {
-        await clearTenantLocalData(previousBusinessId)
-      } catch {
-        // Local cleanup best-effort; never block logout.
-      }
-    }
     await saveSnapshot(null)
     userRef.current = null
     businessesRef.current = []
