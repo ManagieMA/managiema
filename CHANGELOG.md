@@ -2,8 +2,20 @@
 
 Generated from git history by `bun run changelog`. One line per commit, newest first.
 
+## 2026-12-20
+
+- feat(web,pay): ticket settings, POS credit ticket, public pay page and realtime alerts
+- feat(pay): pay-by-QR credit tickets with manual and signed-gateway flows
+- feat(receipt): shared ticket layout IR with HTML, text and 1-bit raster renderers
+- fix(tax): resolve active tax rates by date across POS, products and documents
+- fix(web): start demo from marketing entry query
+- fix(marketing): align legal, pricing, CSP and runtime assets
+- fix(web): retain rejected sync commands and add backoff scheduler
+- fix(api-client): single-flight token refresh and expire stale sessions
+- fix(domain): parse money and quantities with shared integer helpers
 ## 2026-12-19
 
+- chore(changelog): regenerate changelog
 - docs: document verified security scans and desktop/mobile runtime status
 - test(mobile): add Maestro Android flows and emulator CI job
 - feat(ci): add security workflow with gitleaks, audit gate, Trivy and ZAP
