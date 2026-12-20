@@ -5,6 +5,7 @@
   "workspaces": [
     "apps/web",
     "apps/marketing",
+    "apps/pay",
     "apps/mobile",
     "apps/desktop",
     "packages/*"
@@ -25,14 +26,20 @@
     "test:billing": "bun tools/billing-test.ts",
     "usage": "bun tools/usage.ts",
     "changelog": "bun tools/changelog.ts",
-    "check:docs": "bun tools/check-docs.ts"
+    "check:docs": "bun tools/check-docs.ts",
+    "build:pay": "bun tools/build-pay.ts",
+    "serve:pay": "bun tools/serve-pay.ts"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@types/bun": "1.4.5",
     "@types/node": "26.6.12",
+    "@zxing/library": "^0.23.0",
     "embedded-postgres": "18.7.0-beta.19",
+    "jsqr": "1.4.0",
     "pg": "8.23.1",
     "playwright": "^1.66.1",
+    "qrcode-generator": "2.0.4",
     "typescript": "6.0.3"
   }
 }

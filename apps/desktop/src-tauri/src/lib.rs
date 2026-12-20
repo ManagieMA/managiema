@@ -398,6 +398,36 @@ async fn print_escpos(
     .map_err(|e| format!("printer task failed: {e}"))?
 }
 
+/// Print a full-page 1-bit ticket raster (already rendered by the web layer) over ESC/POS.
+/// Bands are chunked, then optional feed/cut, copies and drawer kick are appended.
+#[tauri::command]
+async fn print_raster(
+    target: String,
+    image: escpos::RasterImage,
+    cut: Option<bool>,
+    open_drawer: Option<bool>,
+    drawer_pin: Option<u8>,
+    drawer_on_ms: Option<u8>,
+    drawer_off_ms: Option<u8>,
+    copies: Option<u8>,
+) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let defaults = escpos::RasterTicketOptions::default();
+        let opts = escpos::RasterTicketOptions {
+            cut: cut.unwrap_or(defaults.cut),
+            open_drawer: open_drawer.unwrap_or(defaults.open_drawer),
+            drawer_pin: drawer_pin.unwrap_or(defaults.drawer_pin),
+            drawer_on_ms: drawer_on_ms.unwrap_or(defaults.drawer_on_ms),
+            drawer_off_ms: drawer_off_ms.unwrap_or(defaults.drawer_off_ms),
+            copies: copies.unwrap_or(defaults.copies),
+        };
+        let bytes = escpos::encode_raster_ticket(&image, &opts)?;
+        escpos::send(&target, &bytes)
+    })
+    .await
+    .map_err(|e| format!("printer task failed: {e}"))?
+}
+
 /// Send init + cash drawer kick (pin 2, 50ms on / 500ms off) without printing blank lines.
 #[tauri::command]
 async fn open_cash_drawer(target: String) -> Result<usize, String> {
@@ -602,43 +632,64 @@ fn outbox_set_cursor_conn(conn: &Connection, cursor: &str) -> Result<(), String>
 
 #[tauri::command]
 fn outbox_add(state: State<'_, Db>, entry: OutboxEntry) -> Result<OutboxEntry, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_add_conn(&conn, entry)
 }
 
 #[tauri::command]
 fn outbox_list(state: State<'_, Db>) -> Result<Vec<OutboxEntry>, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_list_conn(&conn)
 }
 
 #[tauri::command]
 fn outbox_remove(state: State<'_, Db>, id: String) -> Result<u64, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_remove_conn(&conn, &id)
 }
 
 #[tauri::command]
 fn outbox_clear(state: State<'_, Db>) -> Result<u64, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_clear_conn(&conn)
 }
 
 #[tauri::command]
 fn outbox_count(state: State<'_, Db>) -> Result<u64, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_count_conn(&conn)
 }
 
 #[tauri::command]
 fn outbox_get_cursor(state: State<'_, Db>) -> Result<Option<String>, String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_get_cursor_conn(&conn)
 }
 
 #[tauri::command]
 fn outbox_set_cursor(state: State<'_, Db>, cursor: String) -> Result<(), String> {
-    let conn = state.0.lock().map_err(|_| "outbox lock poisoned".to_string())?;
+    let conn = state
+        .0
+        .lock()
+        .map_err(|_| "outbox lock poisoned".to_string())?;
     outbox_set_cursor_conn(&conn, &cursor)
 }
 
@@ -680,6 +731,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             runtime_config,
             print_escpos,
+            print_raster,
             open_cash_drawer,
             open_drawer_pulse,
             outbox_add,
@@ -731,7 +783,8 @@ mod tests {
         let dir = temp_dir("outbox-dup");
         let conn = open_db(dir.clone()).unwrap();
 
-        let first = outbox_add_conn(&conn, entry("id-1", "sale.create", r#"{"a":1}"#, 5000)).unwrap();
+        let first =
+            outbox_add_conn(&conn, entry("id-1", "sale.create", r#"{"a":1}"#, 5000)).unwrap();
         assert!(first.inserted);
         assert_eq!(first.seq, 1);
 
@@ -744,7 +797,8 @@ mod tests {
         assert_eq!(duplicate.seq, first.seq);
 
         // Second entry has an older client timestamp but must follow insertion order (seq).
-        let second = outbox_add_conn(&conn, entry("id-2", "invoice.pay", r#"{"b":2}"#, 10)).unwrap();
+        let second =
+            outbox_add_conn(&conn, entry("id-2", "invoice.pay", r#"{"b":2}"#, 10)).unwrap();
         assert!(second.inserted);
         // SQLite AUTOINCREMENT may skip a seq value on a conflicting insert; it must only grow.
         assert!(second.seq > first.seq);

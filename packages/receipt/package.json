@@ -1,0 +1,23 @@
+{
+  "name": "@managie/receipt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./raster": "./src/raster.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "tsc --noEmit && bun test"
+  },
+  "dependencies": {
+    "@managie/domain": "workspace:*",
+    "@managie/design-tokens": "workspace:*",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@types/bun": "1.4.5",
+    "jsqr": "1.4.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,10 @@
+/** managie.ma shared receipt layout IR and renderers (HTML, plain text, 1-bit raster). */
+export * from './types'
+export * from './labels'
+export * from './primitives'
+export * from './qr'
+export * from './code128'
+export * from './html'
+export * from './text'
+export * from './raster'
+export * from './from-sale'
