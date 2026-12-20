@@ -4,7 +4,9 @@ import { Download, Package, Pencil, Plus, Search, Trash2, Upload, X } from 'luci
 import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, PageHeader, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
 import { api, fetchApiBlob } from '@/lib/api'
-import { errorMessage, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput } from '@/lib/format'
+import { errorMessage, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, todayIsoDate } from '@/lib/format'
+import { useSession } from '@/lib/session'
+import { activeTaxRates, defaultTaxRateId } from '@/lib/tax'
 import { downloadBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 
@@ -40,7 +42,7 @@ const EMPTY_FORM: FormState = {
   unit: 'piece',
   purchasePrice: '0',
   sellPrice: '',
-  taxRateId: 'tva20',
+  taxRateId: '',
   minStock: '0',
   reorderQty: '0',
   openingStock: '0',
@@ -49,6 +51,7 @@ const EMPTY_FORM: FormState = {
 
 export function ProductsPage() {
   const { t, money, qty, unit } = useI18n()
+  const { business } = useSession()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
@@ -75,6 +78,8 @@ export function ProductsPage() {
   const categories = categoriesQuery.data ?? []
   const suppliers = suppliersQuery.data ?? []
   const rates = ratesQuery.data ?? []
+  const taxDate = todayIsoDate()
+  const activeRates = useMemo(() => activeTaxRates(rates, taxDate), [rates, taxDate])
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase()
@@ -85,8 +90,13 @@ export function ProductsPage() {
   }, [products, search])
 
   const openCreate = () => {
+    const taxRateId = defaultTaxRateId(rates, business?.subject_to_tva !== false, taxDate)
+    if (!taxRateId) {
+      toast.error(t('settings.noRates'))
+      return
+    }
     setEditing(null)
-    setForm({ ...EMPTY_FORM, taxRateId: rates[0]?.id ?? 'tva20' })
+    setForm({ ...EMPTY_FORM, taxRateId })
     setFormError(null)
     setDialogOpen(true)
   }
@@ -130,6 +140,10 @@ export function ProductsPage() {
     }
     if (Number.isNaN(minStock) || Number.isNaN(reorderQty) || Number.isNaN(openingStock)) {
       setFormError(t('common.invalidValue'))
+      return
+    }
+    if (!form.taxRateId) {
+      setFormError(t('settings.noRates'))
       return
     }
     const body = {
@@ -397,7 +411,7 @@ export function ProductsPage() {
           </Field>
           <Field label={t('products.tva')} htmlFor="p-tax">
             <Select id="p-tax" value={form.taxRateId} onChange={(event) => setForm({ ...form, taxRateId: event.target.value })}>
-              {rates.map((rate) => (
+              {activeRates.map((rate) => (
                 <option key={rate.id} value={rate.id}>
                   {rate.label}
                 </option>

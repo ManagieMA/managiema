@@ -56,18 +56,75 @@ export function validateTaxRate(rate: TaxRate): boolean {
   return rate.id.length > 0 && rate.label.length > 0
 }
 
+function isEffectiveOn(rate: TaxRate, documentDate: string): boolean {
+  return (
+    rate.effectiveFrom <= documentDate &&
+    (rate.effectiveTo === undefined || documentDate < rate.effectiveTo)
+  )
+}
+
 /** Resolve the configured rate for a document date. Rates are data, never hardcoded. */
 export function resolveTaxRate(
   rates: readonly TaxRate[],
   id: string,
   documentDate: string,
 ): TaxRate | undefined {
-  return rates.find(
-    (rate) =>
-      rate.id === id &&
-      rate.effectiveFrom <= documentDate &&
-      (rate.effectiveTo === undefined || documentDate < rate.effectiveTo),
-  )
+  let resolved: TaxRate | undefined
+  for (const rate of rates) {
+    if (rate.id !== id || !isEffectiveOn(rate, documentDate)) continue
+    // Versions of the same id may overlap; the most recent effective version wins.
+    if (resolved === undefined || rate.effectiveFrom >= resolved.effectiveFrom) resolved = rate
+  }
+  return resolved
+}
+
+/** One currently effective version per rate id on a document date. */
+export function effectiveTaxRates(
+  rates: readonly TaxRate[],
+  documentDate: string,
+): TaxRate[] {
+  const byId = new Map<string, TaxRate>()
+  for (const rate of rates) {
+    if (!isEffectiveOn(rate, documentDate)) continue
+    const current = byId.get(rate.id)
+    if (current === undefined || rate.effectiveFrom >= current.effectiveFrom) {
+      byId.set(rate.id, rate)
+    }
+  }
+  return [...byId.values()]
+}
+
+/**
+ * Pick the default configured tax rate id for a new product/line on a date.
+ * TVA-subject businesses use the highest active non-exempt rate; non-TVA
+ * businesses use an active exempt/zero rate. Never falls back to a hardcoded id.
+ */
+export function defaultTaxRateId(
+  rates: readonly TaxRate[],
+  subjectToTva: boolean,
+  documentDate: string,
+): string | undefined {
+  const active = effectiveTaxRates(rates, documentDate)
+  if (!subjectToTva) {
+    const exempt = active
+      .filter((rate) => rate.exempt === true || rate.rateBasisPoints === 0)
+      .sort(
+        (a, b) =>
+          Number(b.exempt === true) - Number(a.exempt === true) ||
+          b.effectiveFrom.localeCompare(a.effectiveFrom) ||
+          a.id.localeCompare(b.id),
+      )
+    return exempt[0]?.id
+  }
+  const taxable = active
+    .filter((rate) => rate.exempt !== true && rate.rateBasisPoints > 0)
+    .sort(
+      (a, b) =>
+        b.rateBasisPoints - a.rateBasisPoints ||
+        b.effectiveFrom.localeCompare(a.effectiveFrom) ||
+        a.id.localeCompare(b.id),
+    )
+  return taxable[0]?.id
 }
 
 export function computeLine(input: DocumentLineInput): ComputedLine {

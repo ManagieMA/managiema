@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Store } from 'lucide-react'
 import { unwrap } from '@managie/api-client'
 import { Button, Card, EmptyState, Field, Input, InlineAlert, useToast } from '@managie/ui-web'
 import { api } from '@/lib/api'
-import { errorMessage, parseMoneyInput, parseQtyInput } from '@/lib/format'
+import { errorMessage, parseMoneyInput, parseQtyInput, todayIsoDate } from '@/lib/format'
+import { defaultTaxRateId } from '@/lib/tax'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 
@@ -50,6 +51,11 @@ export function OnboardingPage() {
   const [productStock, setProductStock] = useState(draft?.productStock ?? '10')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const ratesQuery = useQuery({
+    queryKey: ['tax-rates'],
+    enabled: Boolean(business),
+    queryFn: async () => unwrap(await api.GET('/v1/tax-rates')),
+  })
 
   useEffect(() => {
     if (step >= 3) return
@@ -130,7 +136,6 @@ export function OnboardingPage() {
               default_tax_mode: business.default_tax_mode,
               allow_negative_stock: business.allow_negative_stock,
               invoice_prefix: business.invoice_prefix,
-              modules: null,
             },
           }),
         )
@@ -172,6 +177,16 @@ export function OnboardingPage() {
       setError(t('onboarding.errorProduct'))
       return
     }
+    if (!business) {
+      setError(t('onboarding.errorName'))
+      setStep(1)
+      return
+    }
+    const taxRateId = defaultTaxRateId(ratesQuery.data ?? [], business.subject_to_tva !== false, todayIsoDate())
+    if (!taxRateId) {
+      setError(t('settings.noRates'))
+      return
+    }
     setBusy(true)
     try {
       unwrap(
@@ -184,7 +199,7 @@ export function OnboardingPage() {
             // No invented margin: the owner sets the purchase price later.
             purchase_price: 0,
             sell_price: price,
-            tax_rate_id: business?.subject_to_tva === false ? 'exempt' : 'tva20',
+            tax_rate_id: taxRateId,
             min_stock_milli: 0,
             reorder_qty_milli: 0,
             active: true,

@@ -6,6 +6,7 @@ import { unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, PageHeader, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
 import { api, fetchApiBlob } from '@/lib/api'
 import { docStatusTone, docTypeLabel, errorMessage, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, todayIsoDate } from '@/lib/format'
+import { activeTaxRates, defaultTaxRateId } from '@/lib/tax'
 import { downloadBlob, openBlob } from '@/lib/print'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
@@ -71,10 +72,12 @@ export function DocumentsPage() {
   const customers = customersQuery.data ?? []
   const products = productsQuery.data ?? []
   const rates = ratesQuery.data ?? []
+  const taxDate = todayIsoDate()
+  const activeRates = useMemo(() => activeTaxRates(rates, taxDate), [rates, taxDate])
 
   const customerMap = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
-  const rateById = useMemo(() => new Map(rates.map((r) => [r.id, r])), [rates])
+  const rateById = useMemo(() => new Map(activeRates.map((r) => [r.id, r])), [activeRates])
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase()
@@ -95,7 +98,7 @@ export function DocumentsPage() {
           id: String(index),
           unitPrice: centimes(Math.round(line.unitPrice)),
           quantityMilli: line.quantityMilli,
-          taxRateBasisPoints: rateById.get(line.taxRateId)?.rate_bp ?? 0,
+          taxRateBasisPoints: rateById.get(line.taxRateId)?.rateBasisPoints ?? 0,
           taxMode,
         })),
       )
@@ -107,6 +110,11 @@ export function DocumentsPage() {
   }, [editor, rateById, taxMode])
 
   const openCreate = (docType: string = 'devis') => {
+    const taxRateId = defaultTaxRateId(rates, business?.subject_to_tva !== false, taxDate)
+    if (!taxRateId) {
+      toast.error(t('settings.noRates'))
+      return
+    }
     setEditorError(null)
     setEditor({
       id: null,
@@ -115,7 +123,20 @@ export function DocumentsPage() {
       dueDate: '',
       paymentTerms: '',
       notes: '',
-      lines: [{ key: crypto.randomUUID(), productId: '', description: '', quantityMilli: 1000, unitPrice: 0, taxRateId: rates[0]?.id ?? 'tva20' }],
+      lines: [{ key: crypto.randomUUID(), productId: '', description: '', quantityMilli: 1000, unitPrice: 0, taxRateId }],
+    })
+  }
+
+  const addEditorLine = () => {
+    if (!editor) return
+    const taxRateId = defaultTaxRateId(rates, business?.subject_to_tva !== false, taxDate)
+    if (!taxRateId) {
+      setEditorError(t('settings.noRates'))
+      return
+    }
+    setEditor({
+      ...editor,
+      lines: [...editor.lines, { key: crypto.randomUUID(), productId: '', description: '', quantityMilli: 1000, unitPrice: 0, taxRateId }],
     })
   }
 
@@ -177,6 +198,10 @@ export function DocumentsPage() {
       }
       if (line.quantityMilli <= 0 || line.unitPrice < 0) {
         setEditorError(t('common.invalidValue'))
+        return
+      }
+      if (!line.productId && !line.taxRateId) {
+        setEditorError(t('settings.noRates'))
         return
       }
     }
@@ -471,12 +496,7 @@ export function DocumentsPage() {
                   variant="secondary"
                   size="sm"
                   icon={<Plus className="icon" aria-hidden="true" />}
-                  onClick={() =>
-                    setEditor({
-                      ...editor,
-                      lines: [...editor.lines, { key: crypto.randomUUID(), productId: '', description: '', quantityMilli: 1000, unitPrice: 0, taxRateId: rates[0]?.id ?? 'tva20' }],
-                    })
-                  }
+                  onClick={addEditorLine}
                 >
                   {t('documents.addLine')}
                 </Button>
@@ -505,7 +525,7 @@ export function DocumentsPage() {
                       </Field>
                       <Field label={t('invoices.tax')} htmlFor={`line-tax-${index}`}>
                         <Select id={`line-tax-${index}`} value={line.taxRateId} disabled={Boolean(line.productId)} onChange={(event) => updateLine(line.key, { taxRateId: event.target.value })}>
-                          {rates.map((rate) => (
+                          {activeRates.map((rate) => (
                             <option key={rate.id} value={rate.id}>
                               {rate.label}
                             </option>

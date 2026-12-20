@@ -10,9 +10,12 @@ import {
   centimes,
   computeDocument,
   computeLine,
+  createClientId,
   creditAvailable,
   customerBalance,
+  defaultTaxRateId,
   divideRoundHalfUp,
+  effectiveTaxRates,
   formatCasablancaDate,
   formatDocumentNumber,
   formatMoney,
@@ -129,6 +132,21 @@ describe('tax', () => {
     expect(resolveTaxRate(rates, 'tva20', '1999-12-31')).toBeUndefined()
     expect(validateTaxRate({ ...rates[0]!, effectiveTo: '2000-01-01' })).toBe(false)
     expect(validateTaxRate(rates[0]!)).toBe(true)
+  })
+
+  it('picks configured defaults by TVA status and effective date', () => {
+    expect(defaultTaxRateId(rates, true, '2026-12-16')).toBe('tva20')
+    expect(defaultTaxRateId(rates, false, '2026-12-16')).toBe('exempt')
+    expect(defaultTaxRateId(rates, true, '1999-12-31')).toBeUndefined()
+    expect(defaultTaxRateId(rates, false, '1999-12-31')).toBeUndefined()
+    expect(defaultTaxRateId([rates[0]!], false, '2026-12-16')).toBeUndefined()
+    const versions: TaxRate[] = [
+      { ...rates[0]!, effectiveFrom: '2000-01-01', effectiveTo: '2026-01-01', rateBasisPoints: 2000 },
+      { ...rates[0]!, effectiveFrom: '2026-01-01', rateBasisPoints: 2100 },
+    ]
+    expect(resolveTaxRate(versions, 'tva20', '2026-02-01')?.rateBasisPoints).toBe(2100)
+    expect(effectiveTaxRates(versions, '2026-02-01')).toHaveLength(1)
+    expect(effectiveTaxRates(versions, '2025-12-31')[0]?.rateBasisPoints).toBe(2000)
   })
 
   it('computes TTC and HT lines with per-line rounding', () => {
@@ -327,6 +345,11 @@ describe('identifiers and exports', () => {
     })
     expect(normalizeMoroccanPhone('+33612345678').ok).toBe(false)
     expect(formatMoroccanPhone('+212612345678')).toBe('06 12 34 56 78')
+  })
+
+  it('creates distinct client ids for rapid local records', () => {
+    const ids = new Set(Array.from({ length: 500 }, () => createClientId()))
+    expect(ids.size).toBe(500)
   })
 
   it('formats gapless yearly document numbers', () => {

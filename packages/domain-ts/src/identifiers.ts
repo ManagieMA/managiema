@@ -68,3 +68,20 @@ export function nextSequence(
   const number = counter.lastNumber + 1
   return { counter: { year, lastNumber: number }, number }
 }
+
+let localIdCounter = 0
+
+/**
+ * Client-side id for cart lines, held tickets and local records.
+ * Uses crypto.randomUUID when available; otherwise timestamp + monotonic
+ * counter + random suffix so rapid successive calls cannot collide.
+ */
+export function createClientId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto
+  if (cryptoApi !== undefined && typeof cryptoApi.randomUUID === 'function') {
+    return cryptoApi.randomUUID()
+  }
+  localIdCounter = (localIdCounter + 1) % 1_000_000_000
+  const random = Math.floor(Math.random() * 0xffffffff).toString(36)
+  return `local-${Date.now().toString(36)}-${localIdCounter.toString(36)}-${random}`
+}
