@@ -66,6 +66,13 @@ pub struct Business {
     pub invoice_prefix: String,
     /// Credit enforcement policy (`off`, `warn`, `block`).
     pub credit_policy: String,
+    /// Ticket payment provider (`manual` or `mock`).
+    pub pay_provider: String,
+    /// Business-wide printing defaults (templates, toggles).
+    #[schema(value_type = Object)]
+    pub print_settings: serde_json::Value,
+    /// Default credit payment deadline in days.
+    pub pay_deadline_days: i32,
     /// Demo tenant flag.
     pub is_demo: bool,
     /// Last demo reset date (Casablanca).

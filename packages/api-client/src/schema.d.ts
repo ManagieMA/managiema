@@ -867,6 +867,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List in-app notifications (payment events, ...). */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all notifications as read. */
+        post: operations["read_all_notifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payment attempts for the owner. */
+        get: operations["list_attempts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-attempts/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a customer-declared manual transfer (owner verified the money arrived). */
+        post: operations["confirm_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-attempts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a customer-declared manual transfer. */
+        post: operations["reject_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public pay configuration (rate-limited, no secrets). */
+        get: operations["pay_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay/webhook/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed gateway webhook (HMAC-SHA256, timestamp tolerance, idempotent). */
+        post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public pay page data for a ticket token. Unknown and malformed tokens return the same 404. */
+        get: operations["get_ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay/{token}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a card payment on the hosted mock gateway page. */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay/{token}/declare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Declare a manual transfer payment ("J'ai payé"). */
+        post: operations["declare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments": {
         parameters: {
             query?: never;
@@ -1110,6 +1280,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sales/{id}/pay-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or regenerate the pay link of a credit ticket. The previous link is revoked. */
+        post: operations["create_link"];
+        /** Revoke the active pay link of a ticket (old QR stops working). */
+        delete: operations["revoke_link"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales/{id}/reprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a ticket reprint (owner or cashier) in the audit log. */
+        post: operations["log_reprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sales/{id}/ticket": {
         parameters: {
             query?: never;
@@ -1313,6 +1518,23 @@ export interface paths {
         post?: never;
         /** Delete a tax rate version. */
         delete: operations["delete_tax_rate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ticket-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List ticket payments (append-only ledger). Filter `source=online` for online payments. */
+        get: operations["list_ticket_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1606,8 +1828,17 @@ export interface components {
             name: string;
             /** @description Patente. */
             patente?: string | null;
+            /**
+             * Format: int32
+             * @description Default credit payment deadline in days.
+             */
+            pay_deadline_days: number;
+            /** @description Ticket payment provider (`manual` or `mock`). */
+            pay_provider: string;
             /** @description Phone. */
             phone?: string | null;
+            /** @description Business-wide printing defaults (templates, toggles). */
+            print_settings: Record<string, never>;
             /** @description Registre de commerce. */
             rc?: string | null;
             /** @description Tribunal of the RC. */
@@ -1665,8 +1896,17 @@ export interface components {
             name: string;
             /** @description Patente. */
             patente?: string | null;
+            /**
+             * Format: int32
+             * @description Default credit payment deadline in days (1..=3650).
+             */
+            pay_deadline_days?: number | null;
+            /** @description Ticket payment provider: `manual` or `mock`. */
+            pay_provider?: string | null;
             /** @description Phone. */
             phone?: string | null;
+            /** @description Business-wide printing defaults (templates, toggles). */
+            print_settings?: unknown;
             /** @description RC. */
             rc?: string | null;
             /** @description RC tribunal. */
@@ -1993,6 +2233,20 @@ export interface components {
              * @description Gross total.
              */
             total: number;
+        };
+        /** @description Customer declaration for a manual bank transfer. Never marks the ticket as paid. */
+        DeclareInput: {
+            /**
+             * Format: int64
+             * @description Amount the customer says was transferred (centimes).
+             */
+            amount: number;
+            /** @description Optional proof image (base64 PNG, JPEG or WebP, max 512 KB decoded). */
+            proof_base64?: string | null;
+            /** @description Proof MIME type. */
+            proof_mime?: string | null;
+            /** @description Bank transfer reference. */
+            reference: string;
         };
         /** @description Delete the current account: revokes sessions and purges businesses where the user is the sole owner. */
         DeleteAccountInput: {
@@ -2461,6 +2715,37 @@ export interface components {
              */
             unit_cost?: number | null;
         };
+        /** @description In-app notification for the business owner. */
+        Notification: {
+            /** @description Body text. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /** @description Structured payload. */
+            data: Record<string, never>;
+            /**
+             * Format: uuid
+             * @description Notification id.
+             */
+            id: string;
+            /** @description Kind (`payment.received`, `payment.declared`, `payment.refund_due`, ...). */
+            kind: string;
+            /**
+             * Format: date-time
+             * @description Read time.
+             */
+            read_at?: string | null;
+            /** @description Short title. */
+            title: string;
+        };
         /** @description Open session input. */
         OpenSessionInput: {
             /**
@@ -2468,6 +2753,67 @@ export interface components {
              * @description Opening float in centimes.
              */
             opening_float?: number;
+        };
+        /** @description Start a gateway checkout (mock provider in dev/tests). */
+        PayCheckoutInput: {
+            /**
+             * Format: int64
+             * @description Amount to pay (centimes, <= remaining due).
+             */
+            amount: number;
+        };
+        /** @description Checkout response with the hosted payment page URL. */
+        PayCheckoutResponse: {
+            /** @description Pending payment attempt. */
+            attempt: components["schemas"]["PaymentAttemptView"];
+            /** @description Hosted payment page URL (same origin API for the mock provider). */
+            redirect_url: string;
+        };
+        /** @description Public configuration needed by the POS to print QR links (pay domain + provider availability). */
+        PayConfig: {
+            /** @description True when the hosted test gateway is available (development/tests only). */
+            mock_enabled: boolean;
+            /** @description Base URL of the public pay page (QR links are `<pay_url>/p/<token>`). */
+            pay_url: string;
+        };
+        /** @description Pay link with its plaintext token (returned once, at creation). */
+        PayLinkResponse: {
+            /** @description Link view. */
+            link: components["schemas"]["PayLinkView"];
+            /** @description Plaintext token (store it locally to reprint the QR; it is never returned again). */
+            token: string;
+            /** @description Full customer pay URL encoded in the QR. */
+            url: string;
+        };
+        /** @description Pay link returned to the owner (never includes the token hash). */
+        PayLinkView: {
+            /**
+             * Format: int64
+             * @description Amount still due when the link was read.
+             */
+            amount_due: number;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Link id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Revocation time.
+             */
+            revoked_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Sale id.
+             */
+            sale_id: string;
+            /** @description `active` or `revoked`. */
+            status: string;
         };
         /** @description Customer payment. */
         Payment: {
@@ -2535,6 +2881,63 @@ export interface components {
              * @description Payment id.
              */
             payment_id: string;
+        };
+        /** @description Payment attempt view (never includes the proof bytes). */
+        PaymentAttemptView: {
+            /**
+             * Format: int64
+             * @description Amount in centimes.
+             */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /** @description Bank transfer reference declared by the customer. */
+            declared_ref?: string | null;
+            /** @description True when the customer uploaded a proof image. */
+            has_proof: boolean;
+            /**
+             * Format: uuid
+             * @description Attempt id.
+             */
+            id: string;
+            /** @description Idempotency key. */
+            idempotency_key?: string | null;
+            /**
+             * Format: uuid
+             * @description Pay link id.
+             */
+            link_id: string;
+            /** @description Note. */
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description Paid time.
+             */
+            paid_at?: string | null;
+            /** @description Provider (`manual` or `mock`). */
+            provider: string;
+            /** @description Provider reference. */
+            provider_ref?: string | null;
+            /**
+             * Format: uuid
+             * @description Sale id.
+             */
+            sale_id: string;
+            /** @description Status. */
+            status: string;
+            /**
+             * Format: date-time
+             * @description Update time.
+             */
+            updated_at: string;
         };
         /** @description Payment input. */
         PaymentInput: {
@@ -2814,6 +3217,60 @@ export interface components {
             /** @description Unit (`piece`, `kg`, `litre`, `pack`). */
             unit?: string;
         };
+        /**
+         * @description Public pay page payload. Contains only what the customer needs to verify the
+         *     ticket and pay it: no customer identity, no phone, no purchase history.
+         */
+        PublicPayTicket: {
+            /**
+             * Format: int64
+             * @description Amount still due in centimes (authoritative).
+             */
+            amount_due: number;
+            /** @description Store name (shown for QR-swap verification). */
+            business_name: string;
+            /**
+             * Format: int32
+             * @description Payment deadline in days (informational).
+             */
+            deadline_days: number;
+            /** @description Store legal ICE (shown for QR-swap verification). */
+            ice?: string | null;
+            /**
+             * Format: uuid
+             * @description Unique link id (for the page receipt state).
+             */
+            link_id: string;
+            /**
+             * Format: int64
+             * @description Amount already paid (at the counter or online).
+             */
+            paid: number;
+            /** @description Payment reference to put in a bank transfer motive. */
+            payment_reference: string;
+            /** @description True when a customer declaration is waiting for the owner. */
+            pending_declaration: boolean;
+            /** @description Store phone. */
+            phone?: string | null;
+            /** @description Configured provider (`manual` or `mock`). */
+            provider: string;
+            /** @description Store RIB for manual transfers (only when configured). */
+            rib?: string | null;
+            /** @description Derived status: `active`, `partial`, `paid` or `cancelled`. */
+            status: string;
+            /**
+             * Format: date-time
+             * @description Ticket date/time (UTC; the page formats Africa/Casablanca).
+             */
+            ticket_at: string;
+            /** @description Ticket reference. */
+            ticket_ref: string;
+            /**
+             * Format: int64
+             * @description Ticket total in centimes.
+             */
+            total: number;
+        };
         /** @description Refresh input. */
         RefreshInput: {
             /** @description Refresh token. */
@@ -2866,6 +3323,13 @@ export interface components {
             name: string;
             /** @description Password (min 10 characters). */
             password: string;
+        };
+        /** @description Reprint audit input. */
+        ReprintInput: {
+            /** @description Output format (`html`, `raster`, `text`, `pdf`). */
+            format?: string | null;
+            /** @description Template id (`classique`, `compact`, `detaille`). */
+            template?: string | null;
         };
         /** @description Sale header. */
         Sale: {
@@ -2977,6 +3441,8 @@ export interface components {
             lines: components["schemas"]["SaleLineInput"][];
             /** @description Note. */
             note?: string | null;
+            /** @description Optional client-generated pay-link token (22 base62 chars, offline credit ticket). */
+            pay_token?: string | null;
             /** @description Payments tendered (empty = credit sale for the customer). */
             payments?: components["schemas"]["SalePaymentInput"][];
         };
@@ -3094,11 +3560,19 @@ export interface components {
         };
         /** @description Rows for the POS ticket print payload (seller identity + payload). */
         SaleTicket: {
+            /**
+             * Format: int64
+             * @description Amount still due on this ticket (server derived, includes online payments).
+             */
+            amount_due: number;
             invoice?: components["schemas"]["DocumentDetail"] | null;
+            pay_link?: components["schemas"]["PayLinkView"] | null;
             /** @description Sale detail. */
             sale: components["schemas"]["SaleDetail"];
             /** @description Seller identity snapshot for printing. */
             seller: Record<string, never>;
+            /** @description Payments received online or confirmed by the owner for this ticket. */
+            ticket_payments: components["schemas"]["TicketPayment"][];
         };
         /** @description Stock position joined with product data. */
         StockLevel: {
@@ -3557,6 +4031,69 @@ export interface components {
              */
             rate_bp: number;
         };
+        /** @description Payment received against a sale ticket (append-only ledger). */
+        TicketPayment: {
+            /**
+             * Format: int64
+             * @description Amount in centimes.
+             */
+            amount: number;
+            /**
+             * Format: date-time
+             * @description Payment time.
+             */
+            at: string;
+            /**
+             * Format: uuid
+             * @description Related payment attempt.
+             */
+            attempt_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Business id.
+             */
+            business_id: string;
+            /** @description `gateway`, `owner` or `counter`. */
+            confirmed_by: string;
+            /**
+             * Format: date-time
+             * @description Row creation time.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Actor user id (owner confirmation).
+             */
+            created_by?: string | null;
+            /**
+             * Format: int64
+             * @description Gateway fee in centimes (0 when unknown).
+             */
+            fee: number;
+            /**
+             * Format: uuid
+             * @description Payment id.
+             */
+            id: string;
+            /** @description `card`, `transfer`, ... */
+            method: string;
+            /**
+             * Format: int64
+             * @description Net amount after fees.
+             */
+            net: number;
+            /** @description Provider id (`manual`, `mock`, ...). */
+            provider?: string | null;
+            /** @description Provider transaction reference. */
+            provider_ref?: string | null;
+            /**
+             * Format: uuid
+             * @description Sale id.
+             */
+            sale_id: string;
+            /** @description `counter` or `online`. */
+            source: string;
+        };
         /** @description Top product row. */
         TopProduct: {
             /**
@@ -3749,7 +4286,7 @@ export interface components {
         };
         /** @description Webhook acknowledgement. */
         WebhookAck: {
-            /** @description Processing outcome: applied, duplicate, recorded, ignored, stale, amount_mismatch, unknown_reference. */
+            /** @description `applied`, `duplicate`, `ignored` or `refund_due`. */
             status: string;
         };
         /** @description Z report for a cash session. */
@@ -5549,6 +6086,265 @@ export interface operations {
             };
         };
     };
+    list_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+        };
+    };
+    read_all_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_attempts: {
+        parameters: {
+            query?: {
+                /** @description Filter by status (e.g. declared) */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAttemptView"][];
+                };
+            };
+        };
+    };
+    confirm_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAttemptView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reject_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAttemptView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pay_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayConfig"];
+                };
+            };
+        };
+    };
+    webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPayTicket"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayCheckoutInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayCheckoutResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    declare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclareInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAttemptView"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_payments: {
         parameters: {
             query?: {
@@ -6056,6 +6852,93 @@ export interface operations {
             };
         };
     };
+    create_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayLinkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    log_reprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReprintInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_ticket: {
         parameters: {
             query?: never;
@@ -6470,6 +7353,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_ticket_payments: {
+        parameters: {
+            query?: {
+                /** @description Filter by sale */
+                sale_id?: string;
+                /** @description counter or online */
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPayment"][];
                 };
             };
         };

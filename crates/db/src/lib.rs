@@ -14,6 +14,7 @@ pub mod catalog;
 pub mod demo;
 pub mod documents;
 pub mod models;
+pub mod pay;
 pub mod reports;
 pub mod sales;
 pub mod sync;

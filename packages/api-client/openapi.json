@@ -578,12 +578,25 @@
               "null"
             ]
           },
+          "pay_deadline_days": {
+            "description": "Default credit payment deadline in days.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "pay_provider": {
+            "description": "Ticket payment provider (`manual` or `mock`).",
+            "type": "string"
+          },
           "phone": {
             "description": "Phone.",
             "type": [
               "string",
               "null"
             ]
+          },
+          "print_settings": {
+            "description": "Business-wide printing defaults (templates, toggles).",
+            "type": "object"
           },
           "rc": {
             "description": "Registre de commerce.",
@@ -626,6 +639,9 @@
           "default_tax_mode",
           "invoice_prefix",
           "credit_policy",
+          "pay_provider",
+          "print_settings",
+          "pay_deadline_days",
           "is_demo",
           "cell_id",
           "created_at",
@@ -762,12 +778,30 @@
               "null"
             ]
           },
+          "pay_deadline_days": {
+            "description": "Default credit payment deadline in days (1..=3650).",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pay_provider": {
+            "description": "Ticket payment provider: `manual` or `mock`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "phone": {
             "description": "Phone.",
             "type": [
               "string",
               "null"
             ]
+          },
+          "print_settings": {
+            "description": "Business-wide printing defaults (templates, toggles)."
           },
           "rc": {
             "description": "RC.",
@@ -1431,6 +1465,39 @@
           "total",
           "net",
           "tax"
+        ],
+        "type": "object"
+      },
+      "DeclareInput": {
+        "description": "Customer declaration for a manual bank transfer. Never marks the ticket as paid.",
+        "properties": {
+          "amount": {
+            "description": "Amount the customer says was transferred (centimes).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "proof_base64": {
+            "description": "Optional proof image (base64 PNG, JPEG or WebP, max 512 KB decoded).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proof_mime": {
+            "description": "Proof MIME type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Bank transfer reference.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "reference"
         ],
         "type": "object"
       },
@@ -2319,6 +2386,60 @@
         ],
         "type": "object"
       },
+      "Notification": {
+        "description": "In-app notification for the business owner.",
+        "properties": {
+          "body": {
+            "description": "Body text.",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "data": {
+            "description": "Structured payload.",
+            "type": "object"
+          },
+          "id": {
+            "description": "Notification id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind (`payment.received`, `payment.declared`, `payment.refund_due`, ...).",
+            "type": "string"
+          },
+          "read_at": {
+            "description": "Read time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "Short title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "kind",
+          "title",
+          "body",
+          "data",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "OpenSessionInput": {
         "description": "Open session input.",
         "properties": {
@@ -2328,6 +2449,124 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "PayCheckoutInput": {
+        "description": "Start a gateway checkout (mock provider in dev/tests).",
+        "properties": {
+          "amount": {
+            "description": "Amount to pay (centimes, <= remaining due).",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "type": "object"
+      },
+      "PayCheckoutResponse": {
+        "description": "Checkout response with the hosted payment page URL.",
+        "properties": {
+          "attempt": {
+            "$ref": "#/components/schemas/PaymentAttemptView",
+            "description": "Pending payment attempt."
+          },
+          "redirect_url": {
+            "description": "Hosted payment page URL (same origin API for the mock provider).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt",
+          "redirect_url"
+        ],
+        "type": "object"
+      },
+      "PayConfig": {
+        "description": "Public configuration needed by the POS to print QR links (pay domain + provider availability).",
+        "properties": {
+          "mock_enabled": {
+            "description": "True when the hosted test gateway is available (development/tests only).",
+            "type": "boolean"
+          },
+          "pay_url": {
+            "description": "Base URL of the public pay page (QR links are `<pay_url>/p/<token>`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pay_url",
+          "mock_enabled"
+        ],
+        "type": "object"
+      },
+      "PayLinkResponse": {
+        "description": "Pay link with its plaintext token (returned once, at creation).",
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/PayLinkView",
+            "description": "Link view."
+          },
+          "token": {
+            "description": "Plaintext token (store it locally to reprint the QR; it is never returned again).",
+            "type": "string"
+          },
+          "url": {
+            "description": "Full customer pay URL encoded in the QR.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link",
+          "token",
+          "url"
+        ],
+        "type": "object"
+      },
+      "PayLinkView": {
+        "description": "Pay link returned to the owner (never includes the token hash).",
+        "properties": {
+          "amount_due": {
+            "description": "Amount still due when the link was read.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Link id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "revoked_at": {
+            "description": "Revocation time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "description": "`active` or `revoked`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sale_id",
+          "status",
+          "amount_due",
+          "created_at"
+        ],
         "type": "object"
       },
       "Payment": {
@@ -2432,6 +2671,107 @@
           "payment_id",
           "document_id",
           "amount"
+        ],
+        "type": "object"
+      },
+      "PaymentAttemptView": {
+        "description": "Payment attempt view (never includes the proof bytes).",
+        "properties": {
+          "amount": {
+            "description": "Amount in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "declared_ref": {
+            "description": "Bank transfer reference declared by the customer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_proof": {
+            "description": "True when the customer uploaded a proof image.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Attempt id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "Idempotency key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "link_id": {
+            "description": "Pay link id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "description": "Note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "description": "Paid time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "description": "Provider (`manual` or `mock`).",
+            "type": "string"
+          },
+          "provider_ref": {
+            "description": "Provider reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "description": "Status.",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "Update time.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "link_id",
+          "sale_id",
+          "provider",
+          "amount",
+          "status",
+          "has_proof",
+          "created_at",
+          "updated_at"
         ],
         "type": "object"
       },
@@ -2946,6 +3286,101 @@
         ],
         "type": "object"
       },
+      "PublicPayTicket": {
+        "description": "Public pay page payload. Contains only what the customer needs to verify the\nticket and pay it: no customer identity, no phone, no purchase history.",
+        "properties": {
+          "amount_due": {
+            "description": "Amount still due in centimes (authoritative).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_name": {
+            "description": "Store name (shown for QR-swap verification).",
+            "type": "string"
+          },
+          "deadline_days": {
+            "description": "Payment deadline in days (informational).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "ice": {
+            "description": "Store legal ICE (shown for QR-swap verification).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "link_id": {
+            "description": "Unique link id (for the page receipt state).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "paid": {
+            "description": "Amount already paid (at the counter or online).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payment_reference": {
+            "description": "Payment reference to put in a bank transfer motive.",
+            "type": "string"
+          },
+          "pending_declaration": {
+            "description": "True when a customer declaration is waiting for the owner.",
+            "type": "boolean"
+          },
+          "phone": {
+            "description": "Store phone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "description": "Configured provider (`manual` or `mock`).",
+            "type": "string"
+          },
+          "rib": {
+            "description": "Store RIB for manual transfers (only when configured).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "Derived status: `active`, `partial`, `paid` or `cancelled`.",
+            "type": "string"
+          },
+          "ticket_at": {
+            "description": "Ticket date/time (UTC; the page formats Africa/Casablanca).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "ticket_ref": {
+            "description": "Ticket reference.",
+            "type": "string"
+          },
+          "total": {
+            "description": "Ticket total in centimes.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_name",
+          "ticket_ref",
+          "ticket_at",
+          "total",
+          "paid",
+          "amount_due",
+          "status",
+          "pending_declaration",
+          "provider",
+          "payment_reference",
+          "deadline_days",
+          "link_id"
+        ],
+        "type": "object"
+      },
       "RefreshInput": {
         "description": "Refresh input.",
         "properties": {
@@ -3052,6 +3487,26 @@
           "name",
           "business_name"
         ],
+        "type": "object"
+      },
+      "ReprintInput": {
+        "description": "Reprint audit input.",
+        "properties": {
+          "format": {
+            "description": "Output format (`html`, `raster`, `text`, `pdf`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "template": {
+            "description": "Template id (`classique`, `compact`, `detaille`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "Sale": {
@@ -3255,6 +3710,13 @@
               "null"
             ]
           },
+          "pay_token": {
+            "description": "Optional client-generated pay-link token (22 base62 chars, offline credit ticket).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "payments": {
             "description": "Payments tendered (empty = credit sale for the customer).",
             "items": {
@@ -3440,11 +3902,27 @@
       "SaleTicket": {
         "description": "Rows for the POS ticket print payload (seller identity + payload).",
         "properties": {
+          "amount_due": {
+            "description": "Amount still due on this ticket (server derived, includes online payments).",
+            "format": "int64",
+            "type": "integer"
+          },
           "invoice": {
             "oneOf": [
               {
                 "$ref": "#/components/schemas/DocumentDetail",
                 "description": "Invoice detail when issued."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pay_link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PayLinkView",
+                "description": "Active pay link (when one exists); the plaintext token is never returned here."
               },
               {
                 "type": "null"
@@ -3458,11 +3936,20 @@
           "seller": {
             "description": "Seller identity snapshot for printing.",
             "type": "object"
+          },
+          "ticket_payments": {
+            "description": "Payments received online or confirmed by the owner for this ticket.",
+            "items": {
+              "$ref": "#/components/schemas/TicketPayment"
+            },
+            "type": "array"
           }
         },
         "required": [
           "sale",
-          "seller"
+          "seller",
+          "amount_due",
+          "ticket_payments"
         ],
         "type": "object"
       },
@@ -4393,6 +4880,107 @@
         ],
         "type": "object"
       },
+      "TicketPayment": {
+        "description": "Payment received against a sale ticket (append-only ledger).",
+        "properties": {
+          "amount": {
+            "description": "Amount in centimes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "description": "Payment time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "attempt_id": {
+            "description": "Related payment attempt.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "business_id": {
+            "description": "Business id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "confirmed_by": {
+            "description": "`gateway`, `owner` or `counter`.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Row creation time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Actor user id (owner confirmation).",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fee": {
+            "description": "Gateway fee in centimes (0 when unknown).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Payment id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "description": "`card`, `transfer`, ...",
+            "type": "string"
+          },
+          "net": {
+            "description": "Net amount after fees.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Provider id (`manual`, `mock`, ...).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider_ref": {
+            "description": "Provider transaction reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sale_id": {
+            "description": "Sale id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "description": "`counter` or `online`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "id",
+          "sale_id",
+          "amount",
+          "method",
+          "source",
+          "confirmed_by",
+          "fee",
+          "net",
+          "at",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "TopProduct": {
         "description": "Top product row.",
         "properties": {
@@ -4704,7 +5292,7 @@
         "description": "Webhook acknowledgement.",
         "properties": {
           "status": {
-            "description": "Processing outcome: applied, duplicate, recorded, ignored, stale, amount_mismatch, unknown_reference.",
+            "description": "`applied`, `duplicate`, `ignored` or `refund_due`.",
             "type": "string"
           }
         },
@@ -7257,6 +7845,376 @@
         ]
       }
     },
+    "/v1/notifications": {
+      "get": {
+        "operationId": "list_notifications",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Notification"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List in-app notifications (payment events, ...).",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "operationId": "read_all_notifications",
+        "responses": {
+          "200": {}
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Mark all notifications as read.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay-attempts": {
+      "get": {
+        "operationId": "list_attempts",
+        "parameters": [
+          {
+            "description": "Filter by status (e.g. declared)",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentAttemptView"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List payment attempts for the owner.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay-attempts/{id}/confirm": {
+      "post": {
+        "operationId": "confirm_attempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAttemptView"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Confirm a customer-declared manual transfer (owner verified the money arrived).",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay-attempts/{id}/reject": {
+      "post": {
+        "operationId": "reject_attempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAttemptView"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Reject a customer-declared manual transfer.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay-config": {
+      "get": {
+        "operationId": "pay_config",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayConfig"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public pay configuration (rate-limited, no secrets).",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay/webhook/{provider}": {
+      "post": {
+        "operationId": "webhook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Signed gateway webhook (HMAC-SHA256, timestamp tolerance, idempotent).",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay/{token}": {
+      "get": {
+        "operationId": "get_ticket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPayTicket"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public pay page data for a ticket token. Unknown and malformed tokens return the same 404.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay/{token}/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayCheckoutInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayCheckoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a card payment on the hosted mock gateway page.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/pay/{token}/declare": {
+      "post": {
+        "operationId": "declare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAttemptView"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Declare a manual transfer payment (\"J'ai payé\").",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
     "/v1/payments": {
       "get": {
         "operationId": "list_payments",
@@ -8075,6 +9033,133 @@
         ]
       }
     },
+    "/v1/sales/{id}/pay-link": {
+      "delete": {
+        "operationId": "revoke_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Revoke the active pay link of a ticket (old QR stops working).",
+        "tags": [
+          "pay"
+        ]
+      },
+      "post": {
+        "operationId": "create_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Create or regenerate the pay link of a credit ticket. The previous link is revoked.",
+        "tags": [
+          "pay"
+        ]
+      }
+    },
+    "/v1/sales/{id}/reprint": {
+      "post": {
+        "operationId": "log_reprint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReprintInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "Record a ticket reprint (owner or cashier) in the audit log.",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/sales/{id}/ticket": {
       "get": {
         "operationId": "get_ticket",
@@ -8704,6 +9789,55 @@
         "summary": "Delete a tax rate version.",
         "tags": [
           "businesses"
+        ]
+      }
+    },
+    "/v1/ticket-payments": {
+      "get": {
+        "operationId": "list_ticket_payments",
+        "parameters": [
+          {
+            "description": "Filter by sale",
+            "in": "query",
+            "name": "sale_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "counter or online",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TicketPayment"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "summary": "List ticket payments (append-only ledger). Filter `source=online` for online payments.",
+        "tags": [
+          "pay"
         ]
       }
     }

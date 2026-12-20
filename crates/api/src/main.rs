@@ -69,6 +69,8 @@ async fn rate_limit(State(state): State<AppState>, ConnectInfo(addr): ConnectInf
         .unwrap_or_else(|| addr.ip().to_string());
     let allowed = if path.starts_with("/v1/auth/") {
         state.limiter.check(&format!("auth:{ip}"), 120, 60)
+    } else if path.starts_with("/v1/pay") {
+        state.limiter.check(&format!("pay-ip:{ip}"), 240, 60)
     } else {
         state.limiter.check(&format!("api:{ip}"), 2000, 60)
     };
@@ -98,6 +100,8 @@ async fn entitlement_guard(State(state): State<AppState>, req: Request, next: Ne
         || path.starts_with("/v1/account")
         || path.starts_with("/v1/billing")
         || path.starts_with("/v1/admin")
+        || path.starts_with("/v1/pay")
+        || path.starts_with("/v1/ticket-payments")
         || path.starts_with("/v1/businesses");
     if safe {
         return next.run(req).await;
@@ -152,7 +156,7 @@ async fn entitlement_guard(State(state): State<AppState>, req: Request, next: Ne
 }
 
 fn build_router(state: AppState) -> Router {
-    use routes::{auth, billing, businesses, catalog, documents, reports, sales as sales_routes, sync};
+    use routes::{auth, billing, businesses, catalog, documents, pay, reports, sales as sales_routes, sync};
 
     let origins: Vec<HeaderValue> = state
         .settings
@@ -217,6 +221,24 @@ fn build_router(state: AppState) -> Router {
         .route("/v1/sales", get(sales_routes::list_sales).post(sales_routes::create_sale))
         .route("/v1/sales/{id}", get(sales_routes::get_sale))
         .route("/v1/sales/{id}/ticket", get(sales_routes::get_ticket))
+        .route("/v1/sales/{id}/pay-link", post(pay::create_link).delete(pay::revoke_link))
+        .route("/v1/sales/{id}/reprint", post(pay::log_reprint))
+        .route("/v1/pay-attempts", get(pay::list_attempts))
+        .route("/v1/pay-attempts/{id}/confirm", post(pay::confirm_attempt))
+        .route("/v1/pay-attempts/{id}/reject", post(pay::reject_attempt))
+        .route("/v1/pay-attempts/{id}/proof", get(pay::attempt_proof))
+        .route("/v1/ticket-payments", get(pay::list_ticket_payments))
+        .route("/v1/notifications", get(pay::list_notifications))
+        .route("/v1/notifications/read-all", post(pay::read_all_notifications))
+        .route("/v1/events", get(pay::events))
+        .route("/v1/pay-config", get(pay::pay_config))
+        .route("/v1/pay/{token}", get(pay::get_ticket))
+        .route("/v1/pay/{token}/logo", get(pay::get_logo))
+        .route("/v1/pay/{token}/declare", post(pay::declare))
+        .route("/v1/pay/{token}/checkout", post(pay::checkout))
+        .route("/v1/pay/mock/{token}/{id}", get(pay::mock_page))
+        .route("/v1/pay/mock/{token}/{id}/confirm", post(pay::mock_confirm))
+        .route("/v1/pay/webhook/{provider}", post(pay::webhook))
         .route("/v1/payments", get(sales_routes::list_payments).post(sales_routes::create_payment))
         .route("/v1/cash/session", get(sales_routes::current_session))
         .route("/v1/cash/sessions", get(sales_routes::list_sessions).post(sales_routes::open_session))

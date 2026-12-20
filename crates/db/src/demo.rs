@@ -195,6 +195,7 @@ async fn seed_demo_data(pool: &PgPool, now: DateTime<Utc>) -> Result<(), sqlx::E
         due_days: Some(15),
         idempotency_key: Some("demo-sale-1".to_string()),
         at: Some(now - chrono::Duration::hours(2)),
+        pay_token: None,
     };
     let _ = sales::create_sale_locked(&mut tx, &business, Some(DEMO_USER_ID), now, &cash_sale).await?;
     let credit_sale = SaleInput {
@@ -211,6 +212,7 @@ async fn seed_demo_data(pool: &PgPool, now: DateTime<Utc>) -> Result<(), sqlx::E
         due_days: Some(5),
         idempotency_key: Some("demo-sale-2".to_string()),
         at: Some(now - chrono::Duration::hours(1)),
+        pay_token: None,
     };
     let _ = sales::create_sale_locked(&mut tx, &business, Some(DEMO_USER_ID), now, &credit_sale).await?;
     audit(

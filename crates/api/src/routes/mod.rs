@@ -5,6 +5,7 @@ pub mod billing;
 pub mod businesses;
 pub mod catalog;
 pub mod documents;
+pub mod pay;
 pub mod reports;
 pub mod sales;
 pub mod sync;
@@ -188,7 +189,10 @@ pub async fn meta(State(state): State<AppState>) -> Json<Value> {
         reports::summary, reports::tva, reports::valuation, reports::ageing, reports::export_json, reports::export_csv,
         sync::push, sync::pull, sync::audit_log,
         billing::plans, billing::subscription, billing::checkout, billing::invoices, billing::invoice_print,
-        billing::payments, billing::refunds, billing::mock_pay_page, billing::webhook,
+        billing::payments, billing::refunds,         billing::mock_pay_page, billing::webhook,
+        pay::pay_config, pay::get_ticket, pay::declare, pay::checkout, pay::webhook, pay::create_link, pay::revoke_link,
+        pay::list_attempts, pay::confirm_attempt, pay::reject_attempt, pay::list_ticket_payments,
+        pay::list_notifications, pay::read_all_notifications, pay::log_reprint,
         billing::admin_overview, billing::admin_payments, billing::admin_confirm_payment, billing::admin_refund,
         billing::admin_adjust_subscription, billing::admin_import_transfers, billing::admin_export_csv,
         billing::admin_update_plan, billing::admin_config
@@ -225,7 +229,10 @@ pub async fn meta(State(state): State<AppState>) -> Json<Value> {
         billing::WebhookAck, billing::AdminOverview, billing::SubscriptionDue, billing::ConfirmPaymentInput,
         billing::RefundInput, billing::AdjustSubscriptionInput, billing::ImportTransfersInput,
         billing::ImportLineResult, billing::ImportTransfersResult, billing::UpdatePlanInput, billing::BillingConfigView,
-        managie_db::billing::AdminPaymentRow, managie_db::billing::MonthlyRevenue
+        managie_db::billing::AdminPaymentRow, managie_db::billing::MonthlyRevenue,
+        managie_db::pay::PublicPayTicket, managie_db::pay::PayLinkView, managie_db::pay::TicketPayment,
+        managie_db::pay::PaymentAttemptView, managie_db::pay::Notification,
+        pay::DeclareInput, pay::PayCheckoutInput, pay::PayCheckoutResponse, pay::PayConfig, pay::WebhookAck, pay::PayLinkResponse, pay::ReprintInput
     )),
     modifiers(&SecurityAddon),
     tags((name = "meta", description = "Health, metrics, metadata"), (name = "billing", description = "Subscriptions, invoices, payments, refunds and admin billing"))

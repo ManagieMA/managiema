@@ -82,6 +82,15 @@ pub struct BusinessInput {
     /// Invoice number prefix.
     #[serde(default)]
     pub invoice_prefix: Option<String>,
+    /// Ticket payment provider: `manual` or `mock`.
+    #[serde(default)]
+    pub pay_provider: Option<String>,
+    /// Business-wide printing defaults (templates, toggles).
+    #[serde(default)]
+    pub print_settings: Option<serde_json::Value>,
+    /// Default credit payment deadline in days (1..=3650).
+    #[serde(default)]
+    pub pay_deadline_days: Option<i32>,
 }
 
 fn default_true() -> bool {
@@ -124,6 +133,24 @@ fn validate_business_input(input: &BusinessInput) -> Result<(), ApiError> {
             return Err(ApiError::validation("invoice_prefix must match ^[A-Z][A-Z0-9]{0,9}$"));
         }
     }
+    if let Some(provider) = &input.pay_provider {
+        if !provider.is_empty() && !matches!(provider.as_str(), "manual" | "mock") {
+            return Err(ApiError::validation("pay_provider must be manual or mock"));
+        }
+    }
+    if let Some(days) = input.pay_deadline_days {
+        if !(1..=3650).contains(&days) {
+            return Err(ApiError::validation("pay_deadline_days must be between 1 and 3650"));
+        }
+    }
+    if let Some(settings) = &input.print_settings {
+        if !settings.is_object() {
+            return Err(ApiError::validation("print_settings must be a JSON object"));
+        }
+        if settings.to_string().len() > 16_384 {
+            return Err(ApiError::validation("print_settings is too large (max 16 KB)"));
+        }
+    }
     Ok(())
 }
 
@@ -148,6 +175,9 @@ fn to_new_business(input: &BusinessInput) -> NewBusiness {
         default_tax_mode: input.default_tax_mode.clone(),
         allow_negative_stock: input.allow_negative_stock,
         credit_policy: input.credit_policy.clone().unwrap_or_default(),
+        pay_provider: input.pay_provider.clone().unwrap_or_default(),
+        print_settings: input.print_settings.clone(),
+        pay_deadline_days: input.pay_deadline_days,
         is_demo: false,
     }
 }
@@ -198,6 +228,9 @@ pub async fn update(
         input.modules.clone(),
         input.invoice_prefix.as_deref().filter(|p| !p.is_empty()),
         input.credit_policy.as_deref().filter(|p| !p.is_empty()),
+        input.pay_provider.as_deref().filter(|p| !p.is_empty()),
+        input.print_settings.as_ref(),
+        input.pay_deadline_days,
     )
     .await?;
     Ok(Json(business))

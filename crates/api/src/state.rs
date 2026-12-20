@@ -7,6 +7,17 @@ use managie_observability::Metrics;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use tokio::sync::broadcast;
+use uuid::Uuid;
+
+/// Event pushed to the owner's clients over SSE (payments, ...).
+#[derive(Debug, Clone)]
+pub struct BusinessEvent {
+    /// Tenant the event belongs to (subscribers only receive their own).
+    pub business_id: Uuid,
+    /// JSON payload.
+    pub payload: serde_json::Value,
+}
 
 /// Simple fixed-window in-memory rate limiter (per instance).
 /// With several API instances, configure a shared Valkey/edge limiter as well.
@@ -47,6 +58,8 @@ pub struct AppState {
     pub limiter: Arc<RateLimiter>,
     /// Notification sender (capturing by default; SMTP/push adapters plug in here).
     pub notifications: Arc<dyn NotificationSender>,
+    /// In-process realtime broadcast (SSE).
+    pub events: broadcast::Sender<BusinessEvent>,
 }
 
 impl AppState {
@@ -64,6 +77,12 @@ impl AppState {
             metrics,
             limiter: Arc::new(RateLimiter::default()),
             notifications,
+            events: broadcast::channel(256).0,
         }
+    }
+
+    /// Publish an event to the owner's connected clients (best effort).
+    pub fn publish(&self, business_id: Uuid, payload: serde_json::Value) {
+        let _ = self.events.send(BusinessEvent { business_id, payload });
     }
 }

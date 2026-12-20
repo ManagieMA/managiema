@@ -26,6 +26,7 @@ axum = { version = "0.8.9", features = ["macros"] }
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["trace", "cors", "compression-gzip", "limit", "request-id", "set-header", "util"] }
 tokio = { workspace = true }
+tokio-stream = { version = "0.1.19", features = ["sync"] }
 serde = { workspace = true }
 serde_json = "1.0"
 base64 = "0.22.1"

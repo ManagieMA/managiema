@@ -69,6 +69,9 @@ pub struct SaleInput {
     /// Optional explicit sale time (offline).
     #[serde(default)]
     pub at: Option<DateTime<Utc>>,
+    /// Optional client-generated pay-link token (22 base62 chars, offline credit ticket).
+    #[serde(default)]
+    pub pay_token: Option<String>,
 }
 
 /// Payment input.
@@ -233,6 +236,12 @@ pub async fn create_sale_locked(
         }
     }
 
+    if let Some(token) = input.pay_token.as_deref() {
+        let valid = token.len() == 22 && token.chars().all(|c| c.is_ascii_alphanumeric());
+        if !valid {
+            return Ok(Err("pay_token must be 22 base62 characters".to_string()));
+        }
+    }
     let at = input.at.unwrap_or(now);
     let date_key = casablanca_date_key(at);
     let rate_rows = list_tax_rates(conn, business.id).await?;
@@ -543,6 +552,14 @@ pub async fn create_sale_locked(
         }
     }
 
+    // Offline credit ticket with a client-generated pay token: register the link now.
+    if credit_due > 0 {
+        if let Some(token) = input.pay_token.as_deref().filter(|t| !t.is_empty()) {
+            let hash = crate::pay::hash_token(token);
+            crate::pay::register_link_for_new_sale(conn, business.id, sale_id, &hash).await?;
+        }
+    }
+
     // Invoice + customer payment allocation when needed.
     if invoice_needed {
         let customer = customer.expect("validated customer");
@@ -822,6 +839,12 @@ pub struct SaleTicket {
     pub seller: BusinessIdentity,
     /// Invoice detail when issued.
     pub invoice: Option<DocumentDetail>,
+    /// Amount still due on this ticket (server derived, includes online payments).
+    pub amount_due: i64,
+    /// Payments received online or confirmed by the owner for this ticket.
+    pub ticket_payments: Vec<crate::pay::TicketPayment>,
+    /// Active pay link (when one exists); the plaintext token is never returned here.
+    pub pay_link: Option<crate::pay::PayLinkView>,
 }
 
 /// Resolve a sale ticket payload with invoice detail.
@@ -837,9 +860,25 @@ pub async fn get_sale_ticket(
         Some(id) => documents::get_document(conn, business.id, id).await?,
         None => None,
     };
+    let amount_due = crate::pay::sale_due(conn, business.id, sale_id).await?.unwrap_or(0);
+    let ticket_payments = crate::pay::list_ticket_payments(conn, business.id, Some(sale_id), None, 100).await?;
+    let pay_link = match crate::pay::active_link(conn, business.id, sale_id).await? {
+        Some(link) => Some(crate::pay::PayLinkView {
+            id: link.id,
+            sale_id: link.sale_id,
+            status: link.status,
+            amount_due,
+            created_at: link.created_at,
+            revoked_at: link.revoked_at,
+        }),
+        None => None,
+    };
     Ok(Some(SaleTicket {
         sale,
         seller: documents::identity_from_business(business),
         invoice,
+        amount_due,
+        ticket_payments,
+        pay_link,
     }))
 }

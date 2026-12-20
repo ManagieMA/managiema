@@ -59,6 +59,12 @@ pub struct NewBusiness {
     pub allow_negative_stock: bool,
     /// Credit sales policy: `off`, `warn` or `block` (empty keeps the existing/default `block`).
     pub credit_policy: String,
+    /// Ticket payment provider: `manual` or `mock` (empty keeps the existing/default `manual`).
+    pub pay_provider: String,
+    /// Business-wide printing defaults (`None` keeps the existing value).
+    pub print_settings: Option<serde_json::Value>,
+    /// Default credit payment deadline in days (`None` or 0 keeps the existing/default 30).
+    pub pay_deadline_days: Option<i32>,
     /// Demo tenant flag.
     pub is_demo: bool,
 }
@@ -365,8 +371,8 @@ async fn insert_business(
     sqlx::query(
         "INSERT INTO businesses (id, name, legal_form, capital, address, city, ice, if_number, rc, rc_tribunal,
              patente, cnss, rib, phone, email, subject_to_tva, business_type, modules,
-             allow_negative_stock, default_tax_mode, credit_policy, is_demo)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)",
+             allow_negative_stock, default_tax_mode, credit_policy, is_demo, pay_provider, print_settings, pay_deadline_days)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)",
     )
     .bind(business_id)
     .bind(&input.name)
@@ -390,6 +396,9 @@ async fn insert_business(
     .bind(if input.default_tax_mode.is_empty() { "ttc" } else { input.default_tax_mode.as_str() })
     .bind(if input.credit_policy.is_empty() { "block" } else { input.credit_policy.as_str() })
     .bind(input.is_demo)
+    .bind(if input.pay_provider.is_empty() { "manual" } else { input.pay_provider.as_str() })
+    .bind(input.print_settings.clone().unwrap_or_else(|| serde_json::json!({})))
+    .bind(input.pay_deadline_days.filter(|d| *d > 0).unwrap_or(30))
     .execute(&mut *conn)
     .await?;
     seed_business_defaults(conn, business_id).await?;
@@ -501,6 +510,9 @@ pub async fn update_business(
     modules: Option<Vec<String>>,
     invoice_prefix: Option<&str>,
     credit_policy: Option<&str>,
+    pay_provider: Option<&str>,
+    print_settings: Option<&serde_json::Value>,
+    pay_deadline_days: Option<i32>,
 ) -> Result<Business, sqlx::Error> {
     sqlx::query(
         "UPDATE businesses SET name = $2, legal_form = $3, capital = $4, address = $5, city = $6,
@@ -508,7 +520,9 @@ pub async fn update_business(
              phone = $14, email = $15, subject_to_tva = $16, default_tax_mode = $17,
              allow_negative_stock = $18, business_type = COALESCE(NULLIF($19, ''), business_type),
              modules = COALESCE($20, modules), invoice_prefix = COALESCE($21, invoice_prefix),
-             credit_policy = COALESCE($22, credit_policy), updated_at = now()
+             credit_policy = COALESCE($22, credit_policy), pay_provider = COALESCE($23, pay_provider),
+             print_settings = COALESCE($24, print_settings), pay_deadline_days = COALESCE($25, pay_deadline_days),
+             updated_at = now()
          WHERE id = $1",
     )
     .bind(business_id)
@@ -533,6 +547,9 @@ pub async fn update_business(
     .bind(modules)
     .bind(invoice_prefix)
     .bind(credit_policy)
+    .bind(pay_provider)
+    .bind(print_settings)
+    .bind(pay_deadline_days)
     .execute(pool)
     .await?;
     sqlx::query_as::<_, Business>("SELECT * FROM businesses WHERE id = $1")

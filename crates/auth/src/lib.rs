@@ -48,6 +48,42 @@ pub fn generate_token() -> Result<String, AuthError> {
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
+/// Generate an opaque pay-link token from CSPRNG bytes, base62 encoded.
+/// 16 bytes (128 bits) -> 22 characters. Used for public pay links.
+pub fn generate_base62_token(bytes: usize) -> Result<String, AuthError> {
+    if bytes == 0 || bytes > 64 {
+        return Err(AuthError::Hashing);
+    }
+    const ALPHABET: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    let mut raw = vec![0u8; bytes];
+    getrandom::fill(&mut raw).map_err(|_| AuthError::Hashing)?;
+    // Base conversion of the big-endian integer to base62 (long division).
+    let mut digits: Vec<u8> = Vec::with_capacity(bytes * 2);
+    let mut number = raw;
+    loop {
+        if number.iter().all(|b| *b == 0) {
+            break;
+        }
+        let mut remainder: u32 = 0;
+        for byte in number.iter_mut() {
+            let acc = (remainder << 8) | u32::from(*byte);
+            *byte = (acc / 62) as u8;
+            remainder = acc % 62;
+        }
+        digits.push(remainder as u8);
+    }
+    if digits.is_empty() {
+        digits.push(0);
+    }
+    // Left-pad to the maximum length for these bytes (ceil(bytes * 8 / log2(62))).
+    let max_len = ((bytes * 8) as f64 / 62f64.log2()).ceil() as usize;
+    while digits.len() < max_len {
+        digits.push(0);
+    }
+    let out: String = digits.iter().rev().map(|d| ALPHABET[*d as usize] as char).collect();
+    Ok(out)
+}
+
 /// Hash a token (SHA-256 hex) for storage. Opaque random tokens need no salt.
 #[must_use]
 pub fn hash_token(token: &str) -> String {

@@ -170,6 +170,10 @@ pub struct Settings {
     pub platform_admin_emails: Vec<String>,
     /// Optional bearer token protecting `GET /metrics` (required in production to expose it).
     pub metrics_token: Option<String>,
+    /// Public base URL of the customer pay page (`https://pay.managie.ma`).
+    pub public_pay_url: String,
+    /// HMAC secret for the mock ticket-payment gateway webhook (never used in production).
+    pub pay_mock_webhook_secret: Option<String>,
     /// Number of trusted reverse-proxy hops for `X-Forwarded-For` (0 = use socket peer; 1 behind Cloud Run).
     pub trust_proxy_hops: u32,
 }
@@ -311,6 +315,19 @@ impl Settings {
                 parsed
             }
         };
+        let public_pay_url = get("PUBLIC_PAY_URL").unwrap_or_else(|| "http://127.0.0.1:4174".to_string());
+        if !is_http_url(&public_pay_url) {
+            return Err(ConfigError::Invalid {
+                key: "PUBLIC_PAY_URL",
+                reason: "expected an http:// or https:// URL".to_string(),
+            });
+        }
+        if env.is_production() && !public_pay_url.starts_with("https://") {
+            return Err(ConfigError::Invalid {
+                key: "PUBLIC_PAY_URL",
+                reason: "must be https in production".to_string(),
+            });
+        }
         Ok(Self {
             env,
             database_url,
@@ -368,6 +385,8 @@ impl Settings {
             seller_rib: get("SELLER_RIB"),
             platform_admin_emails,
             metrics_token: get("METRICS_TOKEN"),
+            public_pay_url,
+            pay_mock_webhook_secret: get("PAY_MOCK_WEBHOOK_SECRET"),
             trust_proxy_hops,
         })
     }
