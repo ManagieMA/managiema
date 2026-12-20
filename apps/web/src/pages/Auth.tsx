@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { errorMessage } from '@/lib/format'
+import { isDemoSearch } from '@/lib/demo'
 
 const BUSINESS_TYPES = ['epicerie', 'superette', 'boutique', 'quincaillerie', 'grossiste', 'distributeur'] as const
 
@@ -86,6 +87,9 @@ export function LoginPage() {
   const { t } = useI18n()
   const { login, demoLogin } = useSession()
   const navigate = useNavigate()
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr })
+  const demoRequested = isDemoSearch(searchStr)
+  const autoDemoAttempted = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [demoBusy, setDemoBusy] = useState(false)
 
@@ -115,7 +119,7 @@ export function LoginPage() {
     }
   })
 
-  const onDemo = async () => {
+  const onDemo = useCallback(async () => {
     setDemoBusy(true)
     setError(null)
     try {
@@ -125,13 +129,19 @@ export function LoginPage() {
       } catch {
         // ignore
       }
-      void navigate({ to: '/home' })
+      void navigate({ to: '/home', search: {}, replace: true })
     } catch (err) {
       setError(errorMessage(t, err))
     } finally {
       setDemoBusy(false)
     }
-  }
+  }, [demoLogin, navigate, t])
+
+  useEffect(() => {
+    if (!demoRequested || autoDemoAttempted.current) return
+    autoDemoAttempted.current = true
+    void onDemo()
+  }, [demoRequested, onDemo])
 
   return (
     <div className="auth-layout">

@@ -1,5 +1,6 @@
 import { Navigate, Outlet, createHashHistory, createRootRoute, createRoute, createRouter, useRouterState } from '@tanstack/react-router'
 import { isTauri } from '@/lib/desktop'
+import { demoSearch } from '@/lib/demo'
 import { useSession } from '@/lib/session'
 import { useI18n } from '@/lib/i18n'
 import { Shell } from './Shell'
@@ -47,8 +48,9 @@ function AuthLayout() {
 function AppLayout() {
   const { status, business } = useSession()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr })
   if (status === 'loading') return <Splash />
-  if (status === 'signedOut') return <Navigate to="/login" replace />
+  if (status === 'signedOut') return <Navigate to="/login" search={demoSearch(searchStr) ?? {}} replace />
   if (pathname === '/onboarding') return <Outlet />
   if (!business) return <Navigate to="/onboarding" replace />
   // Remount the shell (and every page) on business switch so no local state leaks across tenants.
@@ -61,10 +63,15 @@ function AppLayout() {
 
 function IndexRedirect() {
   const { status, business } = useSession()
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr })
   if (status === 'loading') return <Splash />
-  if (status === 'signedOut') return <Navigate to="/login" replace />
+  if (status === 'signedOut') return <Navigate to="/login" search={demoSearch(searchStr) ?? {}} replace />
   if (!business) return <Navigate to="/onboarding" replace />
   return <Navigate to="/home" replace />
+}
+
+function AppRedirect() {
+  return <Navigate to="/home" search={{ demo: '1' }} replace />
 }
 
 function NotFound() {
@@ -91,6 +98,7 @@ const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFound
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: IndexRedirect })
 const authLayout = createRoute({ getParentRoute: () => rootRoute, id: 'auth', component: AuthLayout })
 
+const appRedirectRoute = createRoute({ getParentRoute: () => rootRoute, path: '/app', component: AppRedirect })
 const loginRoute = createRoute({ getParentRoute: () => authLayout, path: '/login', component: LoginPage })
 const registerRoute = createRoute({ getParentRoute: () => authLayout, path: '/register', component: RegisterPage })
 
@@ -120,6 +128,7 @@ const syncRoute = page('/sync', SyncPage)
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  appRedirectRoute,
   authLayout.addChildren([loginRoute, registerRoute]),
   appLayout.addChildren([
     onboardingRoute,
