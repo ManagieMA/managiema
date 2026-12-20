@@ -66,7 +66,8 @@
     "settings": "Settings",
     "audit": "Audit log",
     "documents": "Invoices & documents",
-    "billing": "Subscription"
+    "billing": "Subscription",
+    "sync": "Sync"
   },
   "shell": {
     "menu": "Open menu",
@@ -950,5 +951,26 @@
     "filterFailed": "Failed",
     "due": "Due",
     "empty": "Nothing to show."
+  },
+  "sync": {
+    "title": "Sync",
+    "description": "Operations saved on this device waiting to be sent, and operations rejected by the server.",
+    "pendingTitle": "Waiting to sync",
+    "pendingEmpty": "No operations waiting.",
+    "rejectedTitle": "Rejected operations",
+    "rejectedEmpty": "No rejected operations.",
+    "review": "Review",
+    "retryAll": "Retry all",
+    "discardAll": "Discard all",
+    "discard": "Discard",
+    "discardConfirm": "Permanently discard this operation?",
+    "discardAllConfirm": "Permanently discard all rejected operations?",
+    "queuedAt": "Created at",
+    "rejectedAt": "Rejected at",
+    "retryQueued": "{count} operation(s) queued again.",
+    "discarded": "{count} operation(s) discarded.",
+    "emptyTitle": "Nothing to sync",
+    "emptyHint": "Queued and rejected operations will appear here.",
+    "payload": "Payload"
   }
 }

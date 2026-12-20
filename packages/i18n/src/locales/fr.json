@@ -66,7 +66,8 @@
     "settings": "Paramètres",
     "audit": "Journal d'audit",
     "documents": "Factures & documents",
-    "billing": "Abonnement"
+    "billing": "Abonnement",
+    "sync": "Synchronisation"
   },
   "shell": {
     "menu": "Ouvrir le menu",
@@ -950,5 +951,26 @@
     "filterFailed": "Échoués",
     "due": "Échéance",
     "empty": "Rien à afficher."
+  },
+  "sync": {
+    "title": "Synchronisation",
+    "description": "Opérations enregistrées sur cet appareil en attente d’envoi, et opérations refusées par le serveur.",
+    "pendingTitle": "En attente d’envoi",
+    "pendingEmpty": "Aucune opération en attente.",
+    "rejectedTitle": "Opérations refusées",
+    "rejectedEmpty": "Aucune opération refusée.",
+    "review": "Examiner",
+    "retryAll": "Tout réessayer",
+    "discardAll": "Tout abandonner",
+    "discard": "Abandonner",
+    "discardConfirm": "Abandonner définitivement cette opération ?",
+    "discardAllConfirm": "Abandonner définitivement toutes les opérations refusées ?",
+    "queuedAt": "Créée le",
+    "rejectedAt": "Refusée le",
+    "retryQueued": "{count} opération(s) remise(s) en file d’attente.",
+    "discarded": "{count} opération(s) abandonnée(s).",
+    "emptyTitle": "Rien à synchroniser",
+    "emptyHint": "Les opérations en attente et les refus apparaîtront ici.",
+    "payload": "Données"
   }
 }

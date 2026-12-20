@@ -20,6 +20,7 @@ import { SettingsPage } from '@/pages/Settings'
 import { AuditPage } from '@/pages/Audit'
 import { BillingPage } from '@/pages/Billing'
 import { AdminBillingPage } from '@/pages/AdminBilling'
+import { SyncPage } from '@/pages/Sync'
 
 function Splash() {
   const { t } = useI18n()
@@ -115,6 +116,7 @@ const settingsRoute = page('/settings', SettingsPage)
 const auditRoute = page('/audit', AuditPage)
 const billingRoute = page('/billing', BillingPage)
 const adminBillingRoute = page('/admin/billing', AdminBillingPage)
+const syncRoute = page('/sync', SyncPage)
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -137,6 +139,7 @@ const routeTree = rootRoute.addChildren([
     auditRoute,
     billingRoute,
     adminBillingRoute,
+    syncRoute,
   ]),
 ])
 

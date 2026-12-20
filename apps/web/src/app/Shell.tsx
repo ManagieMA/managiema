@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,6 +16,7 @@ import {
   Moon,
   Package,
   Receipt,
+  RefreshCw,
   ScrollText,
   Search,
   Settings,
@@ -32,7 +33,15 @@ import { useToast } from '@managie/ui-web'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { useTheme } from '@/lib/theme'
-import { flushOutbox, pendingCount } from '@/lib/offline'
+import {
+  flushOutbox,
+  pendingCount,
+  rejectedCommands,
+  retryRejected as retryRejectedCommands,
+  subscribeOutbox,
+  subscribeSyncRequests,
+} from '@/lib/offline'
+import { createSyncScheduler } from '@/lib/sync-scheduler'
 import { CommandPalette } from './CommandPalette'
 import type { Locale } from '@managie/i18n'
 
@@ -80,6 +89,7 @@ const NAV_GROUPS: { titleKey: string; items: NavItem[] }[] = [
     items: [
       { to: '/settings', labelKey: 'nav.settings', icon: Settings },
       { to: '/billing', labelKey: 'nav.billing', icon: CreditCard },
+      { to: '/sync', labelKey: 'nav.sync', icon: RefreshCw },
       { to: '/audit', labelKey: 'nav.audit', icon: ScrollText },
     ],
   },
@@ -99,6 +109,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [pending, setPending] = useState(0)
+  const [rejected, setRejected] = useState(0)
   const [bannerDismissed, setBannerDismissed] = useState(() => {
     try {
       return window.sessionStorage.getItem(DEMO_BANNER_KEY) === '1'
@@ -107,16 +118,25 @@ export function Shell({ children }: { children: ReactNode }) {
     }
   })
   const [userMenu, setUserMenu] = useState(false)
+  const syncRef = useRef<() => Promise<boolean>>(async () => true)
+  const refreshRef = useRef<() => Promise<void>>(async () => {})
+  const schedulerRef = useRef<ReturnType<typeof createSyncScheduler> | null>(null)
 
-  const refreshPending = useCallback(() => {
-    void pendingCount().then(setPending).catch(() => setPending(0))
+  const refreshPending = useCallback(async () => {
+    try {
+      const [count, rejectedList] = await Promise.all([pendingCount(), rejectedCommands()])
+      setPending(count)
+      setRejected(rejectedList.length)
+    } catch {
+      // Keep the last known counters if local storage temporarily fails.
+    }
   }, [])
 
-  const syncNow = useCallback(async () => {
-    if (!navigator.onLine) return
+  const syncNow = useCallback(async (): Promise<boolean> => {
+    if (!navigator.onLine) return true
     try {
       const result = await flushOutbox()
-      refreshPending()
+      await refreshPending()
       if (result.applied > 0 || result.duplicates > 0) {
         toast.success(t('shell.syncedCount', { count: result.applied + result.duplicates }))
         await queryClient.invalidateQueries()
@@ -124,27 +144,59 @@ export function Shell({ children }: { children: ReactNode }) {
       if (result.rejected.length > 0) {
         toast.error(t('shell.rejectedCount', { count: result.rejected.length }))
       }
+      return result.retry.length === 0
     } catch {
-      // stays queued; will retry when online again
+      await refreshPending()
+      return false
     }
   }, [queryClient, refreshPending, t, toast])
 
   useEffect(() => {
-    refreshPending()
+    syncRef.current = syncNow
+  }, [syncNow])
+
+  useEffect(() => {
+    refreshRef.current = refreshPending
+  }, [refreshPending])
+
+  useEffect(() => {
+    const scheduler = createSyncScheduler({
+      run: () => syncRef.current(),
+      isOnline: () => navigator.onLine,
+    })
+    schedulerRef.current = scheduler
+    void refreshRef.current()
+    scheduler.start()
+    const unsubscribeChanges = subscribeOutbox(() => void refreshRef.current())
+    const unsubscribeSync = subscribeSyncRequests(() => scheduler.trigger())
     const goOnline = () => {
       setOnline(true)
-      void syncNow()
+      scheduler.trigger()
     }
     const goOffline = () => setOnline(false)
     window.addEventListener('online', goOnline)
     window.addEventListener('offline', goOffline)
-    const interval = window.setInterval(refreshPending, 5000)
+    const interval = window.setInterval(() => void refreshRef.current(), 5000)
     return () => {
+      scheduler.stop()
+      schedulerRef.current = null
+      unsubscribeChanges()
+      unsubscribeSync()
       window.removeEventListener('online', goOnline)
       window.removeEventListener('offline', goOffline)
       window.clearInterval(interval)
     }
-  }, [refreshPending, syncNow])
+  }, [])
+
+  const retryRejectedNow = async () => {
+    try {
+      const restored = await retryRejectedCommands()
+      await refreshPending()
+      if (restored > 0) toast.success(t('sync.retryQueued', { count: restored }))
+    } catch {
+      toast.error(t('common.error'))
+    }
+  }
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -308,16 +360,27 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         ) : null}
-        {!online || pending > 0 ? (
+        {!online || pending > 0 || rejected > 0 ? (
           <div className="offline-banner" role="status">
             <WifiOff className="icon" aria-hidden="true" />
             <span>
-              {!online ? t('shell.offline') : ''} {pending > 0 ? t('shell.pendingCommands', { count: pending }) : ''}
+              {!online ? t('shell.offline') : ''} {pending > 0 ? t('shell.pendingCommands', { count: pending }) : ''}{' '}
+              {rejected > 0 ? t('shell.rejectedCount', { count: rejected }) : ''}
             </span>
             {online && pending > 0 ? (
-              <button type="button" className="link-btn" onClick={() => void syncNow()}>
+              <button type="button" className="link-btn" onClick={() => schedulerRef.current?.trigger()}>
                 {t('common.retry')}
               </button>
+            ) : null}
+            {rejected > 0 ? (
+              <>
+                <button type="button" className="link-btn" onClick={() => navigate({ to: '/sync' })}>
+                  {t('sync.review')}
+                </button>
+                <button type="button" className="link-btn" disabled={!online} onClick={() => void retryRejectedNow()}>
+                  {t('sync.retryAll')}
+                </button>
+              </>
             ) : null}
           </div>
         ) : null}
