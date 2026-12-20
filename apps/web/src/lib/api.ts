@@ -76,6 +76,7 @@ async function authorizedJsonRequest(path: string, init: RequestInit): Promise<R
     if (response.status === 401) {
       const ok = await refreshTokens(API_URL, tokens)
       if (ok) response = await run()
+      else if (!tokens.refreshToken) apiBridge.onExpired()
     }
   } catch {
     throw new ApiError(0, 'network_error', 'Réseau indisponible')

@@ -185,25 +185,42 @@ export function unwrap<T>(result: ApiResult<T>): T {
   throw ApiError.from(result.response.status, result.error, result.response.headers.get('x-request-id') ?? undefined)
 }
 
-/** Refresh the access token once. Does not clear tokens on transient network failures. */
+const refreshedByStore = new WeakMap<TokenStore, { refreshToken: string; promise: Promise<boolean> }>()
+
+/**
+ * Refresh the access token once. Concurrent callers sharing a token store and refresh token
+ * await the same request so token rotation cannot race. Does not clear tokens on transient
+ * network/5xx failures.
+ */
 export async function refreshTokens(baseUrl: string, tokens: TokenStore): Promise<boolean> {
   const refreshToken = tokens.refreshToken
   if (!refreshToken) return false
-  try {
-    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/v1/auth/refresh`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    })
-    if (res.ok) {
-      const data = (await res.json()) as { access_token: string; refresh_token: string }
-      tokens.setTokens(data.access_token, data.refresh_token)
-      return true
+  const existing = refreshedByStore.get(tokens)
+  if (existing && existing.refreshToken === refreshToken) return existing.promise
+  const promise = (async () => {
+    try {
+      const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/v1/auth/refresh`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as { access_token: string; refresh_token: string }
+        tokens.setTokens(data.access_token, data.refresh_token)
+        return true
+      }
+      if (res.status >= 400 && res.status < 500) tokens.setTokens(null, null)
+      return false
+    } catch {
+      return false
     }
-    if (res.status >= 400 && res.status < 500) tokens.setTokens(null, null)
-    return false
-  } catch {
-    return false
+  })()
+  const entry = { refreshToken, promise }
+  refreshedByStore.set(tokens, entry)
+  try {
+    return await promise
+  } finally {
+    if (refreshedByStore.get(tokens) === entry) refreshedByStore.delete(tokens)
   }
 }
 
