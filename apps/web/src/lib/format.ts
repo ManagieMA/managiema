@@ -1,6 +1,16 @@
-import { ApiError, isApiError } from '@managie/api-client'
+import {
+  ApiError,
+  isApiError,
+} from '@managie/api-client'
 import type { useI18n } from './i18n'
 import type { BadgeTone } from '@managie/ui-web'
+
+export {
+  formatMoneyInput as moneyToInput,
+  formatQuantityInput as qtyToInput,
+  parseMoneyInput,
+  parseQuantityInput as parseQtyInput,
+} from '@managie/domain'
 
 type I18n = ReturnType<typeof useI18n>
 
@@ -140,31 +150,6 @@ export function roleLabel(t: I18n['t'], role: string): string {
     default:
       return role
   }
-}
-
-/** Convert a major-unit text input ("12,50", "12.50" or ".5") to integer centimes. */
-export function parseMoneyInput(raw: string): number {
-  const clean = raw.trim().replace(/\s/g, '').replace(',', '.')
-  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
-  if (clean === '.' || clean === '-' || clean === '-.') return Number.NaN
-  return Math.round(Number(clean) * 100)
-}
-
-export function moneyToInput(centimesValue: number): string {
-  return (centimesValue / 100).toFixed(2)
-}
-
-/** Convert a quantity text input to thousandths ("1", "1.", ".5", "1,25"). */
-export function parseQtyInput(raw: string): number {
-  const clean = raw.trim().replace(/\s/g, '').replace(',', '.')
-  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
-  if (clean === '.' || clean === '-' || clean === '-.') return Number.NaN
-  return Math.round(Number(clean) * 1000)
-}
-
-export function qtyToInput(milli: number): string {
-  const value = milli / 1000
-  return Number.isInteger(value) ? String(value) : value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
 }
 
 export function todayIsoDate(): string {

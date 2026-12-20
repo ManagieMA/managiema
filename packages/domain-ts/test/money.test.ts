@@ -16,12 +16,16 @@ import {
   formatCasablancaDate,
   formatDocumentNumber,
   formatMoney,
+  formatMoneyInput,
   formatMoroccanPhone,
+  formatQuantityInput,
   isValidIce,
   neutralizeSpreadsheetCell,
   nextSequence,
   normalizeMoroccanPhone,
   parseAmountToCentimes,
+  parseMoneyInput,
+  parseQuantityInput,
   resolveTaxRate,
   toCsv,
   validateTaxRate,
@@ -50,6 +54,37 @@ describe('money', () => {
     expect(parseAmountToCentimes('12,345').ok).toBe(false)
     expect(parseAmountToCentimes('abc').ok).toBe(false)
     expect(parseAmountToCentimes('-19.99')).toEqual({ ok: true, value: centimes(-1999) })
+  })
+
+  it('parses form inputs to integer centimes without floating point or 3rd decimals', () => {
+    expect(parseMoneyInput('12,50')).toBe(1250)
+    expect(parseMoneyInput('12.5')).toBe(1250)
+    expect(parseMoneyInput('.5')).toBe(50)
+    expect(parseMoneyInput('0.1')).toBe(10)
+    expect(parseMoneyInput('1 234,56')).toBe(123456)
+    expect(parseMoneyInput('-19,99')).toBe(-1999)
+    expect(parseMoneyInput('12.')).toBe(1200)
+    expect(Number.isNaN(parseMoneyInput('12.345'))).toBe(true)
+    expect(Number.isNaN(parseMoneyInput('abc'))).toBe(true)
+    expect(Number.isNaN(parseMoneyInput('.'))).toBe(true)
+    expect(Number.isNaN(parseMoneyInput('-'))).toBe(true)
+    expect(Number.isNaN(parseMoneyInput('9999999999999'))).toBe(true)
+    expect(formatMoneyInput(12350)).toBe('123.50')
+    expect(formatMoneyInput(-5)).toBe('-0.05')
+    expect(formatMoneyInput(0)).toBe('0.00')
+  })
+
+  it('parses quantity inputs to integer thousandths', () => {
+    expect(parseQuantityInput('1')).toBe(1000)
+    expect(parseQuantityInput('1,25')).toBe(1250)
+    expect(parseQuantityInput('.5')).toBe(500)
+    expect(parseQuantityInput('2.')).toBe(2000)
+    expect(parseQuantityInput('-0,125')).toBe(-125)
+    expect(Number.isNaN(parseQuantityInput('1,2345'))).toBe(true)
+    expect(Number.isNaN(parseQuantityInput('.'))).toBe(true)
+    expect(formatQuantityInput(1250)).toBe('1.25')
+    expect(formatQuantityInput(1000)).toBe('1')
+    expect(formatQuantityInput(-125)).toBe('-0.125')
   })
 
   it('formats a centime total back into the same amount (property)', () => {

@@ -1,6 +1,13 @@
 import { ApiError, isApiError } from '@managie/api-client'
 import type { Translate } from '@/state/i18n'
 
+export {
+  formatMoneyInput as moneyToInput,
+  formatQuantityInput as qtyToInput,
+  parseMoneyInput,
+  parseQuantityInput as parseQtyInput,
+} from '@managie/domain'
+
 /** Map API and network errors to a localized message. */
 export function errorMessage(t: Translate, error: unknown): string {
   if (isApiError(error)) {
@@ -104,29 +111,6 @@ export function businessTypeLabel(t: Translate, type: string): string {
     default:
       return type
   }
-}
-
-/** Convert a major-unit text input ("12,50" or "12.50") to integer centimes. */
-export function parseMoneyInput(raw: string): number {
-  const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
-  return Math.round(Number(clean) * 100)
-}
-
-export function moneyToInput(centimesValue: number): string {
-  return (centimesValue / 100).toFixed(2)
-}
-
-/** Convert a quantity text input to thousandths. */
-export function parseQtyInput(raw: string): number {
-  const clean = raw.replace(/\s/g, '').replace(',', '.')
-  if (!/^-?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return Number.NaN
-  return Math.round(Number(clean) * 1000)
-}
-
-export function qtyToInput(milli: number): string {
-  const value = milli / 1000
-  return Number.isInteger(value) ? String(value) : value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
 }
 
 export function todayIsoDate(): string {
