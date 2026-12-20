@@ -213,7 +213,7 @@ const fr = {
       },
       {
         q: 'Où sont stockées mes données ?',
-        a: 'La démo et l’application enregistrent les données dans le stockage local de votre navigateur ou de votre appareil. La synchronisation entre appareils n’est pas encore disponible : exportez une sauvegarde JSON depuis les paramètres.',
+        a: 'Les données de votre commerce sont enregistrées sur nos serveurs dans une base de données PostgreSQL, rattachées à votre compte et à votre commerce. Chaque commerce dispose d’un espace isolé. Vous pouvez exporter vos données en JSON et en CSV depuis l’application. La démo utilise un espace partagé, réinitialisé chaque jour.',
       },
       {
         q: 'Comment obtenir de l’aide ?',
@@ -221,7 +221,7 @@ const fr = {
       },
       {
         q: 'Puis-je annuler mon abonnement ?',
-        a: 'Aucun paiement n’est prélevé pendant la démo. Les conditions d’abonnement seront publiées avant l’ouverture commerciale.',
+        a: 'Le paiement en ligne n’est pas encore activé et aucun prélèvement automatique n’a lieu. Écrivez à contact@managie.ma pour toute question sur les offres.',
       },
     ],
     ctaTitle: 'Prêt à voir votre stock en clair ?',
@@ -368,7 +368,10 @@ const fr = {
           'Stock et inventaire',
           'Caisse et ventes',
           'Clients et crédit',
-          'Rapports et export CSV',
+          'Factures et avoirs',
+          'Alertes et commandes WhatsApp',
+          'Rapports et exports CSV/JSON',
+          'Support par e-mail',
         ],
         cta: 'Commencer gratuitement',
       },
@@ -376,10 +379,11 @@ const fr = {
         name: 'Pro',
         text: 'Pour les commerces qui facturent et suivent leur crédit.',
         features: [
-          'Tout Essentiel',
-          'Factures et avoirs',
+          'Toutes les fonctions actuelles',
+          'Stock, caisse et ventes',
+          'Factures, avoirs et crédit',
           'Alertes et commandes WhatsApp',
-          'Sauvegarde JSON',
+          'Rapports et exports CSV/JSON',
           'Support par e-mail',
         ],
         cta: 'Essayer Pro',
@@ -388,11 +392,12 @@ const fr = {
         name: 'Business',
         text: 'Pour les enseignes qui veulent accompagner leur croissance.',
         features: [
-          'Tout Pro',
-          'Export comptable CSV',
-          'Accompagnement à la mise en place',
-          'Support par e-mail dédié',
-          'Multi-boutiques (prévu)',
+          'Toutes les fonctions actuelles',
+          'Stock, caisse et ventes',
+          'Factures, avoirs et crédit',
+          'Alertes et commandes WhatsApp',
+          'Rapports et exports CSV/JSON',
+          'Support par e-mail',
         ],
         cta: 'Choisir Business',
       },
@@ -403,7 +408,7 @@ const fr = {
     monthly: 'Mensuel',
     annual: 'Annuel',
     perMonth: 'DH / mois',
-    note: 'Prix mensuels en dirhams marocains (DH). Le paiement en ligne n’est pas encore activé.',
+    note: 'Prix mensuels en dirhams marocains (DH). Le paiement en ligne n’est pas encore activé. Les limites propres à chaque offre ne sont pas encore appliquées : toutes les fonctions actuelles sont disponibles sur chaque offre.',
   },
 
   pricing: {
@@ -414,11 +419,14 @@ const fr = {
     compareTitle: 'Comparer les offres',
     compareRows: [
       { label: 'Stock, caisse et ventes', values: ['Inclus', 'Inclus', 'Inclus'] },
-      { label: 'Factures et crédit client', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Clients et crédit', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Factures et avoirs', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Alertes et commandes WhatsApp', values: ['Inclus', 'Inclus', 'Inclus'] },
+      { label: 'Rapports et exports CSV/JSON', values: ['Inclus', 'Inclus', 'Inclus'] },
       { label: 'Support par e-mail', values: ['Inclus', 'Inclus', 'Inclus'] },
     ],
     compareNote:
-      'Les limites de chaque offre ne sont pas encore appliquées dans la démo. Les conditions définitives seront publiées avant l’ouverture des offres payantes.',
+      'Toutes les fonctions listées sont disponibles dans l’application pour chaque offre. Les limites et fonctions propres à chaque offre ne sont pas encore appliquées ; les conditions définitives seront publiées avant l’ouverture des offres payantes.',
     notesTitle: 'Questions sur la facturation',
     notes: [
       {
@@ -466,11 +474,9 @@ const fr = {
     ],
     infoTitle: 'Informations sur l’entreprise',
     info: [
-      { label: 'Raison sociale', value: '' },
-      { label: 'RC', value: '' },
-      { label: 'ICE', value: '' },
       { label: 'Siège', value: 'Casablanca, Maroc' },
       { label: 'Contact', value: 'contact@managie.ma' },
+      { label: 'Informations légales', value: 'Raison sociale, RC et ICE à publier avant le lancement commercial.' },
     ],
     ctaTitle: 'Voir l’application en action',
     ctaText: 'La démo s’ouvre directement dans votre navigateur, avec des données d’exemple.',
@@ -496,11 +502,11 @@ const fr = {
     messagePlaceholder: 'Décrivez votre commerce et votre besoin.',
     submit: 'Envoyer le message',
     submitting: 'Ouverture de votre messagerie…',
-    privacyNote: 'Vos informations servent uniquement à répondre à votre message.',
+    privacyNote: 'Votre nom, votre e-mail et votre message servent uniquement à préparer ce message dans votre application de messagerie.',
     mailSubject: 'Message depuis managie.ma',
     mailIntro: 'Nom',
     mailOnly:
-      'Ce formulaire ouvre votre application e-mail. Aucun message n’est stocké sur nos serveurs.',
+      'Ce formulaire vérifie votre message puis ouvre votre application e-mail avec un brouillon prêt à envoyer. Le message n’est pas enregistré dans notre base de données.',
     rateLimited: 'Trop de tentatives. Réessayez dans quelques minutes.',
     honeypot: 'Ne remplissez pas ce champ',
     serverError:
@@ -512,23 +518,27 @@ const fr = {
       overline: 'Légal',
       title: 'Politique de confidentialité',
       intro:
-        'Cette politique explique comment managie.ma traite les données personnelles dans la version actuelle de l’application et du site. Ce texte est une base de travail à faire valider par un juriste avant le lancement commercial.',
+        'Cette politique décrit comment managie.ma traite les données dans la version actuelle de l’application et du site. Elle reste à faire valider par un juriste et à compléter avec les informations légales de l’éditeur avant le lancement commercial.',
       sections: [
         {
-          title: 'Données collectées',
-          body: 'Le formulaire de contact transmet votre nom, votre adresse e-mail et votre message à votre logiciel de messagerie. Le site ne stocke pas ces messages. Dans l’application, les données de votre commerce (produits, ventes, clients, factures) restent sur votre appareil ou dans le stockage local de votre navigateur.',
+          title: 'Compte et données du commerce',
+          body: 'La création d’un compte demande votre nom, votre adresse e-mail et un mot de passe. Les données de votre commerce (produits, stock, ventes, clients, fournisseurs, factures et paramètres) sont enregistrées sur nos serveurs dans une base de données PostgreSQL et rattachées à votre compte et à votre commerce. L’accès se fait par une API hébergée en HTTPS, avec isolation des données de chaque commerce.',
         },
         {
-          title: 'Stockage et sécurité',
-          body: 'La version actuelle n’envoie pas les données de l’application vers un serveur. Selon l’appareil ou le navigateur, le stockage local peut être effacé par l’utilisateur ou par une réinitialisation. Exportez régulièrement une sauvegarde JSON depuis les paramètres.',
+          title: 'Stockage local et mode hors ligne',
+          body: 'Dans le navigateur, les jetons de session sont gardés dans le sessionStorage (effacés à la fermeture de l’onglet) et les préférences (langue, thème, commerce sélectionné) dans le stockage local. Les commandes en attente et rejetées sont mises en file dans le stockage local ou IndexedDB du navigateur, ou dans le stockage de l’application mobile, le temps de les synchroniser. Effacer ces données locales peut supprimer les commandes non encore envoyées.',
+        },
+        {
+          title: 'Formulaire de contact et e-mail',
+          body: 'Le formulaire de contact envoie votre nom, votre adresse e-mail et votre message à notre point d’entrée /api/contact, qui vérifie la demande et limite les requêtes, puis rouvre votre application de messagerie avec un lien mailto. Le message n’est pas enregistré dans notre base par ce formulaire ; il ne nous parvient que si vous l’envoyez depuis votre messagerie. Les journaux techniques de l’hébergeur peuvent contenir des données de connexion (adresse IP, date, agent utilisateur).',
         },
         {
           title: 'Cookies et mesure d’audience',
-          body: 'Le site n’utilise aucun outil de suivi publicitaire ni aucun cookie non essentiel dans cette version.',
+          body: 'Le site et l’application n’utilisent aucun outil de suivi publicitaire ni cookie non essentiel dans cette version.',
         },
         {
           title: 'Vos droits',
-          body: 'Vous pouvez demander l’accès, la rectification ou la suppression de vos données en écrivant à contact@managie.ma. Les modalités complètes, y compris la déclaration auprès de la CNDP si nécessaire, seront publiées avant le lancement commercial.',
+          body: 'Vous pouvez demander l’accès, la rectification ou la suppression de vos données en écrivant à contact@managie.ma. Vous pouvez aussi supprimer votre compte depuis les paramètres de l’application (le compte de démonstration partagé ne peut pas être supprimé). Les modalités complètes, y compris la déclaration auprès de la CNDP si nécessaire, seront publiées avant le lancement commercial.',
         },
         {
           title: 'Contact',
@@ -544,15 +554,19 @@ const fr = {
       sections: [
         {
           title: 'Objet',
-          body: 'managie.ma propose un outil de gestion de stock, de ventes et de facturation pour les commerces. La démonstration est fournie gratuitement pour découvrir l’application.',
+          body: 'managie.ma propose un outil de gestion de stock, de ventes, de facturation et de crédit client pour les commerces. L’accès se fait par un compte en ligne ; une démonstration gratuite avec des données d’exemple est disponible.',
         },
         {
           title: 'Comptes et accès',
-          body: 'La version actuelle ne crée pas de compte en ligne : les données restent locales sur l’appareil ou le navigateur. Vous êtes responsable de l’accès à votre appareil et de vos sauvegardes.',
+          body: 'La création d’un compte demande un nom, une adresse e-mail valide et un mot de passe d’au moins 10 caractères. Vous êtes responsable de la confidentialité de vos identifiants et de l’usage fait de votre compte. Les données sont conservées sur nos serveurs par commerce et accessibles depuis vos appareils connectés.',
         },
         {
           title: 'Abonnements et paiement',
-          body: 'Les offres et leurs prix mensuels sont indiqués sur la page Tarifs. Le paiement en ligne n’est pas encore activé ; aucun prélèvement automatique n’a lieu. Les conditions de paiement, renouvellement et résiliation seront précisées avant l’ouverture des offres payantes.',
+          body: 'Les offres et leurs prix mensuels sont indiqués sur la page Tarifs. Le paiement en ligne n’est pas encore activé ; aucun prélèvement automatique n’a lieu. Les conditions définitives de paiement, renouvellement et résiliation seront précisées avant l’ouverture des offres payantes.',
+        },
+        {
+          title: 'Données et suppression',
+          body: 'Vous pouvez exporter vos données depuis l’application et demander la suppression de votre compte depuis les paramètres. Les données de démonstration sont partagées et réinitialisées automatiquement ; elles ne peuvent pas être supprimées manuellement.',
         },
         {
           title: 'Responsabilités',
@@ -572,11 +586,11 @@ const fr = {
       sections: [
         {
           title: 'Éditeur',
-          body: 'Les informations légales de l’éditeur (raison sociale, RC, ICE) ne sont pas encore publiées. Contact : contact@managie.ma.',
+          body: 'Les informations légales de l’éditeur (raison sociale, RC, ICE) ne sont pas encore publiées ; elles seront ajoutées avant le lancement commercial. Contact : contact@managie.ma.',
         },
         {
           title: 'Hébergement',
-          body: 'Les coordonnées de l’hébergeur du site seront précisées avant le lancement commercial.',
+          body: 'Les coordonnées de l’hébergeur (nom, adresse et téléphone) seront publiées ici avant le lancement commercial.',
         },
         {
           title: 'Propriété intellectuelle',

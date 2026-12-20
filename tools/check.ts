@@ -22,6 +22,7 @@ async function main() {
   const steps: Step[] = [];
   steps.push({ name: "docs budget", cmd: ["bun", "tools/check-docs.ts"], cwd: ROOT });
   steps.push({ name: "security static", cmd: ["bun", "tools/security-check.ts"], cwd: ROOT });
+  steps.push({ name: "marketing copy/CSP", cmd: ["bun", "test", "apps/marketing/test"], cwd: ROOT });
   steps.push({ name: "cargo check --workspace", cmd: ["cargo", "check", "--workspace"], cwd: ROOT });
 
   const packages = [

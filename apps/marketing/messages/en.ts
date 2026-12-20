@@ -180,7 +180,7 @@ const en: typeof fr = {
       },
       {
         q: 'Where is my data stored?',
-        a: 'The demo and app store data in local storage on your browser or device. Multi-device sync is not available yet: export a JSON backup from Settings.',
+        a: 'Your business data is stored on our servers in a PostgreSQL database, linked to your account and your business. Each business has its own isolated space. You can export your data as JSON and CSV from the app. The demo uses a shared space that resets every day.',
       },
       {
         q: 'How do I get help?',
@@ -188,7 +188,7 @@ const en: typeof fr = {
       },
       {
         q: 'Can I cancel my subscription?',
-        a: 'No payment is taken during the demo. Subscription terms will be published before commercial launch.',
+        a: 'Online payment is not active yet and no automatic charge is made. Write to contact@managie.ma with any question about the plans.',
       },
     ],
     ctaTitle: 'Ready to see your stock clearly?',
@@ -333,7 +333,10 @@ const en: typeof fr = {
           'Stock and inventory',
           'Checkout and sales',
           'Customers and credit',
-          'Reports and CSV export',
+          'Invoices and credit notes',
+          'Alerts and WhatsApp orders',
+          'Reports and CSV/JSON exports',
+          'Email support',
         ],
         cta: 'Start for free',
       },
@@ -341,10 +344,11 @@ const en: typeof fr = {
         name: 'Pro',
         text: 'For shops that invoice and track customer credit.',
         features: [
-          'Everything in Essential',
-          'Invoices and credit notes',
+          'All current features',
+          'Stock, checkout and sales',
+          'Invoices, credit notes and credit',
           'Alerts and WhatsApp orders',
-          'JSON backup',
+          'Reports and CSV/JSON exports',
           'Email support',
         ],
         cta: 'Try Pro',
@@ -353,11 +357,12 @@ const en: typeof fr = {
         name: 'Business',
         text: 'For businesses that want to grow with support.',
         features: [
-          'Everything in Pro',
-          'CSV accounting export',
-          'Setup assistance',
-          'Dedicated email support',
-          'Multi-shop (planned)',
+          'All current features',
+          'Stock, checkout and sales',
+          'Invoices, credit notes and credit',
+          'Alerts and WhatsApp orders',
+          'Reports and CSV/JSON exports',
+          'Email support',
         ],
         cta: 'Choose Business',
       },
@@ -368,7 +373,7 @@ const en: typeof fr = {
     monthly: 'Monthly',
     annual: 'Annual',
     perMonth: 'MAD / month',
-    note: 'Monthly prices in Moroccan dirhams (MAD). Online payment is not active yet.',
+    note: 'Monthly prices in Moroccan dirhams (MAD). Online payment is not active yet. Plan-specific limits are not enforced yet: all current features are available on every plan.',
   },
 
   pricing: {
@@ -379,11 +384,14 @@ const en: typeof fr = {
     compareTitle: 'Compare plans',
     compareRows: [
       { label: 'Stock, checkout and sales', values: ['Included', 'Included', 'Included'] },
-      { label: 'Invoices and customer credit', values: ['Included', 'Included', 'Included'] },
+      { label: 'Customers and credit', values: ['Included', 'Included', 'Included'] },
+      { label: 'Invoices and credit notes', values: ['Included', 'Included', 'Included'] },
+      { label: 'Alerts and WhatsApp orders', values: ['Included', 'Included', 'Included'] },
+      { label: 'Reports and CSV/JSON exports', values: ['Included', 'Included', 'Included'] },
       { label: 'Email support', values: ['Included', 'Included', 'Included'] },
     ],
     compareNote:
-      'Plan limits are not enforced in the demo yet. Final terms will be published before paid plans open.',
+      'Every feature listed is available in the app on every plan. Plan-specific limits and features are not enforced yet; final terms will be published before paid plans open.',
     notesTitle: 'Billing questions',
     notes: [
       {
@@ -431,11 +439,9 @@ const en: typeof fr = {
     ],
     infoTitle: 'Company information',
     info: [
-      { label: 'Legal name', value: '' },
-      { label: 'Trade register (RC)', value: '' },
-      { label: 'ICE', value: '' },
       { label: 'Head office', value: 'Casablanca, Morocco' },
       { label: 'Contact', value: 'contact@managie.ma' },
+      { label: 'Legal information', value: 'Company name, RC and ICE to be published before commercial launch.' },
     ],
     ctaTitle: 'See the app in action',
     ctaText: 'The demo opens directly in your browser, with sample data.',
@@ -461,10 +467,10 @@ const en: typeof fr = {
     messagePlaceholder: 'Tell us about your shop and what you need.',
     submit: 'Send the message',
     submitting: 'Opening your email app…',
-    privacyNote: 'We use your details only to reply to your message.',
+    privacyNote: 'Your name, email address and message are used only to prepare this message in your email app.',
     mailSubject: 'Message from managie.ma',
     mailIntro: 'Name',
-    mailOnly: 'This form opens your email app. No message is stored on our servers.',
+    mailOnly: 'This form validates your message and then opens your email app with a ready-to-send draft. The message is not stored in our database.',
     rateLimited: 'Too many attempts. Please try again in a few minutes.',
     honeypot: 'Do not fill this field',
     serverError:
@@ -476,23 +482,27 @@ const en: typeof fr = {
       overline: 'Legal',
       title: 'Privacy policy',
       intro:
-        'This policy explains how managie.ma handles personal data in the current version of the app and website. It is a working draft to be reviewed by a lawyer before commercial launch.',
+        'This policy explains how managie.ma handles data in the current version of the app and website. It remains a draft to be reviewed by a lawyer and completed with the publisher’s legal details before commercial launch.',
       sections: [
         {
-          title: 'Data we collect',
-          body: 'The contact form passes your name, email address and message to your email app. The site does not store these messages. In the app, your business data (products, sales, customers, invoices) stays on your device or in your browser local storage.',
+          title: 'Account and business data',
+          body: 'Creating an account requires your name, email address and a password. Your business data (products, stock, sales, customers, suppliers, invoices and settings) is stored on our servers in a PostgreSQL database and linked to your account and business. It is accessed through a hosted HTTPS API, with each business isolated from the others.',
         },
         {
-          title: 'Storage and security',
-          body: 'The current version does not send app data to a server. Depending on the device or browser, local storage can be cleared by the user or by a reset. Export a JSON backup from Settings regularly.',
+          title: 'Local storage and offline mode',
+          body: 'In the browser, session tokens are kept in sessionStorage (cleared when the tab closes) and preferences (language, theme, selected business) in local storage. Pending and rejected commands are queued in browser local storage or IndexedDB, or in the mobile app storage, until they sync. Clearing this local data may remove commands not sent yet.',
+        },
+        {
+          title: 'Contact form and email',
+          body: 'The contact form sends your name, email address and message to our /api/contact endpoint, which validates it and rate-limits requests, then opens your email app with a mailto link. The message is not recorded in our database by this form; it only reaches us if you send it from your email app. Hosting technical logs may contain connection data (IP address, date, user agent).',
         },
         {
           title: 'Cookies and analytics',
-          body: 'This site uses no advertising trackers and no non-essential cookies in this version.',
+          body: 'The site and app use no advertising trackers and no non-essential cookies in this version.',
         },
         {
           title: 'Your rights',
-          body: 'You can ask for access, correction or deletion of your data by writing to contact@managie.ma. Full procedures, including any CNDP declaration where required, will be published before commercial launch.',
+          body: 'You can ask for access, correction or deletion of your data by writing to contact@managie.ma. You can also delete your account from the app Settings (the shared demo account cannot be deleted). Full procedures, including any CNDP declaration where required, will be published before commercial launch.',
         },
         {
           title: 'Contact',
@@ -508,15 +518,19 @@ const en: typeof fr = {
       sections: [
         {
           title: 'Purpose',
-          body: 'managie.ma provides a stock, sales and invoicing tool for shops. The demo is free to explore the app.',
+          body: 'managie.ma provides a stock, sales, invoicing and customer credit tool for shops. Access requires an online account; a free demo with sample data is available.',
         },
         {
           title: 'Accounts and access',
-          body: 'The current version does not create online accounts: data stays local on your device or browser. You are responsible for access to your device and for your backups.',
+          body: 'Creating an account requires a name, a valid email address and a password of at least 10 characters. You are responsible for keeping your credentials confidential and for use of your account. Data is stored on our servers per business and accessible from your connected devices.',
         },
         {
           title: 'Subscriptions and payment',
-          body: 'Plans and monthly prices are listed on the Pricing page. Online payment is not active yet; no automatic charge is made. Payment, renewal and termination terms will be stated before paid plans open.',
+          body: 'Plans and monthly prices are listed on the Pricing page. Online payment is not active yet; no automatic charge is made. Final payment, renewal and termination terms will be stated before paid plans open.',
+        },
+        {
+          title: 'Data and deletion',
+          body: 'You can export your data from the app and request deletion of your account from Settings. Demo data is shared and reset automatically; it cannot be deleted manually.',
         },
         {
           title: 'Responsibilities',
@@ -536,11 +550,11 @@ const en: typeof fr = {
       sections: [
         {
           title: 'Publisher',
-          body: 'The publisher’s legal details (company name, RC, ICE) are not published yet. Contact: contact@managie.ma.',
+          body: 'The publisher’s legal details (company name, RC, ICE) are not published yet; they will be added before commercial launch. Contact: contact@managie.ma.',
         },
         {
           title: 'Hosting',
-          body: 'Hosting provider details will be stated before commercial launch.',
+          body: 'Hosting provider details (name, address and phone) will be published here before commercial launch.',
         },
         {
           title: 'Intellectual property',

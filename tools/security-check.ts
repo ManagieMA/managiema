@@ -91,6 +91,31 @@ async function main() {
   }
   ok("web/marketing headers and CSP");
 
+  // 3b. Runtime assets must not load blocked third-party font/icon CDNs (fonts are bundled at build time).
+  const runtimeAssetChecks: [string, string[]][] = [
+    ["apps/web/index.html", ["fonts.googleapis.com", "fonts.gstatic.com"]],
+    ["apps/marketing/proxy.ts", ["fonts.googleapis.com", "fonts.gstatic.com"]],
+    ["infra/cloudflare/web/_headers", ["fonts.googleapis.com", "fonts.gstatic.com"]],
+    ["infra/cloudflare/marketing/_headers", ["fonts.googleapis.com", "fonts.gstatic.com"]],
+  ];
+  for (const [rel, banned] of runtimeAssetChecks) {
+    if (!existsSync(join(ROOT, rel))) continue;
+    const text = read(rel);
+    for (const needle of banned) {
+      if (text.includes(needle)) problems.push(`${rel} loads third-party font origin ${needle}`);
+    }
+  }
+  for (const dir of ["apps/marketing/app", "apps/marketing/components", "apps/marketing/styles"]) {
+    for (const file of walk(join(ROOT, dir))) {
+      const text = readFileSync(file, "utf8");
+      const rel = relative(ROOT, file);
+      if (/fonts\.googleapis\.com|fonts\.gstatic\.com|Material\+Symbols|material-symbols-rounded/.test(text)) {
+        problems.push(`runtime third-party font/icon dependency in ${rel}`);
+      }
+    }
+  }
+  ok("no runtime third-party font/icon CDNs");
+
   // 4. Desktop CSP strictness + minimal capabilities.
   const tauriConf = JSON.parse(read("apps/desktop/src-tauri/tauri.conf.json")) as {
     app?: { security?: { csp?: string; devCsp?: string } };
