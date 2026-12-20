@@ -224,3 +224,30 @@ Restore uses `--clean --if-exists` (destructive to the target) and ends with a b
 
 **Tested in this repo:** local build/tests, `bun run check` (17 steps incl. docs budget + security static), API smoke (69 checks, incl. credit policy/limit, atomic PIN lockout, year-based sale refs), migration 0005 append-only triggers verified against local Postgres, web e2e audit, desktop Rust tests (26) + debug launch on local display, Android Hermes export, gitleaks v8.30.1 via podman (0 leaks), `bun audit` gate (0 high/critical, 6 moderate), Trivy 0.77 fs via podman (0 HIGH/CRITICAL vulns/misconfigs), `/metrics` token check (401/401/200; 404 in production without token), `usage` and `check:docs` scripts, backup/restore script syntax.
 **Not tested here:** real Cloud Run/Cloudflare/Neon deploy, real R2 backup/restore, Docker/Trivy image build scan (no Docker locally; podman fs scan only), payment gateway sandbox, physical printer/scanner, Android emulator Maestro flows and iOS device runs, ZAP baseline and security CI workflow execution on GitHub (no `gh`), desktop window visual content.
+
+## Ticket, impression et paiement par QR (à vérifier par le propriétaire)
+
+**Impression (non vérifiable sans matériel)**
+- Dans **Paramètres → Impression**, ajoutez chaque imprimante (58/80 mm thermique ou A5/A4), choisissez l'imprimante par défaut de l'appareil et la secours entreprise, puis **Imprimer un test**.
+- Vérifiez sur une vraie imprimante : largeur 58 mm (384 points) et 80 mm (576 points), coupe, tiroir-caisse (broche/impulsion), densité, arabe (chemin raster 1-bit), QR lisible au téléphone, Code128 scannable. Réglages dans le profil si le papier sort décalé (largeur imprimable en points).
+- Connexions : l'application de bureau (Tauri) envoie le raster via TCP 9100, USB ou série ; le web et le mobile utilisent la boîte de dialogue du système / le partage (PDF, texte WhatsApp). **Bluetooth thermique mobile : non implémenté** (module natif ESC/POS requis).
+- Aucune imprimante configurée : le ticket s'ouvre dans la boîte de dialogue du navigateur (PDF/impression) ; une panne d'imprimante ne bloque jamais la vente.
+
+**Page de paiement publique (gratuite)**
+1. `bun tools/build-pay.ts` produit `apps/pay/dist` (index.html, app.js, styles.css, `_headers` CSP stricte, `_redirects`). Déployez ce dossier sur un hébergement statique gratuit (Cloudflare Pages / Netlify) — même compte que le site.
+2. Définissez `PUBLIC_PAY_URL=https://pay.votre-domaine` (HTTPS obligatoire en production) et ajoutez cette origine à `CORS_ORIGINS` de l'API ; reconstruisez la page avec `PUBLIC_API_URL=https://api.votre-domaine`.
+3. Les QR déjà imprimés encodent l'ancien domaine : gardez une redirection 301 de l'ancien domaine vers le nouveau (`/p/*` conservé). Ne changez pas le domaine sans redirection.
+4. `PAY_MOCK_WEBHOOK_SECRET` reste un secret serveur ; la passerelle de test est **désactivée en production**. Sans passerelle réelle, gardez `pay_provider=manual`.
+
+**Encaissement (modèle A livré, gratuit)**
+- Renseignez le **RIB** de la boutique (Paramètres → Entreprise). Le client scanne le QR d'un ticket à crédit, copie la référence `PAY-…`, fait le virement puis déclare « J'ai payé » (justificatif optionnel, ré-encodé côté page, 512 Ko max). Le propriétaire reçoit une notification (cloche + SSE), vérifie le compte bancaire et confirme dans `GET /v1/pay-attempts?status=declared` → `POST /v1/pay-attempts/{id}/confirm`. Le statut n'affiche jamais « Payé » avant cette confirmation.
+- Les paiements en ligne sont listés à part (`GET /v1/ticket-payments?source=online`) et **n'entrent jamais dans le tiroir ni dans le rapport Z**. Rapprochez les virements du relevé bancaire avec la référence ; aucun rapprochement automatique de versement/frais n'est encore implémenté.
+
+**Passerelle automatique (modèle B — décisions du propriétaire)**
+- Il faut un **compte marchand** auprès d'une banque/PSP marocaine et un contrat écrit (tarifs, délais de versement, KYC). Candidats cités par la presse/blogs, **à vérifier auprès d'eux (docs, sandbox, frais, settlement) — UNVERIFIED** : CMI (via votre banque, e-commerce + PayByMail), Payzone (liens de paiement), YouCan Pay (3,9 % + 2 DH annoncés), NAPS (abonnement + commission, ePay / Pay by Link).
+- managie.ma **ne doit pas détenir ni transférer l'argent des clients** sans licence (Bank Al-Maghrib / statut PSP) ou contrat avec un établissement agréé. Modèles licites : (1) chaque boutique branche **sa propre** passerelle avec ses identifiants ; (2) un PSP/agrégateur agréé avec sous-marchands ; (3) virement avec confirmation manuelle (livré). Ne saisissez jamais de données carte : uniquement des pages hébergées/redirigées (périmètre PCI minimal).
+- Pour brancher une vraie passerelle : ajouter un adaptateur serveur (checkout → URL hébergée, webhook signé + secret dédié, polling de réconciliation des webhooks perdus) sur le modèle de la passerelle `mock` (`/v1/pay/webhook/{provider}`, `POST /v1/pay/mock/{token}/{id}/confirm` montre le chemin signé). Aucun adaptateur réel n'est livré ici.
+- **Juridique (à faire valider par votre avocat/comptable)** : mentions légales du ticket (ICE, IF, RC, Patente), TVA due à la date de vente quel que soit le paiement, CGV/retours, politique de confidentialité loi 09-08 (la page ne montre que le ticket courant), conservation des justificatifs, et traitement des remboursements `refund_due`.
+
+**Limites connues de cette version** : pas de push Web/iOS (SSE + notifications en base uniquement) ; le rappel WhatsApp de crédit en retard n'ajoute pas encore le lien de paiement ; maquette/aperçu et golden visuels vérifiés, mais aucune imprimante physique, passerelle réelle, ni iOS/Android appareil n'a été testé ici ; Lighthouse n'a pas été exécuté localement.
+

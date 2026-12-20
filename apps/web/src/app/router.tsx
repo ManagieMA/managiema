@@ -102,7 +102,8 @@ const appRedirectRoute = createRoute({ getParentRoute: () => rootRoute, path: '/
 const loginRoute = createRoute({ getParentRoute: () => authLayout, path: '/login', component: LoginPage })
 const registerRoute = createRoute({ getParentRoute: () => authLayout, path: '/register', component: RegisterPage })
 
-const appLayout = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppLayout })
+// Unique layout id: `path: '/app'` already owns the '/app' route id above.
+const appLayout = createRoute({ getParentRoute: () => rootRoute, id: 'app-layout', component: AppLayout })
 
 const page = <const TPath extends string>(path: TPath, component: () => React.ReactElement) =>
   createRoute({ getParentRoute: () => appLayout, path, component })

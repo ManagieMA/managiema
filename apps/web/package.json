@@ -18,6 +18,7 @@
     "@managie/design-tokens": "workspace:*",
     "@managie/domain": "workspace:*",
     "@managie/i18n": "workspace:*",
+    "@managie/receipt": "workspace:*",
     "@managie/sync": "workspace:*",
     "@managie/ui-web": "workspace:*",
     "@tanstack/react-query": "5.108.7",

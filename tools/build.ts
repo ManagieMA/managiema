@@ -26,6 +26,7 @@ async function main() {
   const steps: { name: string; cmd: string[]; cwd: string; env?: Record<string, string | undefined> }[] = [
     { name: "cargo build --workspace", cmd: ["cargo", "build", "--workspace"], cwd: ROOT },
     { name: "web build", cmd: ["bun", "run", "build"], cwd: join(ROOT, "apps/web"), env: { PUBLIC_API_URL: env.PUBLIC_API_URL, PUBLIC_WEB_URL: env.PUBLIC_WEB_URL } },
+    { name: "pay page build", cmd: ["bun", "tools/build-pay.ts"], cwd: ROOT, env: { PUBLIC_API_URL: env.PUBLIC_API_URL } },
     {
       name: "marketing build",
       cmd: ["bun", "run", "build"],
@@ -59,6 +60,7 @@ async function main() {
     .map((k) => ({ name: k.name, value: env[k.name] }));
   const outputDirs = [
     join(ROOT, "apps/web/dist"),
+    join(ROOT, "apps/pay/dist"),
     join(ROOT, "apps/marketing/.next/static"),
     join(ROOT, "apps/marketing/out"),
   ];

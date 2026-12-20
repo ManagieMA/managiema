@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { CameraView, useCameraPermissions } from 'expo-camera'
+import * as Crypto from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Minus, Plus, Receipt, ScanBarcode, Share2, Star, Trash2, Wallet } from 'lucide-react-native'
 import { Modal, Pressable, Share, StyleSheet, Switch, View } from 'react-native'
-import { centimes, computeDocument, type TaxMode } from '@managie/domain'
+import { centimes, computeDocument, createClientId, type TaxMode } from '@managie/domain'
 import { isApiError, unwrap, type Schemas } from '@managie/api-client'
 import {
   Badge,
@@ -24,7 +25,8 @@ import {
   Txt,
 } from '@/components/ui'
 import { api } from '@/lib/api'
-import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput } from '@/lib/format'
+import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, todayIsoDate } from '@/lib/format'
+import { activeTaxRateBasisPoints } from '@/lib/tax'
 import { heldTicketsKey, queueSale } from '@/lib/offline'
 import { useI18n } from '@/state/i18n'
 import { useOutbox } from '@/state/outbox'
@@ -61,8 +63,34 @@ interface HeldTicket {
 }
 
 type ReceiptState =
-  | { kind: 'sale'; detail: SaleDetail }
-  | { kind: 'offline'; total: number; lines: CartLine[]; customerId: string | null }
+  | { kind: 'sale'; detail: SaleDetail; payUrl?: string | null }
+  | { kind: 'offline'; total: number; lines: CartLine[]; customerId: string | null; payUrl?: string | null }
+
+const PAY_BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+let cachedPayBase: string | null = null
+
+/** 22 base62 chars (~131 bits) from expo-crypto CSPRNG, unbiased rejection sampling. */
+function generatePayToken(): string {
+  const bytes = Crypto.getRandomBytes(22)
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    let b = bytes[i] ?? 0
+    while (b >= 248) b = Crypto.getRandomBytes(1)[0] ?? 0
+    out += PAY_BASE62[b % 62]
+  }
+  return out
+}
+
+async function resolvePayBase(): Promise<string | null> {
+  if (cachedPayBase) return cachedPayBase
+  try {
+    const cfg = unwrap(await api.GET('/v1/pay-config'))
+    cachedPayBase = cfg.pay_url.replace(/\/$/, '')
+    return cachedPayBase
+  } catch {
+    return null
+  }
+}
 
 const METHODS = ['cash', 'card', 'cheque', 'transfer', 'mobile_wallet', 'bill_of_exchange', 'credit'] as const
 
@@ -262,7 +290,7 @@ export default function PosScreen() {
   )
 
   const taxMode: TaxMode = business && !business.subject_to_tva ? 'exempt' : business?.default_tax_mode === 'ht' ? 'ht' : 'ttc'
-  const rateById = useMemo(() => new Map(rates.map((rate) => [rate.id, rate])), [rates])
+  const taxDate = todayIsoDate()
 
   const computeTotals = useCallback(
     (lines: CartLine[]) => {
@@ -273,7 +301,7 @@ export default function PosScreen() {
             id: String(index),
             unitPrice: centimes(Math.round(line.unitPrice)),
             quantityMilli: line.quantityMilli,
-            taxRateBasisPoints: rateById.get(line.taxRateId)?.rate_bp ?? 0,
+            taxRateBasisPoints: activeTaxRateBasisPoints(rates, line.taxRateId, taxDate),
             taxMode,
           })),
         )
@@ -283,7 +311,7 @@ export default function PosScreen() {
         return { net: total, tax: 0, total }
       }
     },
-    [rateById, taxMode],
+    [rates, taxDate, taxMode],
   )
 
   const totals = useMemo(() => computeTotals(cart), [cart, computeTotals])
@@ -332,7 +360,7 @@ export default function PosScreen() {
       setCart((current) => [
         ...current,
         {
-          key: `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          key: `line-${createClientId()}`,
           productId: product.id,
           name: product.name,
           unitPrice: product.sell_price,
@@ -415,7 +443,7 @@ export default function PosScreen() {
       return
     }
     const ticket: HeldTicket = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `ticket-${createClientId()}`,
       at: new Date().toISOString(),
       lines,
       customerId: customerId || null,
@@ -464,6 +492,14 @@ export default function PosScreen() {
     }
     const dueParsed = Number.parseInt(dueDays.trim(), 10)
     const due_days = Number.isFinite(dueParsed) ? Math.min(365, Math.max(0, dueParsed)) : 30
+    // Credit sale: token is generated on the device so the shared receipt can carry the pay link offline.
+    let payToken: string | null = null
+    let payUrl: string | null = null
+    if (resolution.credit > 0) {
+      payToken = generatePayToken()
+      const base = await resolvePayBase()
+      if (base) payUrl = `${base}/p/${payToken}`
+    }
     const payload = {
       customer_id: customerId || null,
       lines: lines.map((line) => ({ product_id: line.productId, quantity_milli: line.quantityMilli, unit_price: line.unitPrice })),
@@ -471,13 +507,14 @@ export default function PosScreen() {
       note: note.trim() || null,
       create_invoice: createInvoice || resolution.credit > 0,
       due_days,
+      ...(payToken ? { pay_token: payToken } : {}),
     }
     setCart(lines)
     setQtyDrafts({})
     setSubmitting(true)
     try {
       const detail = unwrap(await api.POST('/v1/sales', { body: payload }))
-      setReceipt({ kind: 'sale', detail })
+      setReceipt({ kind: 'sale', detail, ...(payUrl ? { payUrl } : {}) })
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       resetSale()
       await queryClient.invalidateQueries()
@@ -485,7 +522,7 @@ export default function PosScreen() {
       if (!isApiError(err) || err.status === 0) {
         try {
           await queueSale(payload, businessId)
-          setReceipt({ kind: 'offline', total: submitTotals.total, lines, customerId: customerId || null })
+          setReceipt({ kind: 'offline', total: submitTotals.total, lines, customerId: customerId || null, ...(payUrl ? { payUrl } : {}) })
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
           resetSale()
           void flushOutboxNow()
@@ -562,20 +599,26 @@ export default function PosScreen() {
 
   const receiptText = (() => {
     if (!receipt) return ''
+    const payLine = (due: number) => (receipt.payUrl && due > 0 ? [`${t('print.payLink')}: ${receipt.payUrl}`] : [])
     if (receipt.kind === 'offline') {
+      // Offline: receipt.tendered is not stored; the queued payment payload decides credit, so show the link when the token exists.
       return [
         business?.name ?? 'managie.ma',
         t('pos.saleDone'),
         ...receipt.lines.map((line) => `${line.name} x${qtyToInput(line.quantityMilli)} = ${money(Math.round((line.unitPrice * line.quantityMilli) / 1000))}`),
         `${t('pos.total')}: ${money(receipt.total)}`,
+        ...(receipt.payUrl ? [`${t('print.payLink')}: ${receipt.payUrl}`] : []),
       ].join('\n')
     }
     const detail = receipt.detail
+    const due = Math.max(0, detail.sale.total - detail.sale.paid)
     return [
       business?.name ?? 'managie.ma',
       `${t('sales.ref')}: ${detail.sale.ref_}`,
       ...detail.lines.map((line) => `${line.name} x${qtyToInput(line.quantity_milli)} = ${money(line.gross)}`),
       `${t('pos.total')}: ${money(detail.sale.total)}`,
+      due > 0 ? `${t('pos.credit')}: ${money(due)}` : '',
+      ...payLine(due),
       detail.invoice_number ? `${t('invoices.number')}: ${detail.invoice_number}` : '',
     ]
       .filter(Boolean)
@@ -1153,6 +1196,11 @@ export default function PosScreen() {
               value={money(receipt.kind === 'offline' ? receipt.total : receipt.detail.sale.total)}
               strong
             />
+            {receipt.payUrl ? (
+              <InlineAlert tone="info">
+                {t('print.payLink')}: {receipt.payUrl}
+              </InlineAlert>
+            ) : null}
           </View>
         ) : null}
       </Dialog>

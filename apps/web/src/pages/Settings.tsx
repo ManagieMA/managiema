@@ -8,6 +8,7 @@ import type { Locale } from '@managie/i18n'
 import { api, fetchApiBlob, removeBusinessLogo, uploadBusinessLogo } from '@/lib/api'
 import { errorMessage, roleLabel, todayIsoDate } from '@/lib/format'
 import { downloadBlob, getBrandLogoDataUrl, invalidateBusinessLogoCache } from '@/lib/print'
+import { PrintSettingsPanel } from '@/components/PrintSettingsPanel'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { useTheme, type ThemeMode } from '@/lib/theme'
@@ -16,7 +17,7 @@ import { getPrinterTarget, isTauri, openCashDrawer, printEscPos, rasterizeLogo, 
 type Business = Schemas['Business']
 type TaxRateRow = Schemas['TaxRateRow']
 
-type Tab = 'company' | 'tax' | 'appearance' | 'team' | 'security'
+type Tab = 'company' | 'tax' | 'appearance' | 'print' | 'team' | 'security'
 
 interface BusinessForm {
   name: string
@@ -416,6 +417,7 @@ export function SettingsPage() {
     { id: 'company', label: t('settings.company'), icon: Building2 },
     { id: 'tax', label: t('settings.tva'), icon: Percent },
     { id: 'appearance', label: t('settings.appearance'), icon: Palette },
+    { id: 'print', label: t('print.printingTab'), icon: Printer },
     { id: 'team', label: t('settings.team'), icon: Users },
     { id: 'security', label: t('settings.security'), icon: ShieldCheck },
   ]
@@ -756,6 +758,8 @@ export function SettingsPage() {
           </div>
         </Card>
       ) : null}
+
+      {tab === 'print' ? <PrintSettingsPanel /> : null}
 
       {tab === 'team' ? (
         <Card className="stack-lg">

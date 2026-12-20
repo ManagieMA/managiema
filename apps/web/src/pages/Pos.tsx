@@ -18,11 +18,14 @@ import { centimes, computeDocument, type TaxMode } from '@managie/domain'
 import { isApiError, unwrap, type Schemas } from '@managie/api-client'
 import { Badge, Button, Card, Dialog, EmptyState, Field, IconButton, InlineAlert, Input, Select, Skeleton, Textarea, useToast } from '@managie/ui-web'
 import { api, fetchApiBlob } from '@/lib/api'
-import { isTauri, printEscPos, rasterizeLogo } from '@/lib/desktop'
-import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, whatsappLink } from '@/lib/format'
+import { errorMessage, methodLabel, moneyToInput, parseMoneyInput, parseQtyInput, qtyToInput, todayIsoDate, whatsappLink } from '@/lib/format'
+import { activeTaxRateBasisPoints } from '@/lib/tax'
 import { useI18n } from '@/lib/i18n'
 import { queueSale } from '@/lib/offline'
 import { buildPrintHtml, escapeHtml, getBrandLogoDataUrl, getBusinessLogoDataUrl, openBlob, printHtml } from '@/lib/print'
+import { generatePayToken, getPayLink, parsePrintSettings, resolveActiveProfile, savePayLink, type PrinterProfile } from '@/lib/print-settings'
+import { getPayConfig, layoutForTicket, printLayout, ticketDataFromSale, ticketText } from '@/lib/ticket-print'
+import type { PaperWidthMm, ReceiptLayout } from '@managie/receipt'
 import { useSession } from '@/lib/session'
 
 type Product = Schemas['Product']
@@ -65,9 +68,11 @@ interface OfflineReceipt {
   lines: { name: string; quantityMilli: number; unitPrice: number; taxBp: number; net: number; tax: number }[]
   customerId: string | null
   note: string | null
+  payUrl?: string | null
+  reprint?: boolean
 }
 
-type ReceiptState = { kind: 'sale'; detail: SaleDetail; at: string; note: string | null; customerId: string | null } | OfflineReceipt
+type ReceiptState = { kind: 'sale'; detail: SaleDetail; at: string; note: string | null; customerId: string | null; payUrl?: string | null; reprint?: boolean } | OfflineReceipt
 
 const METHODS = [
   { id: 'cash', icon: Banknote },
@@ -143,7 +148,7 @@ function QtyInput({ value, label, onCommit }: { value: number; label: string; on
 
 export function PosPage() {
   const { t, locale, money, qty, dateTime } = useI18n()
-  const { business } = useSession()
+  const { business, user } = useSession()
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -209,7 +214,7 @@ export function PosPage() {
 
   const taxMode: TaxMode = business && !business.subject_to_tva ? 'exempt' : business?.default_tax_mode === 'ht' ? 'ht' : 'ttc'
 
-  const rateById = useMemo(() => new Map(rates.map((rate) => [rate.id, rate])), [rates])
+  const taxDate = todayIsoDate()
 
   const totals = useMemo(() => {
     if (cart.length === 0) return { net: 0, tax: 0, total: 0 }
@@ -219,7 +224,7 @@ export function PosPage() {
           id: String(index),
           unitPrice: centimes(Math.round(line.unitPrice)),
           quantityMilli: line.quantityMilli,
-          taxRateBasisPoints: rateById.get(line.taxRateId)?.rate_bp ?? 0,
+          taxRateBasisPoints: activeTaxRateBasisPoints(rates, line.taxRateId, taxDate),
           taxMode,
         })),
       )
@@ -228,7 +233,7 @@ export function PosPage() {
       const total = cart.reduce((sum, line) => sum + Math.round((line.unitPrice * line.quantityMilli) / 1000), 0)
       return { net: total, tax: 0, total }
     }
-  }, [cart, rateById, taxMode])
+  }, [cart, rates, taxDate, taxMode])
 
   // Resolve tenders in one sequential pass: non-credit amounts first, then the credit shortfall.
   const tenderResolution = useMemo(() => {
@@ -349,6 +354,84 @@ export function PosPage() {
     saveHeld(business?.id, next)
   }
 
+  const settings = useMemo(() => parsePrintSettings(business?.print_settings), [business?.print_settings])
+
+  const deadlineKey = (days: number): string | null => {
+    try {
+      const d = new Date(Date.now() + Math.max(1, days) * 86_400_000)
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+    } catch {
+      return null
+    }
+  }
+
+  /** Wrap an offline ticket into the sale-detail shape so the shared receipt IR can render it. */
+  const pseudoDetail = (r: OfflineReceipt): SaleDetail =>
+    ({
+      sale: {
+        id: `offline-${r.at}`,
+        ref_: 'HORS-LIGNE',
+        at: r.at,
+        customer_id: r.customerId,
+        subtotal: r.net,
+        tax: r.tax,
+        total: r.total,
+        paid: r.tendered,
+        change_due: r.change,
+        payment_method: r.payments[0]?.method ?? 'cash',
+      },
+      lines: r.lines.map((line) => ({
+        name: line.name,
+        quantity_milli: line.quantityMilli,
+        unit_price: line.unitPrice,
+        tax_bp: line.taxBp,
+        net: line.net,
+        tax: line.tax,
+        gross: Math.round((line.unitPrice * line.quantityMilli) / 1000),
+      })),
+      payments: r.payments,
+      invoice_id: null,
+      invoice_number: null,
+    }) as unknown as SaleDetail
+
+  const buildLayoutForReceipt = async (r: ReceiptState, opts: { reprint?: boolean; profile?: PrinterProfile | null } = {}): Promise<ReceiptLayout | null> => {
+    if (!business) return null
+    const logoUrl = await getBusinessLogoDataUrl(business.id)
+    const isSale = r.kind === 'sale'
+    const detail = isSale ? r.detail : pseudoDetail(r)
+    const customer = customers.find((c) => c.id === (isSale ? (r.detail.sale.customer_id ?? '') : (r.customerId ?? ''))) ?? null
+    const due = Math.max(0, detail.sale.total - detail.sale.paid)
+    const stored = isSale ? getPayLink(business.id, detail.sale.id) : null
+    const payUrl = isSale ? (r.payUrl ?? stored?.url ?? null) : (r.payUrl ?? null)
+    const data = ticketDataFromSale(detail, business, {
+      logoDataUrl: logoUrl,
+      cashierName: user?.name ?? null,
+      customerName: customer?.name ?? null,
+      amountDue: due,
+      payUrl,
+      deadline: due > 0 ? deadlineKey(business.pay_deadline_days ?? 30) : null,
+      reprint: opts.reprint ?? Boolean(r.reprint),
+      unitFor: (line) => products.find((p) => p.name === line.name)?.unit ?? null,
+    })
+    return layoutForTicket(data, settings, 'ticket', opts.profile?.paperWidth)
+  }
+
+  /** Print through the active profile (raster on desktop thermal, OS dialog otherwise). Never throws. */
+  const printReceipt = async (r: ReceiptState, opts: { reprint?: boolean } = {}): Promise<void> => {
+    if (!business) return
+    try {
+      const profile = resolveActiveProfile(settings, business.id)
+      const layout = await buildLayoutForReceipt(r, { ...opts, profile })
+      if (!layout) return
+      const detail = r.kind === 'sale' ? r.detail : pseudoDetail(r)
+      const hasCash = detail.payments.some((p) => p.method === 'cash')
+      await printLayout(layout, { profile, paperWidth: profile?.paperWidth ?? layout.paperWidth, openDrawer: settings.autoDrawer && hasCash })
+    } catch (err) {
+      toast.error(t('pos.printFailed'))
+      setError(errorMessage(t, err))
+    }
+  }
+
   const submitSale = async () => {
     setError(null)
     if (cart.length === 0) {
@@ -375,6 +458,18 @@ export function PosPage() {
     const due_days = Number.isFinite(dueParsed) ? Math.min(365, Math.max(0, dueParsed)) : 30
     const clientId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined
     const saleAt = new Date().toISOString()
+    // Credit sale: generate the pay token on the register so the ticket can print the QR offline.
+    let payToken: string | null = null
+    let payUrl: string | null = null
+    if (tenderResolution.credit > 0) {
+      payToken = generatePayToken()
+      try {
+        const cfg = await getPayConfig()
+        payUrl = `${cfg.pay_url}/p/${payToken}`
+      } catch {
+        payUrl = null
+      }
+    }
     const payload = {
       ...(clientId ? { id: clientId } : {}),
       customer_id: customerId || null,
@@ -384,13 +479,17 @@ export function PosPage() {
       create_invoice: createInvoice || tenderResolution.credit > 0,
       due_days,
       at: saleAt,
+      ...(payToken ? { pay_token: payToken } : {}),
     }
     setSubmitting(true)
     try {
       const detail = unwrap(await api.POST('/v1/sales', { body: payload }))
-      setReceipt({ kind: 'sale', detail, at: new Date().toISOString(), note: note.trim() || null, customerId: customerId || null })
+      if (payToken && payUrl && business) savePayLink(business.id, detail.sale.id, { token: payToken, url: payUrl })
+      const nextReceipt: ReceiptState = { kind: 'sale', detail, at: new Date().toISOString(), note: note.trim() || null, customerId: customerId || null, ...(payUrl ? { payUrl } : {}) }
+      setReceipt(nextReceipt)
       resetSale()
       await queryClient.invalidateQueries()
+      if (settings.autoPrint === 'always') void printReceipt(nextReceipt)
     } catch (err) {
       if (isApiError(err) && err.status === 0) {
         try {
@@ -398,7 +497,7 @@ export function PosPage() {
           const now = new Date().toISOString()
           // Recompute line tax splits for the offline ticket from the current cart.
           const offlineLines = cart.map((line) => {
-            const bp = rateById.get(line.taxRateId)?.rate_bp ?? 0
+            const bp = activeTaxRateBasisPoints(rates, line.taxRateId, taxDate)
             const gross = Math.round((line.unitPrice * line.quantityMilli) / 1000)
             let net = gross
             let tax = 0
@@ -412,7 +511,7 @@ export function PosPage() {
             }
             return { name: line.name, quantityMilli: line.quantityMilli, unitPrice: line.unitPrice, taxBp: taxMode === 'exempt' ? 0 : bp, net, tax }
           })
-          setReceipt({
+          const offlineReceipt: ReceiptState = {
             kind: 'offline',
             at: now,
             total: totals.total,
@@ -424,9 +523,12 @@ export function PosPage() {
             lines: offlineLines,
             customerId: customerId || null,
             note: note.trim() || null,
-          })
+            ...(payUrl ? { payUrl } : {}),
+          }
+          setReceipt(offlineReceipt)
           resetSale()
           toast.info(t('pos.saleQueuedOffline'))
+          if (settings.autoPrint === 'always') void printReceipt(offlineReceipt)
         } catch {
           setError(t('common.error'))
         }
@@ -533,143 +635,51 @@ export function PosPage() {
 
   const receiptText = (() => {
     if (!receipt) return ''
-    const footer = `\n${t('print.poweredBy')}`
-    if (receipt.kind === 'offline') {
-      return [
-        business?.name ?? 'managie.ma',
-        business?.ice ? `ICE ${business.ice}` : '',
-        `${t('pos.receipt')} — ${dateTime(receipt.at)}`,
-        ...receipt.lines.map((l) => `${l.name} x${qtyToInput(l.quantityMilli)} = ${money(Math.round((l.unitPrice * l.quantityMilli) / 1000))}`),
-        `${t('pos.subtotal')}: ${money(receipt.net)}`,
-        `${t('pos.tva')}: ${money(receipt.tax)}`,
-        `${t('pos.total')}: ${money(receipt.total)}`,
-        ...receipt.payments.map((p) => `${methodLabel(t, p.method)}: ${money(p.amount)}`),
-        receipt.change > 0 ? `${t('pos.changeDue')}: ${money(receipt.change)}` : '',
-        t('print.offlinePending'),
-      ]
-        .filter(Boolean)
-        .join('\n') + footer
-    }
-    const detail = receipt.detail
-    return [
-      business?.name ?? 'managie.ma',
-      business?.ice ? `ICE ${business.ice}` : '',
-      `${t('sales.ref')}: ${detail.sale.ref_} — ${dateTime(detail.sale.at)}`,
-      ...detail.lines.map((l) => `${l.name} x${qtyToInput(l.quantity_milli)} = ${money(l.gross)}`),
-      `${t('pos.subtotal')}: ${money(detail.sale.subtotal)}`,
-      `${t('pos.tva')}: ${money(detail.sale.tax)}`,
-      `${t('pos.total')}: ${money(detail.sale.total)}`,
-      `${t('sales.paid')}: ${money(detail.sale.paid)}`,
-      detail.sale.change_due > 0 ? `${t('pos.changeDue')}: ${money(detail.sale.change_due)}` : '',
-      detail.invoice_number ? `${t('invoices.number')}: ${detail.invoice_number}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n') + footer
+    const isSale = receipt.kind === 'sale'
+    const detail = isSale ? receipt.detail : pseudoDetail(receipt)
+    const width = settings.templates.ticket
+    const effectiveWidth: PaperWidthMm = width === 'compact' ? 58 : width === 'detaille' ? 148 : 80
+    const due = Math.max(0, detail.sale.total - detail.sale.paid)
+    const stored = isSale && business ? getPayLink(business.id, detail.sale.id) : null
+    const payUrl = isSale ? (receipt.payUrl ?? stored?.url ?? null) : (receipt.payUrl ?? null)
+    const data = ticketDataFromSale(detail, business, {
+      cashierName: user?.name ?? null,
+      customerName: receiptCustomer?.name ?? null,
+      amountDue: due,
+      payUrl,
+      deadline: due > 0 ? deadlineKey(business?.pay_deadline_days ?? 30) : null,
+      reprint: Boolean(receipt.reprint),
+    })
+    return ticketText(layoutForTicket(data, settings, 'ticket', effectiveWidth))
   })()
 
   const printTicket = async () => {
     if (!receipt) return
-    const logoUrl = (await getBusinessLogoDataUrl(business?.id)) ?? (await getBrandLogoDataUrl())
-    let bodyHtml = ''
-    if (receipt.kind === 'sale') {
-      const d = receipt.detail
-      const rows = d.lines
-        .map(
-          (line) =>
-            `<tr><td>${escapeHtml(line.name)}<div class="muted">${escapeHtml(qtyToInput(line.quantity_milli))} × ${escapeHtml(money(line.unit_price))}</div></td><td class="right">${escapeHtml(money(line.gross))}</td></tr>`,
-        )
-        .join('')
-      const groups = new Map<number, { net: number; tax: number }>()
-      for (const line of d.lines) {
-        if (!line.tax_bp) continue
-        const current = groups.get(line.tax_bp) ?? { net: 0, tax: 0 }
-        current.net += line.net
-        current.tax += line.tax
-        groups.set(line.tax_bp, current)
-      }
-      const tvaRows = Array.from(groups.entries())
-        .map(([bp, v]) => `<div class="row-total muted"><span>${escapeHtml(t('pos.tva'))} ${bp / 100}% — ${escapeHtml(t('reports.taxBase'))} ${escapeHtml(money(v.net))}</span><span>${escapeHtml(money(v.tax))}</span></div>`)
-        .join('')
-      const paymentRows = d.payments
-        .map((p) => `<div class="row-total"><span>${escapeHtml(methodLabel(t, p.method))}</span><span class="mono">${escapeHtml(money(p.amount))}</span></div>`)
-        .join('')
-      bodyHtml = `
-        <div class="doc-meta">
-          <span>${escapeHtml(t('sales.ref'))}: <strong>${escapeHtml(d.sale.ref_)}</strong></span>
-          <span>${escapeHtml(dateTime(d.sale.at))}</span>
-        </div>
-        ${d.invoice_number ? `<div class="doc-meta"><span>${escapeHtml(t('invoices.number'))}</span><span><strong>${escapeHtml(d.invoice_number)}</strong></span></div>` : ''}
-        ${receiptCustomer ? `<div class="doc-meta"><span>${escapeHtml(t('table.client'))}</span><span>${escapeHtml(receiptCustomer.name)}</span></div>` : ''}
-        <table><tbody>${rows}</tbody></table>
-        <hr class="doc-sep">
-        <div class="row-total"><span>${escapeHtml(t('pos.subtotal'))}</span><span class="mono">${escapeHtml(money(d.sale.subtotal))}</span></div>
-        ${tvaRows}
-        <div class="row-total"><span>${escapeHtml(t('pos.tva'))}</span><span class="mono">${escapeHtml(money(d.sale.tax))}</span></div>
-        <div class="row-total strong"><span>${escapeHtml(t('pos.total'))}</span><span class="mono">${escapeHtml(money(d.sale.total))}</span></div>
-        <hr class="doc-sep">
-        ${paymentRows}
-        <div class="row-total"><span>${escapeHtml(t('sales.paid'))}</span><span class="mono">${escapeHtml(money(d.sale.paid))}</span></div>
-        ${d.sale.change_due > 0 ? `<div class="row-total strong"><span>${escapeHtml(t('pos.changeDue'))}</span><span class="mono">${escapeHtml(money(d.sale.change_due))}</span></div>` : ''}
-        ${receipt.note ? `<hr class="doc-sep"><div class="muted">${escapeHtml(receipt.note)}</div>` : ''}
-      `
-    } else {
-      const rows = receipt.lines
-        .map(
-          (line) =>
-            `<tr><td>${escapeHtml(line.name)}<div class="muted">${escapeHtml(qtyToInput(line.quantityMilli))} × ${escapeHtml(money(line.unitPrice))}</div></td><td class="right">${escapeHtml(money(Math.round((line.unitPrice * line.quantityMilli) / 1000)))}</td></tr>`,
-        )
-        .join('')
-      const paymentRows = receipt.payments
-        .map((p) => `<div class="row-total"><span>${escapeHtml(methodLabel(t, p.method))}</span><span class="mono">${escapeHtml(money(p.amount))}</span></div>`)
-        .join('')
-      bodyHtml = `
-        <div class="doc-meta"><span>${escapeHtml(t('pos.receipt'))}</span><span>${escapeHtml(dateTime(receipt.at))}</span></div>
-        ${receiptCustomer ? `<div class="doc-meta"><span>${escapeHtml(t('table.client'))}</span><span>${escapeHtml(receiptCustomer.name)}</span></div>` : ''}
-        <table><tbody>${rows}</tbody></table>
-        <hr class="doc-sep">
-        <div class="row-total"><span>${escapeHtml(t('pos.subtotal'))}</span><span class="mono">${escapeHtml(money(receipt.net))}</span></div>
-        <div class="row-total"><span>${escapeHtml(t('pos.tva'))}</span><span class="mono">${escapeHtml(money(receipt.tax))}</span></div>
-        <div class="row-total strong"><span>${escapeHtml(t('pos.total'))}</span><span class="mono">${escapeHtml(money(receipt.total))}</span></div>
-        <hr class="doc-sep">
-        ${paymentRows}
-        <div class="row-total"><span>${escapeHtml(t('sales.paid'))}</span><span class="mono">${escapeHtml(money(receipt.tendered))}</span></div>
-        ${receipt.change > 0 ? `<div class="row-total strong"><span>${escapeHtml(t('pos.changeDue'))}</span><span class="mono">${escapeHtml(money(receipt.change))}</span></div>` : ''}
-        ${receipt.note ? `<hr class="doc-sep"><div class="muted">${escapeHtml(receipt.note)}</div>` : ''}
-      `
-    }
-    try {
-      const html = buildPrintHtml({
-        title: t('pos.receipt'),
-        business,
-        logoUrl,
-        widthMm: 80,
-        bodyHtml,
-        footerLabel: t('print.poweredBy'),
-        legalNote: receipt.kind === 'offline' ? t('print.offlinePending') : null,
-        direction: locale === 'ar' ? 'rtl' : 'ltr',
-      })
-      await printHtml(html)
-    } catch (err) {
-      toast.error(errorMessage(t, err))
-    }
+    await printReceipt(receipt)
   }
 
-  const printThermalTicket = async () => {
-    if (!receipt) return
+  const reprintTicket = async () => {
+    if (!receipt || receipt.kind !== 'sale') return
     try {
-      const logoUrl = (await getBusinessLogoDataUrl(business?.id)) ?? (await getBrandLogoDataUrl())
-      const logo = await rasterizeLogo(logoUrl ?? '')
-      const openDrawer =
-        receipt.kind === 'sale'
-          ? receipt.detail.payments.some((payment) => payment.method === 'cash')
-          : receipt.payments.some((payment) => payment.method === 'cash')
-      await printEscPos(receiptText.split('\n'), {
-        openDrawer,
-        cut: true,
-        codepage: locale === 'ar' ? 'cp864' : 'cp1252',
-        logo,
+      await api.POST('/v1/sales/{id}/reprint', {
+        params: { path: { id: receipt.detail.sale.id } },
+        body: { format: 'raster', template: settings.templates.ticket },
       })
-      toast.success(t('pos.saleDone'))
+    } catch {
+      // The audit call must never block a reprint; the sale dialog stays usable.
+    }
+    const next: ReceiptState = { ...receipt, reprint: true }
+    setReceipt(next)
+    await printReceipt(next, { reprint: true })
+  }
+
+  const ensurePayLink = async () => {
+    if (!receipt || receipt.kind !== 'sale' || !business) return
+    try {
+      const res = unwrap(await api.POST('/v1/sales/{id}/pay-link', { params: { path: { id: receipt.detail.sale.id } } }))
+      savePayLink(business.id, receipt.detail.sale.id, { token: res.token, url: res.url })
+      setReceipt({ ...receipt, payUrl: res.url })
+      toast.success(t('pos.payLinkReady'))
     } catch (err) {
       toast.error(errorMessage(t, err))
     }
@@ -1223,13 +1233,14 @@ export function PosPage() {
             <Button variant="secondary" icon={<Printer className="icon" aria-hidden="true" />} onClick={() => void printTicket()}>
               {t('common.print')}
             </Button>
-            {isTauri() ? (
-              <Button
-                variant="secondary"
-                icon={<Printer className="icon" aria-hidden="true" />}
-                onClick={() => void printThermalTicket()}
-              >
-                {t('pos.printEscPos')}
+            {receipt && receipt.kind === 'sale' ? (
+              <Button variant="secondary" icon={<Printer className="icon" aria-hidden="true" />} onClick={() => void reprintTicket()}>
+                {t('pos.reprint')}
+              </Button>
+            ) : null}
+            {receipt && receipt.kind === 'sale' && receipt.detail.sale.total > receipt.detail.sale.paid && !(receipt.payUrl ?? getPayLink(business?.id, receipt.detail.sale.id)?.url) ? (
+              <Button variant="secondary" icon={<Receipt className="icon" aria-hidden="true" />} onClick={() => void ensurePayLink()}>
+                {t('pos.payLinkBtn')}
               </Button>
             ) : null}
             {receipt && receipt.kind === 'sale' && receipt.detail.invoice_id ? (
@@ -1248,6 +1259,22 @@ export function PosPage() {
           <div className="stack">
             {receipt.kind === 'offline' ? (
               <InlineAlert tone="warning">{t('shell.pendingCommands', { count: 1 })}</InlineAlert>
+            ) : null}
+            {receipt.reprint ? <Badge tone="warning">DUPLICATA</Badge> : null}
+            {receipt.kind === 'sale' && receipt.detail.sale.total > receipt.detail.sale.paid ? (
+              <div className="stack" style={{ gap: 4 }}>
+                <Badge tone="warning">
+                  {money(receipt.detail.sale.total - receipt.detail.sale.paid)}
+                </Badge>
+                {(() => {
+                  const url = receipt.payUrl ?? getPayLink(business?.id, receipt.detail.sale.id)?.url ?? null
+                  return url ? (
+                    <a className="small" href={url} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>
+                      {url}
+                    </a>
+                  ) : null
+                })()}
+              </div>
             ) : null}
             <table className="table">
               <tbody>

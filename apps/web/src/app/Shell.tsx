@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
   BarChart3,
@@ -29,7 +29,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
+import { unwrap } from '@managie/api-client'
 import { useToast } from '@managie/ui-web'
+import { API_URL, api, tokens } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import { useTheme } from '@/lib/theme'
@@ -118,9 +120,86 @@ export function Shell({ children }: { children: ReactNode }) {
     }
   })
   const [userMenu, setUserMenu] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
   const syncRef = useRef<() => Promise<boolean>>(async () => true)
   const refreshRef = useRef<() => Promise<void>>(async () => {})
   const schedulerRef = useRef<ReturnType<typeof createSyncScheduler> | null>(null)
+
+  const notificationsQuery = useQuery({
+    queryKey: ['notifications', business?.id],
+    enabled: Boolean(business),
+    queryFn: async () => unwrap(await api.GET('/v1/notifications')),
+    refetchInterval: 60_000,
+  })
+  const notifications = notificationsQuery.data ?? []
+  const unreadCount = notifications.filter((n) => !n.read_at).length
+
+  // Realtime owner updates (SSE with the bearer token): online payments and customer declarations.
+  useEffect(() => {
+    if (!business) return
+    const ctrl = new AbortController()
+    let retryTimer: number | undefined
+    const connect = async () => {
+      try {
+        const res = await fetch(`${API_URL}/v1/events`, {
+          headers: {
+            accept: 'text/event-stream',
+            authorization: `Bearer ${tokens.accessToken ?? ''}`,
+            'x-business-id': business.id,
+          },
+          signal: ctrl.signal,
+        })
+        if (!res.ok || !res.body) throw new Error('events unavailable')
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          let cut = buffer.indexOf('\n\n')
+          while (cut >= 0) {
+            const chunk = buffer.slice(0, cut)
+            buffer = buffer.slice(cut + 2)
+            for (const line of chunk.split('\n')) {
+              if (!line.startsWith('data:')) continue
+              try {
+                const event = JSON.parse(line.slice(5).trim()) as { kind?: string }
+                if (event.kind === 'payment.received' || event.kind === 'payment.declared' || event.kind === 'payment.refund_due' || event.kind === 'payment.confirmed') {
+                  const key = event.kind === 'payment.declared' ? 'shell.paymentDeclared' : event.kind === 'payment.received' ? 'shell.paymentReceived' : 'shell.notificationsTitle'
+                  toast.info(t(key))
+                  void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+                  void queryClient.invalidateQueries({ queryKey: ['sales'] })
+                  void queryClient.invalidateQueries({ queryKey: ['cash'] })
+                  void queryClient.invalidateQueries({ queryKey: ['customers'] })
+                }
+              } catch {
+                // ignore non-JSON keepalive frames
+              }
+            }
+            cut = buffer.indexOf('\n\n')
+          }
+        }
+      } catch {
+        if (ctrl.signal.aborted) return
+      }
+      if (!ctrl.signal.aborted) retryTimer = window.setTimeout(() => void connect(), 5000)
+    }
+    void connect()
+    return () => {
+      ctrl.abort()
+      if (retryTimer) window.clearTimeout(retryTimer)
+    }
+  }, [business, queryClient, t, toast])
+
+  const markAllRead = async () => {
+    try {
+      await api.POST('/v1/notifications/read-all')
+      await notificationsQuery.refetch()
+    } catch {
+      toast.error(t('common.error'))
+    }
+  }
 
   const refreshPending = useCallback(async () => {
     try {
@@ -275,6 +354,69 @@ export function Shell({ children }: { children: ReactNode }) {
             <kbd>Ctrl K</kbd>
           </button>
           <div className="topbar-actions">
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t('shell.notificationsTitle')}
+                title={t('shell.notificationsTitle')}
+                aria-haspopup="menu"
+                aria-expanded={notifOpen}
+                onClick={() => setNotifOpen((open) => !open)}
+              >
+                <Bell className="icon" aria-hidden="true" />
+                {unreadCount > 0 ? (
+                  <span
+                    aria-label={`${unreadCount}`}
+                    style={{
+                      position: 'absolute',
+                      top: 2,
+                      insetInlineEnd: 2,
+                      minWidth: 16,
+                      height: 16,
+                      borderRadius: 999,
+                      background: 'var(--m-primary)',
+                      color: 'var(--m-on-primary)',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 4px',
+                    }}
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : null}
+              </button>
+              {notifOpen ? (
+                <div
+                  role="menu"
+                  className="card"
+                  style={{ position: 'absolute', insetInlineEnd: 0, top: 'calc(100% + 8px)', width: 'min(340px, calc(100vw - 24px))', padding: 12, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}
+                >
+                  <div className="row-between" style={{ gap: 8 }}>
+                    <strong>{t('shell.notificationsTitle')}</strong>
+                    {unreadCount > 0 ? (
+                      <button type="button" className="link-btn small" onClick={() => void markAllRead()}>
+                        {t('shell.markAllRead')}
+                      </button>
+                    ) : null}
+                  </div>
+                  <hr className="divider" />
+                  {notifications.length === 0 ? (
+                    <p className="small muted">{t('shell.notificationsEmpty')}</p>
+                  ) : (
+                    notifications.slice(0, 12).map((n) => (
+                      <div key={n.id} style={{ padding: '6px 8px', borderRadius: 10, background: n.read_at ? 'transparent' : 'var(--m-surface-alt)' }}>
+                        <strong className="small" style={{ display: 'block' }}>{n.title}</strong>
+                        <span className="small muted" style={{ display: 'block' }}>{n.body}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </div>
             <button type="button" className="icon-btn" aria-label={t('shell.language')} title={t('shell.language')} onClick={() => setLocale(nextLocale)}>
               <Languages className="icon" aria-hidden="true" />
               <span className="sr-only">{locale}</span>

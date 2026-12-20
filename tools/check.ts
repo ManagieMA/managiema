@@ -33,11 +33,13 @@ async function main() {
     "packages/domain-ts",
     "packages/fixtures",
     "packages/i18n",
+    "packages/receipt",
     "packages/sync",
     "packages/ui-native",
     "packages/ui-web",
     "apps/web",
     "apps/marketing",
+    "apps/pay",
   ];
   const extra = ["apps/desktop", "apps/mobile"];
   for (const dir of [...packages, ...extra]) {
